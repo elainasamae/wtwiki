@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import { entryPreloads } from './tools/entry-preloads.mjs';
+import { DEFAULT_TARGET } from './src/shot/defaults';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -135,7 +136,7 @@ function pageSpeedPlugin(): Plugin {
     .digest('hex')
     .slice(0, 8);
   // Use the current catalogue. Never pin a release-specific asset name in the page source.
-  const groundId = 'sw_leopard_2a6nl';
+  const groundId = DEFAULT_TARGET;
   const groundFile = JSON.parse(readFileSync(resolve('Data/shot/exterior/index.json'), 'utf8'))[groundId];
   return {
     name: 'wtwiki-page-speed',

@@ -89,14 +89,18 @@ export function VehiclePicker({ label, items: catalogue, value, onChange, aircra
   const search = useMemo(() => new Map(catalogue.map(item => [item.id, normalize(`${names.searchNames(item.id, item.name)} ${country(item)} ${TYPES[item.type ?? ''] ?? ''}`)])), [catalogue, names]);
   const matches = useMemo(() => {
     const tokens = query.trim().split(/\s+/).map(normalize).filter(Boolean);
+    // Use tech-tree order for browsing and to break ties between equally relevant names.
+    const rank = (item: PickerItem) => { const i = NATION_ORDER.indexOf(country(item)); return i < 0 ? NATION_ORDER.length : i; };
     if (tokens.length) {
       // Names that contain the whole query ("豹2") rank above scattered token matches.
       const phrase = tokens.join('');
-      const score = (item: PickerItem) => (normalize(item.name).startsWith(phrase) ? 0 : normalize(item.name).includes(phrase) ? 1 : 2);
-      return items.filter((item) => tokens.every((token) => search.get(item.id)!.includes(token))).sort((a, b) => score(a) - score(b));
+      const score = (item: PickerItem) => {
+        const name = normalize(item.name);
+        return name === phrase ? 0 : name.startsWith(phrase) ? 1 : name.includes(phrase) ? 2 : 3;
+      };
+      return items.filter((item) => tokens.every((token) => search.get(item.id)!.includes(token)))
+        .sort((a, b) => score(a) - score(b) || rank(a) - rank(b));
     }
-    // Browsing without a query: group by nation in the game's tech-tree order.
-    const rank = (item: PickerItem) => { const i = NATION_ORDER.indexOf(country(item)); return i < 0 ? NATION_ORDER.length : i; };
     return [...items].sort((a, b) => rank(a) - rank(b));
   }, [items, query, search]);
   const shown = matches;

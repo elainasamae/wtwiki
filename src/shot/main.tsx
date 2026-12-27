@@ -19,6 +19,7 @@ import type { ExteriorDamageHistory } from './exteriorDamage';
 import { replayPartGroups } from './hitInspectionStyle';
 import { ReplayCrewStatus } from './ReplayCrewStatus';
 import { GroundVehiclePicker } from './VehiclePicker';
+import { DEFAULT_ATTACKER, DEFAULT_TARGET } from './defaults';
 import { GaragePage } from './GaragePage';
 import './styles.css';
 
@@ -77,8 +78,8 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
           attackerList.some(a => !a.id || !a.name || !a.shells?.length ||
             a.shells.some(s => !s.table?.[0]?.length || !s.distances?.length))) throw Error();
         setTargets(targetList); setAttackers(attackerList); setBullets(a.bullets ?? {});
-        setTargetId((id) => id && targetList.some((x) => x.id === id) ? id : (targetList.find((x) => x.name === '豹 2A6') ?? targetList[0]).id);
-        setAttackerId((id) => id && attackerList.some((x) => x.id === id) ? id : (attackerList.find((x) => x.name === 'T-90M') ?? attackerList[0]).id);
+        setTargetId((id) => id && targetList.some((x) => x.id === id) ? id : (targetList.find((x) => x.id === DEFAULT_TARGET) ?? targetList[0]).id);
+        setAttackerId((id) => id && attackerList.some((x) => x.id === id) ? id : (attackerList.find((x) => x.id === DEFAULT_ATTACKER) ?? attackerList[0]).id);
       })
       .catch(() => { if (!controller.signal.aborted) setError('模拟数据加载失败'); });
     fetch('/shot/damage-model.json', { signal }).then((r) => (r.ok ? r.json() : null))
@@ -177,6 +178,9 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
         ) : !model || !target || !attacker ? <div role="status" className="shot-empty">{uiText("正在加载模拟数据…")}</div> : (
           <div className="shot-layout">
             <section className="shot-panel shot-controls" aria-label={uiText("射击设置")}>
+              {targetId === DEFAULT_TARGET && attackerId === DEFAULT_ATTACKER && (
+                <p className="shot-muted">{uiText('这是示例对战。可在下方更换攻击车辆和目标车辆。')}</p>
+              )}
               <h2>{uiText("攻击方")}</h2>
               <GroundVehiclePicker side="attacker" items={attackers} value={attackerId} onChange={(id) => {
                 if (id !== attackerId) setResult(null);

@@ -175,6 +175,24 @@ test.describe('mobile interior inspection', () => {
   });
 });
 
+test('the example matchup and tied Leopard searches use the German 2A6 first', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.goto('/models/?tNation=all');
+  const example = page.getByText(/这是示例对战/);
+  await expect(example).toBeVisible();
+  await expect(page).toHaveURL(url => url.searchParams.get('t') === 'germ_leopard_2a6');
+  const picker = page.getByRole('combobox', { name: '目标车辆' });
+  for (const name of ['豹2A6', 'Leopard 2A6']) {
+    await picker.fill(name);
+    await expect(page.getByRole('listbox').getByRole('option').first()).toHaveAttribute('id', /-germ_leopard_2a6$/);
+  }
+  await picker.fill('sw_leopard_2a6nl');
+  await picker.press('Enter');
+  await expect(page).toHaveURL(url => url.searchParams.get('t') === 'sw_leopard_2a6nl');
+  await expect(example).toHaveCount(0);
+});
+
 test('vehicle pickers list every vehicle when opened and filter as you type', async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.goto('/models/?a=ussr_t_90m_2020&t=germ_leopard_2a6&r=1000&tNation=all');
