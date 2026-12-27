@@ -239,3 +239,24 @@ test('protection keeps the exterior and the current view, and follows the select
   await expect(overview).toHaveCount(0);
   await expect(exterior).toBeVisible();
 });
+
+test('example label follows automatic selection across reload and same-vehicle choices', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const example = page.getByText(/这是示例对战/);
+  for (const [label, id] of [['攻击车辆', 'ussr_t_90m_2020'], ['目标车辆', 'germ_leopard_2a6']]) {
+    await page.goto('/models/');
+    await expect(example).toBeVisible();
+    await page.reload();
+    await expect(example).toBeVisible();
+    const picker = page.getByRole('combobox', { name: label });
+    await picker.fill(id);
+    await picker.press('Enter');
+    await expect(example).toHaveCount(0);
+    await expect(page).toHaveURL(url => url.searchParams.get('a') === 'ussr_t_90m_2020'
+      && url.searchParams.get('t') === 'germ_leopard_2a6');
+  }
+  await page.goto('/models/?a=ussr_t_90m_2020&t=germ_leopard_2a6');
+  await expect(page.locator('.shot-crew-line')).toBeVisible();
+  await expect(example).toHaveCount(0);
+});
