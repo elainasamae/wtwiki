@@ -155,11 +155,21 @@ function installMio(host,root,fab,panel){
       if(r&&r.top>top+size+10&&r.top<h&&r.bottom>0&&r.right>=w-size-14)bottom=Math.min(bottom,r.top-5);
     }
     size=Math.max(52,Math.min(size,w-16,bottom-top));
+    // Explicit drag and dock positions take precedence. Avoidance only
+    // changes the default and never feeds back into the saved coordinates.
+    let spot;
+    if(drag||carry)size=box.size;
+    else if(!pos&&panel.hidden&&!presence.away()){
+      spot=MioClearance.place({width:w,top:Math.ceil(top),bottom:Math.floor(bottom),
+        size,x:w-size-5-(w>720?9:1),y:Math.floor(bottom-size),sidebar:side?header:null});
+      size=spot.size;
+    }
     box={width:w,l:5,t:top,r:Math.max(5,w-size-5),b:Math.max(top,bottom-size),size};
     fab.style.width=fab.style.height=size+'px';
-    if(drag||carry?.toss)move(at.x,at.y,!!drag?.moved);
+    if(drag||carry)move(at.x,at.y,!!drag?.moved);
     else if(pos)move(box.l+(box.r-box.l)*pos[0],box.t+(box.b-box.t)*pos[1]);
-    else move(box.r-(w>720?9:1),box.b);
+    else if(spot)move(spot.x,spot.y);
+    else move(at.x,at.y);
     if(pos?.[2]&&!drag&&panel.hidden&&!presence.pinned())dock(pos[2],true);
     else if(reduced.matches&&presence.pinned())presence.update(performance.now(),0,at,box,true);
     syncPose();
@@ -460,7 +470,13 @@ function installMio(host,root,fab,panel){
     new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-expanded','data-sidebar']});
     new MutationObserver(queue).observe(document.documentElement,{attributes:true,attributeFilter:['data-sidebar']});
     window.addEventListener('resize',queue);window.addEventListener('pageshow',queue);
-    window.addEventListener('scroll',queue,{passive:true});
+    // Also cover nested scrolling (notably the tech tree). Wait until the
+    // gesture settles instead of chasing cards on every animation frame.
+    let settle;
+    window.addEventListener('scroll',()=>{
+      clearTimeout(settle);
+      settle=setTimeout(queue,110);
+    },{passive:true,capture:true});
     document.addEventListener('visibilitychange',visibility);
     reduced.addEventListener?.('change',visibility);
     play('idle');nextMood=clock+9+Math.random()*2;visibility();

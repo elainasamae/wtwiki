@@ -123,7 +123,8 @@ try {
         return (at.reduce((sum, x) => sum + x, 0) / at.length - least) / (most - least);
       };
       assert(middle(word) < 0.42 && middle(there) < 0.42, 'the L stands upright on both sides');
-      // A picture, red at its right end: both sides show it alike, or with the switch as in a mirror.
+      // A directional image points to the same end by default. The switch
+      // also supports an image containing lettering.
       await clear(page);
       const canvas = createCanvas(400, 200),
         ctx = canvas.getContext('2d');
@@ -139,20 +140,30 @@ try {
       await page.waitForSelector('#layers button');
       await view(page, '右侧');
       await page.mouse.click(300, 68 + 375);
-      assert.match(await page.innerText('#status'), /两侧都是正的/);
+      assert.match(await page.innerText('#status'), /另一侧镜像同步/);
       assert(await page.isVisible('#flipRow'));
+      assert(await page.isChecked('#flip'));
       const picture = await red(page);
       await view(page, '左侧');
-      const same = await red(page);
-      assert(alike(picture, same, 'x') < 0.3, 'read the same way ' + alike(picture, same, 'x'));
-      await page.check('#flip', { force: true });
       const turned = await red(page);
       assert(alike(picture, turned, 'x') > 0.85, 'in a mirror ' + alike(picture, turned, 'x'));
+      await page.uncheck('#flip', { force: true });
+      const same = await red(page);
+      assert(alike(picture, same, 'x') < 0.3, 'read the same way ' + alike(picture, same, 'x'));
       await view(page, '右侧');
       assert(alike(picture, await red(page)) > 0.95, 'this side stays');
       // A text is there to be read.
       await page.click('#addText');
       assert(await page.isHidden('#flipRow'));
+      await page.uncheck('#both', { force: true });
+      await page.fill('#words', '287');
+      await page.press('#words', 'Enter');
+      await page.fill('#scale', '80');
+      await page.mouse.click(630, 68 + 305);
+      assert.match(await page.innerText('#status'), /主炮/);
+      await page.click('#fit');
+      assert.match(await page.innerText('#status'), /炮管太窄.*保留原位置和尺寸/);
+      assert.equal(await page.inputValue('#scale'), '80');
       console.log('Tank: barrel, blots, rubber, a written letter and a picture on both sides');
     })(),
     (async () => {

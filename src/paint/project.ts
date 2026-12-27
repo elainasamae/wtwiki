@@ -5,6 +5,7 @@ import type { Dab, Ink } from './brush';
 import type { Decal, Placement } from './decals';
 import type { Lettering } from './lettering';
 import type { Part } from './skin';
+import { readCamo, type Base } from './camo';
 import { wrong } from './pictures';
 
 /**
@@ -37,7 +38,7 @@ export type Action =
       decals: Decal[];
       clear?: boolean;
       /** From here on the vehicle has this colour below all paint, or its own camouflage if this is empty. */
-      base?: string;
+      base?: Base;
       /** Some decals are left out: the page closed before their pictures were written. */
       late?: boolean;
     };
@@ -68,7 +69,7 @@ type SavedStroke = Omit<Stroke, 'cover' | 'copy' | 'surface' | 'dabs'> & {
 };
 /** `image` is the number of a picture. */
 export type SavedDecal = Omit<Decal, 'image'> & { image: number };
-export type SavedAction = SavedStroke | { decals: SavedDecal[]; clear?: boolean; base?: string };
+export type SavedAction = SavedStroke | { decals: SavedDecal[]; clear?: boolean; base?: Base };
 export type Saved = {
   vehicle: string;
   model: string;
@@ -747,7 +748,12 @@ export function unpack({ head, strokes, pictures, fonts, covers, stamp }: Packed
       return {
         decals: list(a.decals, MOST.layers).map((n) => decals[integer(n, 0, decals.length - 1)]),
         clear: a.clear ? true : undefined,
-        base: maybe(a.base, (x) => (x === '' ? '' : colour(x))),
+        base: maybe(a.base, (x) => {
+          if (typeof x === 'string') return x && colour(x);
+          const camo = readCamo(x);
+          if (!camo) throw broken();
+          return camo;
+        }),
       };
     const at = integer(a.stroke, 0, strokes.length - 1),
       bytes = strokes[at],

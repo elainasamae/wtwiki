@@ -8,7 +8,12 @@ import { STRANGE, type Frame } from './whole';
 /** The side of the squares, in texels, by which faces are left out that no paint comes near to. */
 const CELL = 8;
 /** The standard camouflage below the paint, and the shade at which a part's own texture leaves it unchanged. */
-export type Look = { tile: T.Texture; neutral: T.Color };
+export type Look = {
+  tile: T.Texture;
+  neutral: T.Color;
+  /** How the tile lies on the second coordinates: twice each way about their middle, or once (camo.ts). */
+  lay: T.Vector2;
+};
 /** The paint on the layer over the whole vehicle, by hand and in pictures, and whom it is meant for (whole.ts). */
 export type Paint = {
   /** The layer as the skin has it, where places that share a spot of it show the same. */
@@ -40,6 +45,9 @@ export function partLooks(
   marks: Uint8Array,
   /** `most`: a baked layer with all the paint that any later one has. */
   paint: Omit<Paint, 'baked'> & { most: T.Texture },
+  // The maximum over all faces (ask 4, AlwaysDepth) ignores their depth ranking.
+  // Only reuse it within the same bake, before adding any direct part paint.
+  possible?: Uint8Array,
 ) {
   const target = new T.WebGLRenderTarget(size, size),
     camera = new T.Camera(),
@@ -66,6 +74,7 @@ export function partLooks(
         place: { value: map.matrix },
         world: { value: mesh.matrixWorld },
         tile: { value: look.tile },
+        lie: { value: look.lay },
         neutral: { value: look.neutral },
         ink: { value: paint.ink },
         baked,
@@ -97,6 +106,7 @@ export function partLooks(
         }`,
       fragmentShader: `
         uniform sampler2D map, tile, ink, inkOwner, decals, decalOwner, baked, needy;
+        uniform vec2 lie;
         uniform bool limited;
         uniform vec3 neutral, middle, steps;
         uniform float refits;
@@ -132,7 +142,7 @@ export function partLooks(
             gl_FragColor = vec4(0.);
             return;
           }
-          usual = texture2D(tile, b * 2. - .5).rgb;
+          usual = texture2D(tile, b * lie.x + lie.y).rgb;
           vec4 here = wanted(work);
           if (ask == 1) {
             gl_FragColor = vec4(float(here.a > .01), 0., 0., 1.);
@@ -224,10 +234,13 @@ export function partLooks(
   /** The texels that may ever need a look of their own, whichever of their faces asks for it. */
   function maybe() {
     if (needs) return needs;
-    baked.value = paint.most;
-    const found = draw(4, T.MaxEquation);
-    needs = new Uint8Array(size * size);
-    for (let i = 0; i < needs.length; i++) needs[i] = found[i * 4 + 3];
+    if (possible) needs = possible;
+    else {
+      baked.value = paint.most;
+      const found = draw(4, T.MaxEquation);
+      needs = new Uint8Array(size * size);
+      for (let i = 0; i < needs.length; i++) needs[i] = found[i * 4 + 3];
+    }
     needy.value = new T.DataTexture(needs, size, size, T.RedFormat);
     needy.value.needsUpdate = true;
     trash.push(needy.value);

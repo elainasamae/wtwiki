@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { atlasRound } from './atlasRound';
 import type { Track, TrackKind } from './effects';
 import type { Vec3 } from './model';
 
 export interface AmmoVisualSpec {
+  bullet?: string;
+  sheet?: string;
   ammo?: string;
   caliber?: number;
   shellType?: string;
@@ -17,6 +20,8 @@ const clamp = THREE.MathUtils.clamp;
 
 /** Realistic-scale 3D shell / missile visual matched to the fired ammunition family, type and caliber. */
 export function buildAmmoMesh(spec: AmmoVisualSpec): THREE.Group {
+  const mapped = atlasRound(spec.bullet, spec.caliber, spec.sheet);
+  if (mapped) return mapped;
   const fam = String(spec.ammo || 'ap').toLowerCase();
   const ty = String(spec.shellType || '');
   const cal = Number(spec.caliber) || 100;

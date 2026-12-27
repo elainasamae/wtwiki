@@ -149,7 +149,8 @@ export async function facesSeen(
     count += corners / 3;
   }
   const all = new Uint32Array(count),
-    data = new Uint8Array(width * height * 4);
+    data = new Uint8Array(width * height * 4),
+    ids = new Uint32Array(data.buffer);
   const views = [...VIEWS, ...BESIDE];
   for (const [n, view] of views.entries()) {
     await step(n / views.length);
@@ -160,8 +161,10 @@ export async function facesSeen(
       renderer.render(scene, camera);
       renderer.readRenderTargetPixels(target, 0, from, width, to - from, rows);
     });
-    for (let i = 0; i < rows.length; i += 4)
-      all[data[i] + data[i + 1] * 256 + data[i + 2] * 65536]++;
+    for (let i = 0; i < rows.length / 4; i++) {
+      const face = ids[i] & 0xffffff;
+      if (face) all[face]++;
+    }
   }
   /** Pixels that one square metre has in all views together, were it seen from the front in each. */
   const most = views.length * (width / (2 * camera.right)) ** 2;
@@ -246,7 +249,7 @@ export async function lookAround(
   maybe: Map<number, Uint8Array>,
   /** For computers without a graphics card, and phones: half as many pixels. */
   small: boolean,
-  step: (share: number) => Promise<void>,
+  step: (view: number, total: number) => Promise<void>,
 ): Promise<Views> {
   const width = small ? 1000 : 1400,
     height = small ? 643 : 900,
@@ -303,6 +306,7 @@ export async function lookAround(
           map: { value: map },
           place: { value: map.matrix },
           tile: { value: own.look?.tile ?? null },
+          lie: { value: own.look?.lay ?? null },
           neutral: { value: neutral },
           ink: { value: own.ink },
           sticker: { value: own.decals },
@@ -334,6 +338,7 @@ export async function lookAround(
         fragmentShader: `
           ${outs.join('\n')}
           uniform sampler2D map, tile, ink, sticker, wholeInk, wholeSticker, inkOwner, stickerOwner;
+          uniform vec2 lie;
           uniform vec3 neutral, middle, steps;
           uniform float refits, kind;
           uniform int first;
@@ -359,7 +364,7 @@ export async function lookAround(
               cloth
                 ? `
             takes = clamp((own.a * 255. - 128.) / 127., 0., 1.);
-            usual = texture2D(tile, b * 2. - .5).rgb;
+            usual = texture2D(tile, b * lie.x + lie.y).rgb;
             vec3 mine = usual;
             ${
               own.wide
@@ -411,7 +416,7 @@ export async function lookAround(
   }
   try {
     for (const [n, view] of VIEWS.entries()) {
-      await step(n / VIEWS.length);
+      await step(n + 1, VIEWS.length);
       lookFrom(camera, box, view);
       const [from, to] = rowsOf(camera, box, height),
         first4 = from * width * 4,
@@ -446,7 +451,12 @@ export async function lookAround(
           kept[found++] = i;
       }
       const at = kept.slice(0, found),
-        pick = (from: Uint32Array) => Uint32Array.from(at, (i) => from[i]);
+        pick = (from: Uint32Array) => {
+          // Uint32Array.from iterates through a boxed list for every channel.
+          const out = new Uint32Array(found);
+          for (let i = 0; i < found; i++) out[i] = from[at[i]];
+          return out;
+        };
       list.push({
         at,
         own: pick(ownAt),

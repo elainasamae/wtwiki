@@ -6,10 +6,11 @@ function bundle(original){
  if(original.split(marker).length!==2||original.includes('/*mio-standing*/'))throw Error('Unknown or already patched widget');
  const rig=read('rig.js').split('if(typeof module')[0]+'G.MioRig=rig;})(scope);';
  const player=read('display.js').replace('})(globalThis)','})(scope)');
+ const clearance=transformSync(read('clearance.js'),{format:'iife',globalName:'MioClearance',target:'es2020'}).code;
  const block='(function(){const scope={};'+rig+'\n'+player+'\nconst {MioRig,startMio}=scope;\n'+
  'const MESH_LAYOUT='+read('mesh-layout.json')+',STYLE_TEXT='+JSON.stringify(read('widget.css'))+',TEXTURE_DATA='+
  JSON.stringify(fs.readFileSync(path.join(__dirname,'mini.webp')).toString('base64'))+';\n'+
- read('presence.js')+'\n'+read('widget.js')+'\ninstallMio(host,root,fab,panel)})();';
+ clearance+'\n'+read('presence.js')+'\n'+read('widget.js')+'\ninstallMio(host,root,fab,panel)})();';
  const code=transformSync(block,{minify:true,target:'es2020',legalComments:'none'}).code;
  return original.replace(marker,()=>marker+'\n    /*mio-standing*/try{'+code+'}catch(_mioError){}\n')
 }

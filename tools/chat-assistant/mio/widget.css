@@ -6,6 +6,8 @@
  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
  border-radius:36%;outline-offset:2px
 }
+/* Older cached navigation scripts still set data-yield on the host. */
+:host([data-yield]) .fab.mio:not([hidden]){visibility:visible!important;pointer-events:auto!important}
 .fab.mio[hidden]{display:none}
 .mio-art,.mio-art canvas{width:100%;height:100%;display:block;pointer-events:none}
 .mio-art{transform-origin:50% 92%;transition:transform .18s cubic-bezier(.22,.68,.25,1.35);filter:drop-shadow(0 2px 2px #34396624)}

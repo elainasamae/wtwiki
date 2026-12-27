@@ -63,6 +63,11 @@ test('Chinese display retains unknown identifiers and preserves original values'
 test('name search finds localized and internal Zuni variants and tolerates name formatting', () => {
   const index: AmmoIndex = JSON.parse(readFileSync('Data/datamine/ammunition/index.json', 'utf8'));
   const ids = (query: string, group = 'all', type = 'all') => searchEntries(index.entries, query, group, type).map(entry => entry.id).sort();
+  for (const query of ['Type 03', 'Type03', 'Type-03', '03式']) {
+    const [first] = searchEntries(index.entries, query, 'all', 'all');
+    assert.match(first.file, /type_03/i, query);
+  }
+  assert.ok(ids('Type 03').length > ids('Type03').length, 'keep partial matches after the exact designation');
   assert.equal(ids('Zuni').length, 9);
   for (const query of ['祖尼', '祖尼人', '阻尼', '祖\u200b尼', 'ＺＵＮＩ']) assert.deepEqual(ids(query), ids('Zuni'), query);
   assert.deepEqual(ids('祖尼Mk32'), ids('Zuni Mk32'));

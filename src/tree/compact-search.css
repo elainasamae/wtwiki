@@ -1,0 +1,218 @@
+/* On short phones reserve the middle of the screen for search results. The
+   regular toolbar and plan return as soon as the search panel closes. */
+@media (max-width: 800px) and (max-height: 460px) {
+  :root[data-theme] .app-shell .main:has(.mobile-tree-tools[data-panel=search])
+    :is(.flag-list, .header-controls, .branch-tabs, .tree-bottom, .plan-bar) {
+    display: none !important;
+  }
+  :root[data-theme] .app-shell .main:has(.mobile-tree-tools[data-panel=search]) .tree-viewport {
+    min-height: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Short landscape screens. Keep the flags scrollable and put zoom, totals
+   and plan actions on a single row. The card list owns all remaining space. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 1100px) and (max-height: 470px) {
+  :root[data-theme] .app-shell:not([data-expanded=true]) > .main {
+    --tree-edge: 10px;
+    --tree-assistant-slot: 0px;
+    display: grid !important;
+    grid-template: 44px 48px minmax(0, 1fr) auto / minmax(0, 1fr) auto !important;
+    gap: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  :root[data-theme]:has(#wtwiki-chat) .app-shell:not([data-expanded=true]) > .main {
+    --tree-assistant-slot: 56px;
+  }
+  :root[data-theme] .app-shell:not([data-expanded=true]) .main {
+    & .tree-viewport {
+      grid-area: 3 / 1 / 4 / 3 !important;
+      min-height: 0 !important;
+      margin-block: 0 !important;
+    }
+    & .tree-size { margin-block-start: 3px !important }
+    & .tree-toolbar .flag-list {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    & .tree-toolbar .flag-list > button {
+      flex: 0 0 44px !important;
+      width: 44px !important;
+      height: 36px !important;
+    }
+    & .tree-toolbar .flag-list > button img { width: 34px; height: 23px }
+    & .branch-tabs { margin-right: calc(var(--tree-assistant-slot) + var(--tree-edge)) !important }
+    & #quick-research-panel {
+      right: calc(var(--tree-assistant-slot) + var(--tree-edge)) !important;
+      width: auto !important;
+    }
+    & .tree-count, & .plan-label, & .plan-stat > span { display: none !important }
+    & > .plan-bar {
+      grid-area: 4 / 1 / 5 / 3 !important;
+      display: flex !important;
+      justify-self: start;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      flex-wrap: nowrap !important;
+      width: calc(100% - 148px) !important;
+      overflow-x: auto;
+      scrollbar-width: none;
+      gap: 8px !important;
+      min-height: 0 !important;
+      padding: 4px var(--tree-edge) calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    & > .plan-bar .plan-stat {
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0;
+      white-space: nowrap;
+    }
+    & > .plan-bar .plan-actions {
+      display: flex !important;
+      align-items: center;
+      flex: none !important;
+      width: auto !important;
+      gap: 5px !important;
+      margin: 0 0 0 auto !important;
+      padding: 0 !important;
+    }
+    & > .plan-bar .plan-actions button {
+      height: 36px !important;
+      min-height: 0 !important;
+      width: auto !important;
+      min-width: 36px !important;
+      padding: 0 8px !important;
+    }
+    & > .plan-bar .export-plan-button span { display: none !important }
+    & > .plan-bar .plan-actions.undoing .export-plan-button { display: none !important }
+    & .workspace .tree-bottom {
+      grid-area: 4 / 1 / 5 / 3 !important;
+      justify-self: end !important;
+      align-self: center !important;
+      width: auto !important;
+      height: 36px !important;
+      position: relative !important;
+      inset: auto !important;
+      padding: 0 !important;
+      margin: 0 var(--tree-edge) env(safe-area-inset-bottom, 0px) 0 !important;
+      z-index: 8;
+    }
+    & .tree-bottom .zoom-controls button { height: 36px !important }
+    & .tree-bottom .tree-expand { display: none !important }
+  }
+}
+
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 800px) and (max-height: 470px) {
+  :root[data-theme] .app-shell:not([data-expanded=true]) > .main {
+    & h1 {
+      position: absolute; clip-path: inset(50%); overflow: hidden;
+      width: 1px; height: 1px; padding: 0 !important; white-space: nowrap;
+    }
+    & .mobile-tree-tools { grid-area: 1 / 2; padding-top: 2px }
+    & .flag-list {
+      grid-area: 1 / 1 / 2 / 3 !important;
+      align-self: center;
+      margin-right: 136px;
+      gap: 2px;
+      padding: 0 8px;
+    }
+    & .header-controls { grid-area: 2 / 1; padding: 0 0 0 8px; align-self: center }
+    & .branch-tabs { grid-area: 2 / 2; margin-block: 0; align-self: center }
+    & .mode-tabs > button { padding-inline: 9px }
+    &:has(.mobile-tree-tools:is([data-panel=search],[data-panel=filter])) {
+      grid-template-rows: 44px 0 minmax(0, 1fr) 0 !important;
+      & .flag-list, & .header-controls, & .branch-tabs, & .plan-bar, & .tree-bottom { display: none !important }
+      & .tree-toolbar .filters {
+        grid-area: 1 / 1 / 2 / 3 !important;
+        align-self: center;
+        padding: 0 140px 0 8px !important;
+        min-width: 0;
+      }
+    }
+  }
+}
+
+@media (orientation: landscape) and (min-width: 801px) and (max-width: 1100px) and (max-height: 470px) {
+  :root[data-theme] .app-shell:not([data-expanded=true]) > .main {
+    & .page-header {
+      grid-area: 1 / 1 / 2 / 3 !important;
+      display: flex !important;
+      flex-flow: row nowrap !important;
+      align-items: center !important;
+      width: auto !important;
+      margin-right: 338px !important;
+      padding: 0 10px !important;
+    }
+    & .page-header > div:first-child { min-width: 0 }
+    & .page-header h1 {
+      overflow: hidden !important;
+      text-overflow: ellipsis;
+      white-space: nowrap !important;
+      line-height: 1.25 !important;
+      font-size: 18px !important;
+    }
+    & .page-header h1 > span { display: inline !important; white-space: nowrap !important }
+    & .page-header .header-controls { flex: none !important; width: auto !important; margin: 0 !important }
+    & .mode-control > span { display: none }
+    & .workspace, & .tree-toolbar, & .tree-switcher { display: contents !important }
+    & .tree-toolbar .filters {
+      grid-area: 1 / 1 / 2 / 3 !important;
+      align-self: center; justify-self: end;
+      width: 320px !important; margin-right: 10px;
+    }
+    & .flag-list { grid-area: 2 / 1; align-self: center; padding-left: 10px; gap: 2px }
+    & .branch-tabs { grid-area: 2 / 2; align-self: center; margin-block: 0; margin-left: 6px }
+    & .branch-tabs button { flex: 0 0 35px; width: 35px; padding: 0; font-size: 0 }
+  }
+}
+
+/* Two lines of prices fit next to the actions without moving the zoom keys
+   or making the user pan horizontally to find the clear button. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 760px) and (max-height: 470px) {
+  :root[data-theme] .app-shell:not([data-expanded=true]) .main > .plan-bar {
+    display: grid !important;
+    grid-template: 18px 18px / auto minmax(0, 1fr) auto !important;
+    gap: 0 8px !important;
+    & > .plan-stat { min-width: 0; justify-self: start }
+    & > .plan-stat strong {
+      font-size: 13px !important;
+      line-height: 17px;
+      gap: 3px;
+    }
+    & > .plan-stat strong small[data-currency] {
+      width: 14px; height: 14px; flex-basis: 14px;
+    }
+    & > .plan-label + .plan-stat { grid-area: 1 / 1 / 3 / 2 }
+    &:has(.wt-squad-stat) > .plan-label + .plan-stat { grid-row: 1 }
+    & > .wt-squad-stat { grid-area: 2 / 1 }
+    & > .plan-stat:has(.rp-total) { grid-area: 1 / 2 }
+    & > .plan-stat:has([data-currency=sl]) { grid-area: 2 / 2 }
+    & > .plan-actions {
+      grid-area: 1 / 3 / 3 / 4;
+      & button { white-space: nowrap }
+    }
+  }
+}
+
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 619px) and (max-height: 470px) {
+  /* Translated vehicle units and action labels can each be several words.
+     Keep the full count in the plan announcement for assistive technology. */
+  :root[data-theme]:not(:lang(zh)) .app-shell:not([data-expanded=true]) .main > .plan-bar {
+    & .plan-label + .plan-stat small, & .quick-plan-button svg { display: none !important }
+  }
+}
+
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 539px) and (max-height: 470px) {
+  :root[data-theme] .app-shell:not([data-expanded=true]) > .main {
+    & > .plan-bar { width: calc(100% - 116px) !important; gap: 0 5px !important }
+    & > .plan-bar .plan-stat strong { font-size: 12px !important }
+    & > .plan-bar .plan-actions button { padding-inline: 5px !important }
+    & .mode-tabs button { font-size: 12px; padding-inline: 6px }
+    & .tree-bottom .zoom-controls button:nth-of-type(3) { display: none }
+  }
+}

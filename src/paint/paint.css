@@ -522,10 +522,11 @@
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
   pointer-events: none;
 }
-.ink-hue {
+.paint-ink .ink-hue {
   appearance: none;
   width: 100%;
   height: 14px;
+  min-height: 0;
   margin: 0;
   border-radius: 7px;
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
@@ -578,8 +579,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
-.ink-rgb input {
+.ink-values .ink-rgb input {
   appearance: textfield;
+  padding: 0 1px;
 }
 .ink-rgb input::-webkit-inner-spin-button {
   appearance: none;
@@ -1486,4 +1488,56 @@
   .paint-toggles {
     grid-template-columns: 1fr;
   }
+}
+
+/* Camouflage for the whole vehicle */
+#camoKinds {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+.paint-panel #camoKinds button {
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 9px;
+  overflow: hidden;
+}
+#camoKinds canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.paint-panel #camoKinds button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#camoTune {
+  display: grid;
+  gap: 10px;
+}
+.camo-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#camoInks {
+  display: flex;
+  gap: 5px;
+}
+#camoInks .paint-well {
+  width: 30px;
+  height: 30px;
+}
+.paint-panel .camo-row button {
+  width: 26px;
+  min-height: 30px;
+  padding: 0;
+  font-size: 16px;
+}
+.paint-panel .camo-row select {
+  flex: 1;
+  min-height: 30px;
+  padding: 3px 4px;
+  font-size: 13px;
 }

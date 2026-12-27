@@ -73,6 +73,20 @@ function FieldTable({ raw }: { raw: unknown }) {
       </tbody>)}</table>{!shown.length && <p className="datamine-empty">{uiText("没有匹配的字段。")}</p>}</div>
   </div>;
 }
+function validIndex(data: AmmoIndex) {
+  return typeof data?.commit === 'string' && typeof data.version === 'string' &&
+    Number.isFinite(data.fileCount) && Array.isArray(data.entries) && data.entries.every(entry =>
+      typeof entry?.id === 'string' && typeof entry.type === 'string' && typeof entry.name === 'string' &&
+      typeof entry.nameEn === 'string' && typeof entry.weapon === 'string' && typeof entry.file === 'string' &&
+      typeof entry.detailUrl === 'string' && Array.isArray(entry.path) &&
+      (entry.groups == null || Array.isArray(entry.groups)) &&
+      (entry.usedBy == null || (Array.isArray(entry.usedBy) && entry.usedBy.every(use =>
+        typeof use?.weapon === 'string' && typeof use.file === 'string' && Array.isArray(use.path)))) &&
+      (entry.related == null || (Array.isArray(entry.related) && entry.related.every(file =>
+        typeof file?.name === 'string' && typeof file.file === 'string' &&
+        typeof file.detailUrl === 'string' && Array.isArray(file.path)))));
+}
+
 function AmmunitionPage() {
   const dataset = readDataset(), config = catalogues[dataset], noun = config.noun;
   const [sourceIndex, setIndex] = useState<AmmoIndex>();
@@ -91,7 +105,11 @@ function AmmunitionPage() {
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const [search, setSearch] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
-  const [group, setGroup] = useState(() => new URLSearchParams(location.search).get('group') ?? 'all');
+  const readGroup = (params: URLSearchParams) => {
+    const value = params.get('group');
+    return value && Object.hasOwn(config.groups, value) ? value : 'all';
+  };
+  const [group, setGroup] = useState(() => readGroup(new URLSearchParams(location.search)));
   const [type, setType] = useState(() => new URLSearchParams(location.search).get('type') ?? 'all');
   const [page, setPage] = useState(() => pageIndex(new URLSearchParams(location.search).get('page')));
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(location.search).get('id'));
@@ -107,9 +125,15 @@ function AmmunitionPage() {
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    fetch(`/datamine/${dataset}/index.json`, { signal: controller.signal })
+    fetch(`/datamine/${dataset}/index.json`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
       .then(async response => { if (!response.ok) throw Error(`${noun}索引加载失败`); return response.json() as Promise<AmmoIndex>; })
-      .then(data => { setOfficialTypeNames(data.typeNames); setIndex(data); }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
+      .then(data => {
+        if (controller.signal.aborted) return;
+        if (!validIndex(data)) throw Error();
+        setOfficialTypeNames(data.typeNames);
+        setIndex(data);
+      })
+      .catch(() => { if (!controller.signal.aborted) setError(`${noun}索引加载失败`); });
     return () => controller.abort();
   }, [reload, dataset, noun]);
   useEffect(() => {
@@ -117,7 +141,7 @@ function AmmunitionPage() {
       const params = new URLSearchParams(location.search);
       setSelectedId(params.get('id')); setSearch(params.get('q') ?? '');
       setRawFile(0);
-      setGroup(params.get('group') ?? 'all'); setType(params.get('type') ?? 'all');
+      setGroup(readGroup(params)); setType(params.get('type') ?? 'all');
       setPage(pageIndex(params.get('page')));
     }
     window.addEventListener('popstate', restore);
@@ -140,9 +164,11 @@ function AmmunitionPage() {
     if (!sourceFile) return;
     const controller = new AbortController();
     setRaw(undefined); setDetailError(''); setNotice('');
-    fetch(sourceFile.detailUrl, { signal: controller.signal })
+    fetch(sourceFile.detailUrl, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
       .then(async response => { if (!response.ok) throw Error(`原始${noun}文件加载失败`); return response.json(); })
-      .then(document => setRaw(resolveBlock(document, sourceFile.path)))
+      .then(document => {
+        if (!controller.signal.aborted) setRaw(resolveBlock(document, sourceFile.path));
+      })
       .catch(error => { if (!controller.signal.aborted) setDetailError(error.message); });
     return () => controller.abort();
   }, [sourceFile, detailReload, noun]);

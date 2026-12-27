@@ -320,7 +320,7 @@
   function $(sel) { return root.querySelector(sel); }
   var fab = $('.fab'), panel = $('.panel'), log = $('.log'), form = $('.foot'),
     input = $('textarea'), sendBtn = $('.send'), cnt = $('.cnt'), fileInput = $('input[type=file]'), preview = $('.preview');
-  var pendingImage = null; // {mimeType, data(base64), url(dataURL)}
+  var pendingImage = null, imageJob = null;
   var busy = false, active = null;
   function historyBubble(m) {
     var el = bubble(m.role, m.text);
@@ -330,8 +330,9 @@
       retry.type = 'button';
       retry.textContent = t('retry');
       retry.onclick = function () {
-        if (busy) return;
+        if (busy || imageJob) return;
         if (m.image) {
+          clearImage();
           input.value = m.retry.replace(/^\[图片\] /, '');
           autosize();
           fileInput.click();
@@ -445,7 +446,7 @@
     input.style.overflowY = h > 120 ? 'auto' : 'hidden';
     cnt.textContent = n + '/' + MAX_LEN + (n > MAX_LEN ? ' · ' + t('errTooLong') : '');
     cnt.classList.toggle('over', n > MAX_LEN);
-    sendBtn.disabled = !busy && (n > MAX_LEN || (!input.value.trim() && !pendingImage));
+    sendBtn.disabled = !busy && (!!imageJob || n > MAX_LEN || (!input.value.trim() && !pendingImage));
     sendBtn.classList.toggle('busy', busy);
     sendBtn.title = t(busy ? 'stop' : 'send');
     sendBtn.setAttribute('aria-label', sendBtn.title);
@@ -490,15 +491,15 @@
 
   function send(text) {
     text = text.trim();
-    if ((!text && !pendingImage) || busy) return;
+    if ((!text && !pendingImage) || busy || imageJob) return;
     if (Array.from(text).length > MAX_LEN) {
       log.appendChild(bubble('err', t('errTooLong')));
       scroll();
       return;
     }
     busy = true;
-    var img = pendingImage; pendingImage = null;
-    preview.classList.remove('on'); fileInput.value = '';
+    var img = pendingImage;
+    clearImage();
     var shown = text || t('imgQuestion');
     state.history.push({ role: 'user', image:!!img, text: (img ? '[图片] ' : '') + shown });
     save();
@@ -562,36 +563,87 @@
   $('.close').addEventListener('click', function () { setOpen(false); });
   $('.reset').addEventListener('click', function () {
     if (busy) return;
+    input.value = '';
+    clearImage();
     state = { session: newSession(), history: [], open: true };
     save();
     render();
+    autosize();
     input.focus();
   });
+  // A completed FileReader may still have an image decoding. Invalidate both
+  // callbacks before aborting so a late result cannot refill a newer draft.
+  function clearImage() {
+    var previous = imageJob;
+    imageJob = pendingImage = null;
+    if (previous && previous.readyState === 1) previous.abort();
+    fileInput.value = '';
+    preview.classList.remove('on');
+    preview.querySelector('img').removeAttribute('src');
+  }
+  function unreadableImage() {
+    var messages = {
+      zh: '无法读取这张图片，请重新选择。', 'zh-tw': '無法讀取這張圖片，請重新選擇。',
+      en: 'Cannot read this image. Choose another file.',
+      de: 'Bild nicht lesbar. Wähle eine andere Datei.',
+      fr: 'Image illisible. Choisissez un autre fichier.',
+      es: 'No se puede leer la imagen. Elige otro archivo.',
+      pt: 'Não foi possível ler a imagem. Escolha outro arquivo.',
+      pl: 'Nie można odczytać obrazu. Wybierz inny plik.',
+      ru: 'Не удалось прочитать изображение. Выберите другой файл.',
+      ja: '画像を読み込めません。別のファイルを選択してください。',
+      ko: '이미지를 읽을 수 없습니다. 다른 파일을 선택하세요.'
+    };
+    return messages[uiLang()] || messages.en;
+  }
   function setImage(file) {
-    if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return;
-    if (file.size > 5 * 1024 * 1024) { log.appendChild(bubble('err', t('errImage'))); scroll(); return; }
-    var reader = new FileReader();
+    if (!file) return; // The picker was cancelled.
+    clearImage();
+    var reader = imageJob = new FileReader();
+    autosize();
+    function fail(message) {
+      if (imageJob !== reader) return;
+      clearImage();
+      log.appendChild(bubble('err', message || unreadableImage()));
+      autosize();
+      scroll();
+    }
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return fail();
+    if (file.size > 5 * 1024 * 1024) return fail(t('errImage'));
+    reader.onerror = reader.onabort = function () { fail(); };
     reader.onload = function () {
+      if (imageJob !== reader) return;
       var im = new Image();
+      im.onerror = function () { fail(); };
       im.onload = function () {
-        var scale = Math.min(1, 1568 / Math.max(im.width, im.height));
-        var cv = document.createElement('canvas');
-        cv.width = Math.round(im.width * scale); cv.height = Math.round(im.height * scale);
-        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-        var url = cv.toDataURL('image/jpeg', 0.85);
-        pendingImage = { mimeType: 'image/jpeg', data: url.split(',')[1], url: url };
+        if (imageJob !== reader) return;
+        function jpeg(side, quality) {
+          var scale = Math.min(1, side / Math.max(im.width, im.height));
+          var cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(im.width * scale)); cv.height = Math.max(1, Math.round(im.height * scale));
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          var data = cv.toDataURL('image/jpeg', quality);
+          if (!/^data:image\/jpeg;base64,.+/.test(data)) throw Error('Invalid image');
+          return data;
+        }
+        try {
+          var url = jpeg(1568, 0.85);
+          pendingImage = { mimeType: 'image/jpeg', data: url.split(',')[1], url: url };
+        } catch (_) { return fail(); }
+        imageJob = null;
         preview.querySelector('img').src = url;
         preview.classList.add('on');
-        autosize(); input.focus();
+        autosize();
+        if (!panel.hidden) input.focus({ preventScroll: true });
       };
       im.src = reader.result;
     };
-    reader.readAsDataURL(file);
+    try { reader.readAsDataURL(file); } catch (_) { fail(); }
   }
   $('.attach').addEventListener('click', function () { fileInput.click(); });
   fileInput.addEventListener('change', function () { setImage(fileInput.files[0]); });
   $('.rmimg').addEventListener('click', function () {
-    pendingImage = null; preview.classList.remove('on'); fileInput.value = ''; autosize();
+    clearImage(); autosize();
   });
   input.addEventListener('paste', function (e) {
     var items = (e.clipboardData || {}).items || [];
@@ -614,6 +666,8 @@
     }
   });
   panel.addEventListener('keydown', function (e) {
+    // Keep native editing (including undo) local to the chat's shadow root.
+    e.stopPropagation();
     if (e.key === 'Escape') setOpen(false);
   });
   // follow <html lang> changes (site language switcher)

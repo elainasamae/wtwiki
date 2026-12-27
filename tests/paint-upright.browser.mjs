@@ -113,6 +113,7 @@ async function run() {
       buffer: chart(),
     });
     await page.waitForFunction(() => /就绪/.test(document.querySelector('#status').textContent));
+    let reading = false;
     let placed = 0,
       copies = 0;
     function judge(name, where) {
@@ -135,6 +136,11 @@ async function run() {
           const said = await page.innerText('#status');
           if (!/已放置/.test(said)) continue;
           placed++;
+          // The chart, like a number, is intended to be read from both sides.
+          if (!reading && (await page.isVisible('#flipRow'))) {
+            await page.uncheck('#flip', { force: true });
+            reading = true;
+          }
           const squeezed = await judge(name, `${name} ${x},${y} (${said})`);
           if (squeezed > 3.4 && !/很扁|很窄|切掉|不显示/.test(said))
             wrong.push(`${id} ${name} ${x},${y}: too flat to be read, but “${said}”`);

@@ -44,10 +44,24 @@ try {
   const a = await save();
   console.log(Object.keys(a));
   assert(a['WTWIKI_2S38/ussr_camo_green.tga']);
-  await inspect(p);
+  await p.evaluate(() => {
+    window.steps = [];
+    const notice = document.querySelector('#notice');
+    new MutationObserver(() => window.steps.push(notice.textContent)).observe(notice, {
+      childList: true,
+    });
+  });
+  const report = await inspect(p);
   await p.waitForSelector('#riskReport:visible');
-  console.log(await p.innerText('#riskReport'));
-  assert.match(await p.innerText('#riskReport'), /200%/);
+  console.log(report);
+  assert.match(report, /200%/);
+  const steps = await p.evaluate(() => window.steps);
+  assert.match(steps[0], /正在检查 0%/);
+  assert(steps.some((step) => /对比各视角/.test(step)));
+  assert.match(steps.at(-1), /核对差异/);
+  await p.click('#inspect');
+  assert.equal(await inspect(p), report, 'same painting reopens its report');
+  assert.deepEqual(await p.evaluate(() => window.steps), steps, 'no repeated scan');
   const b = await save();
   assert.deepEqual(Object.keys(a), Object.keys(b));
   for (const k in a) assert(Buffer.from(a[k]).equals(b[k]), k);

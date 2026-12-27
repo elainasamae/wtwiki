@@ -120,7 +120,9 @@ export function saveLanguagePreference(language: SiteLanguage) {
   const destination = localizedPath(path, language);
   if (destination !== path) {
     url.pathname = destination;
-    window.location.assign(url);
+    // Back should reach the preceding page, not the same page redirected
+    // into the language we just saved.
+    window.location.replace(url);
     return;
   }
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);

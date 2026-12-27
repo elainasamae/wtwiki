@@ -182,7 +182,7 @@ export function fontFiles(menu: HTMLSelectElement) {
 
 /**
  * Writes the draft whenever the hand rests. `gather` gives the painting, null if there is none, undefined while one of its
- * pictures is not ready, or in a hurry all but those pictures; `prepare` makes them ready, `finish` does so at once. `enrich`
+ * pictures is not ready; `prepare` makes them ready, `finish` does so at once. `enrich`
  * adds what only saves time later and says whether that is new.
  */
 export function keeper(
@@ -195,7 +195,7 @@ export function keeper(
     busy,
     tell,
   }: {
-    gather(hurry?: boolean): Packed | null | undefined;
+    gather(): Packed | null | undefined;
     prepare(): Promise<void>;
     finish(): void;
     enrich(): Promise<boolean>;
@@ -209,6 +209,7 @@ export function keeper(
     /** How often in a row it did not work, and whether somebody was told. */
     faults = 0,
     told = false,
+    backup = store.backedUp(),
     /** When the first change came that is not stored yet. */
     since = 0,
     timer: ReturnType<typeof setTimeout> | undefined,
@@ -230,9 +231,7 @@ export function keeper(
     try {
       let packed = gather();
       if (packed === undefined) {
-        // A picture may take its time, and nothing else has to wait for it.
-        const most = gather(true);
-        if (most) await store.save(most);
+        // Never replace a complete draft with one missing its decals.
         await prepare();
         packed = gather();
       }
@@ -242,9 +241,9 @@ export function keeper(
       failed = true;
     }
     faults = failed ? faults + 1 : 0;
-    // Once may be a moment's trouble.
-    if (failed ? faults === 2 : told) {
+    if (failed !== told || backup !== store.backedUp()) {
       told = failed;
+      backup = store.backedUp();
       tell(!failed);
     }
     if (failed) {
@@ -260,15 +259,23 @@ export function keeper(
     timer = setTimeout(add, REST);
   }
   async function add() {
-    if (busy() || !(await enrich().catch(() => false)) || dirty || running) return;
+    if (store.backedUp() || busy() || !(await enrich().catch(() => false)) || dirty || running)
+      return;
     const packed = gather();
     // There may be more to do.
-    if (packed && (await store.save(packed)) && !dirty) settle();
+    if (!packed) return;
+    running = store
+      .save(packed)
+      .then((saved) => {
+        if (saved && !dirty) settle();
+      })
+      .finally(() => (running = undefined));
+    await running;
   }
   async function once() {
     while (running) await running;
     if (dirty) await (running = write().finally(() => (running = undefined)));
-    return !failed;
+    return !failed && !dirty;
   }
   /** Whether all of the painting is stored. What did not work just now is tried once more. */
   const save = async () => (await once()) || (await once());
@@ -280,11 +287,9 @@ export function keeper(
       finish();
       all = gather();
     }
-    const packed = all ?? gather(true);
-    if (!packed || !store.flush(packed)) return all === null;
-    if (!all) return false;
-    dirty = failed = false;
-    return true;
+    // Queuing a transaction is best effort only. A later vehicle switch must
+    // still wait for the confirmed save, even after a visibility change.
+    return all === null || (!!all && store.flush(all) && !failed);
   }
   /** Whether another tab has a later painting of this vehicle, and nothing here is newer. */
   const outdated = async () =>

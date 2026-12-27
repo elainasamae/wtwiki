@@ -69,7 +69,7 @@ function IndexChart({ runs }: { runs: Run[] }) {
   }, []);
   const { width, height } = size;
   let drawing: ReactNode = null;
-  if (width > 80 && height > 40 && runs.length > 1) {
+  if (width > 80 && height > 40 && runs.length > 1 && runs[0].ts < runs[runs.length - 1].ts) {
     const right = 42, bottom = 20, top = 6;
     const from = runs[0].ts, to = runs[runs.length - 1].ts;
     const values = runs.map((run) => run.idx), low = Math.min(...values), high = Math.max(...values);
@@ -119,7 +119,9 @@ function IndexChart({ runs }: { runs: Run[] }) {
 
 export function MarketTile() {
   const data = useData<{ index?: Run[] }>(`/api/market/overview?days=${DAYS}`);
-  const all = data?.index ?? [];
+  const all = Array.isArray(data?.index)
+    ? data.index.filter((run) => Number.isFinite(run?.ts) && Number.isFinite(run?.idx))
+    : [];
   const latest = all[all.length - 1];
   const runs = latest ? all.filter((run) => run.ts >= latest.ts - DAYS * 86400) : [];
   const before = latest && ([...runs].reverse().find((run) => run.ts <= latest.ts - 86400) ?? runs[0]);
@@ -160,8 +162,8 @@ function Spark({ values }: { values: (number | null)[] }) {
 
 export function GainersTile() {
   const data = useData<{ items?: Gainer[] }>('/api/market/items?top=5');
-  const items = (data?.items ?? [])
-    .filter((item) => (item.change24 ?? 0) > 0)
+  const items = (Array.isArray(data?.items) ? data.items : [])
+    .filter((item) => Number.isFinite(item?.change24) && item.change24! > 0 && Array.isArray(item.spark))
     .sort((a, b) => b.change24! - a.change24!)
     .slice(0, 5);
   return (
@@ -260,11 +262,16 @@ interface Winrates {
   premiums?: { vehicles?: { id: string; name: string; nation: string | null; image: string | null; br: number | null; wins: number; games: number; winRate: number | null }[] };
 }
 
+const validRate = (value: number | null): value is number =>
+  value !== null && Number.isFinite(value) && value >= 0 && value <= 1;
+
 export function WinratesTile() {
   const data = useData<Winrates>(winrates);
   // The whole month at every battle rating (the first entry), as on /winrates/.
-  const nations = (data?.brackets?.[0]?.nations ?? [])
-    .flatMap(({ nation, winRate }) => (winRate ? [{ nation, winRate }] : []))
+  const rows = data?.brackets?.[0]?.nations;
+  const nations = (Array.isArray(rows) ? rows : [])
+    .flatMap((row) => typeof row?.nation === 'string' && row.nation && validRate(row.winRate)
+      ? [{ nation: row.nation, winRate: row.winRate }] : [])
     .sort((a, b) => b.winRate - a.winRate);
   return (
     <Tile name="winrates" href="/winrates/" title="胜率统计" icon={Trophy} description="各系胜率、主战坦克排行与玩家载具胜率">
@@ -273,7 +280,7 @@ export function WinratesTile() {
           {nations.map((entry, index) => (
             <li key={entry.nation} className={index ? '' : 'first'}>
               <span>{uiText(replayCountries[entry.nation]?.name ?? entry.nation)}</span>
-              <i><i style={{ width: `${(entry.winRate / nations[0].winRate) * 100}%` }} /></i>
+              <i><i style={{ width: `${(entry.winRate / (nations[0].winRate || 1)) * 100}%` }} /></i>
               <b>{uiText(`${(entry.winRate * 100).toFixed(1)}%`)}</b>
             </li>
           ))}
@@ -291,8 +298,12 @@ export function VehiclesTile() {
   const data = useData<Winrates>(winrates);
   // Not the Chinese names for a moment: in other languages the page's own texts are there before the names (main.tsx).
   const waiting = document.documentElement.dataset.siteTexts === 'own';
-  const vehicles = (waiting ? [] : data?.premiums?.vehicles ?? [])
-    .flatMap(({ winRate, ...vehicle }) => (winRate && vehicle.games >= MIN_GAMES ? [{ ...vehicle, winRate }] : []))
+  const rows = data?.premiums?.vehicles;
+  const vehicles = (!waiting && Array.isArray(rows) ? rows : [])
+    .flatMap((row) => typeof row?.id === 'string' && row.id && typeof row.name === 'string' &&
+      validRate(row.winRate) && Number.isFinite(row.games) && row.games >= MIN_GAMES &&
+      Number.isFinite(row.wins) && (row.br == null || Number.isFinite(row.br))
+      ? [{ ...row, winRate: row.winRate }] : [])
     .slice(0, 10);
   return (
     <Tile name="vehicles" href="/winrates/?view=tanks" title="车辆胜率" icon={Medal} description="11.7 及以上金币（礼包）车辆的胜率排行">
@@ -300,7 +311,8 @@ export function VehiclesTile() {
         <ol>
           {vehicles.map((vehicle, index) => (
             <li key={vehicle.id} className={index ? '' : 'first'}>
-              <a href={localizedSiteHref(`/tree/?country=${vehicle.nation}&type=ground&vehicle=${vehicle.id}`)}
+              <a href={localizedSiteHref(vehicle.nation && Object.hasOwn(replayCountries, vehicle.nation)
+                  ? `/tree/?country=${vehicle.nation}&type=ground&vehicle=${encodeURIComponent(vehicle.id)}` : '/winrates/?view=tanks')}
                 title={uiText(`胜 ${vehicle.wins} / ${vehicle.games} 局`)}>
                 {vehicle.image ? <img src={vehicle.image} alt="" loading="lazy" decoding="async" /> : <i />}
                 <span>{uiText(vehicle.name)}</span>

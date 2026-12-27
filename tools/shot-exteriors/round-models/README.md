@@ -1,5 +1,17 @@
 # Round models for /models/
 
+## Replay sprite atlas
+
+From the repository root run `node tools/shot-exteriors/build-round-atlas.mjs <rounds-dir> [published-attackers.json]`.
+Use the matching published `shot/rounds/index.json` and GLBs in that directory. This adds art for
+all ranks in the local and specified catalogues, checks the GLB hashes, and leaves existing sprite
+rectangles and pixels intact. Missing gun shells may use a registered type profile. An unrecognised
+type stops the build. Review both `src/shot/projectile-sprites.*` files together and run
+`node --import tsx --test tests/shot-hit-replay.test.ts` before releasing the model page.
+The older `projectiles.py` creates the initial sheet for the original high-rank subset only.
+
+## Model files
+
 The shot animation on /models/ shows a round's own game model when `/shot/rounds/index.json` maps its
 bullet key (`attackers.json` shells' `bullet`) to a `.glb` (`file`, or `file#scale` for the generic
 gun-shell models, which are 100 mm across and scaled by calibre / 0.1 m, darts by the penetrator

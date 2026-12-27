@@ -2,6 +2,7 @@ import { compactDisclosure, labelRows } from '../shared/tablet';
 import { axis } from './axis';
 import { uiText } from '../shared/site-language';
 import { MISSILE_LIMIT, flightColor, flightSlots } from './comparison';
+import { readComparison, saveComparison } from './comparison-session';
 import { sortByName } from '../shared/search-key';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,9 +22,8 @@ import { hitWithin, sampleAtTime } from './telemetry';
 import { useMissileNames } from './useMissileNames';
 import {
   CATALOGS,
-  catalogUrl,
+  loadCatalog,
   missileModes,
-  modeQuery,
   queryMode,
   type MissileMode,
 } from './catalog';
@@ -304,12 +304,8 @@ function Plot({
     </>
   );
 }
-export default function MissilePage() {
-  const { missileName } = useMissileNames();
-  const [mode, setMode] = useState<MissileMode>(queryMode);
-  const catalog = CATALOGS[mode];
-  const defaults = catalog.defaults;
-  const currentFields = fields.map((field) => {
+function fieldsFor(mode: MissileMode) {
+  return fields.map((field) => {
     const next = [...field] as typeof field;
     if (mode === 'sam' && field[0] === 'launchSpeed') {
       next[1] = '发射平台速度';
@@ -321,15 +317,26 @@ export default function MissilePage() {
     }
     return next;
   });
+}
+export default function MissilePage() {
+  const { missileName } = useMissileNames();
+  const [mode, setMode] = useState<MissileMode>(queryMode);
+  const catalog = CATALOGS[mode];
+  const defaults = catalog.defaults;
+  const currentFields = fieldsFor(mode);
+  const [initial] = useState(() => readComparison(mode, catalog, currentFields));
   const [data, setData] = useState<Dataset | null>(null),
     [error, setError] = useState(''),
     [query, setQuery] = useState(''),
     [kind, setKind] = useState('全部'),
-    [selected, setSelected] = useState<string[]>(catalog.selected);
-  const [conditions, setConditions] = useState<Conditions>(defaults),
-    [applied, setApplied] = useState<Conditions>(defaults),
+    [selected, setSelected] = useState<string[]>(initial.selected);
+  const [conditions, setConditions] = useState<Conditions>(initial.conditions),
+    [applied, setApplied] = useState<Conditions>(initial.applied),
     // Refused at the last try: each stays marked until its own value is right.
     [refused, setRefused] = useState<readonly string[]>([]);
+  useEffect(() => {
+    saveComparison(mode, { selected, conditions, applied });
+  }, [mode, selected, conditions, applied]);
   const inputs = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>('side'),
     [rotation, setRotation] = useState(0.45),
@@ -341,20 +348,13 @@ export default function MissilePage() {
     const controller = new AbortController();
     setError('');
     setData(null);
-    fetch(catalogUrl(mode), {
-      signal: controller.signal,
-    })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
-      .then((j: Dataset) => {
+    loadCatalog(mode, controller.signal)
+      .then((j) => {
         if (controller.signal.aborted) return;
-        if (!j.missiles?.length) throw Error();
         setData(j);
         setSelected((old) => {
           const ok = old.filter((id) => j.missiles.some((m) => m.id === id));
-          return ok.length ? ok : [j.missiles[0].id];
+          return ok.length || !old.length ? ok : [j.missiles[0].id];
         });
       })
       .catch(() => {
@@ -446,12 +446,15 @@ export default function MissilePage() {
                 setMode(value);
                 setQuery('');
                 setKind('全部');
-                setSelected(CATALOGS[value].selected);
-                const next = CATALOGS[value].defaults;
-                setConditions(next);
-                setApplied(next);
+                const next = readComparison(value, CATALOGS[value], fieldsFor(value));
+                setSelected(next.selected);
+                setConditions(next.conditions);
+                setApplied(next.applied);
                 setRefused([]);
-                history.replaceState(null, '', location.pathname + modeQuery(value));
+                const url = new URL(location.href);
+                if (value === 'aam') url.searchParams.delete('type');
+                else url.searchParams.set('type', value);
+                history.replaceState(history.state, '', url);
               }}
             >
               {uiText(CATALOGS[value].label)}

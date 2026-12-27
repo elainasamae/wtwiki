@@ -5,6 +5,7 @@ import { sendAnonymousForm } from '../shared/form-mail';
 import { formatLocalDate } from '../shared/local-time';
 import AdminPanel from './AdminPanel';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createTabDraft } from '../shared/tab-draft';
 import { Check, Copy, ExternalLink, Mail, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import {
   PUBLIC_SOURCE,
@@ -18,6 +19,7 @@ import {
 } from './core';
 
 const emptyForm: Application = { uid: '', nickname: '', reason: '', evidence: '' };
+const useApplicationDraft = createTabDraft('wt-blacklist-draft', { uid: 20, nickname: 128, reason: 1000, evidence: 1000 });
 function dateLabel(value: string | null) {
   return formatLocalDate(value);
 }
@@ -37,7 +39,7 @@ export default function UidPage() {
   const [source, setSource] = useState<'public' | 'snapshot' | null>(null);
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useApplicationDraft();
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -89,7 +91,7 @@ export default function UidPage() {
       } catch {
         if (!alive) return;
         try {
-          const response = await fetch('/uid-blacklist.json', { signal: controller.signal });
+          const response = await fetch('/uid-blacklist.json', { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
           if (!response.ok) throw new Error();
           const snapshot = await response.json();
           const list = parsePublicList(snapshot.data);
@@ -192,6 +194,7 @@ export default function UidPage() {
           '收件邮箱尚未完成开通。已通知维护者确认邮箱，请稍后再提交；你的填写内容已保留。',
         );
       } else {
+        setForm(emptyForm);
         setSubmitted(true);
       }
     } catch (failure) {
@@ -292,14 +295,15 @@ export default function UidPage() {
                 {uiText(siteError)}
               </p>
             ))}
-            {error ? (
+            {error && (
               <div className="uid-empty" role="alert">
                 <p>{uiText(error)}</p>
                 <button onClick={() => setRetry((value) => value + 1)}>{uiText("重新加载")}</button>
               </div>
-            ) : loading && !source ? (
+            )}
+            {loading && !source ? (
               <div className="uid-empty" role="status">{uiText("正在读取黑名单…")}</div>
-            ) : (
+            ) : (!error || allPlayers.length > 0) && (
               <>
                 <div className="uid-results-meta">
                   <span>
@@ -408,13 +412,13 @@ export default function UidPage() {
                 <button
                   onClick={() => {
                     setSubmitted(false);
-                    setForm(emptyForm);
                     setFormError('');
                   }}
                 >{uiText("填写新的申请")}</button>
               </div>
             ) : (
               <form
+                autoComplete="off"
                 onSubmit={(event) => void submitApplication(event)}
                 noValidate
                 aria-busy={submitting}

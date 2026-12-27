@@ -174,12 +174,17 @@ function LoadoutEditor({ data, chinese, reference }: { data: CustomLoadoutData; 
   const options = data.slots.filter((slot) => slot.tier === tier).flatMap((slot) => slot.options.map((option) => ({ slot, option })))
     .filter(({ option }) => `${option.name} ${option.name_zh || ''} ${option.stores.map((store) => `${store.name} ${store.name_zh || ''}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
 
+  function editSelection(next: CustomLoadoutSelection) {
+    setSelection(next);
+    // Leave the name available for updates, but allow re-selecting the only saved plan.
+    setSavedName('');
+  }
   function choose(slot: CustomLoadoutSlot, option: CustomLoadoutOption | null) {
     setDetails(null);
     const proposal = previewCustomLoadoutSelection(data, selection, slot.id, option?.id ?? null);
     setNotice('');
     if (proposal.requiresConfirmation) setPending(proposal);
-    else setSelection(proposal.after);
+    else editSelection(proposal.after);
   }
   function persist(next: SavedLoadout[]) {
     try {
@@ -200,7 +205,7 @@ function LoadoutEditor({ data, chinese, reference }: { data: CustomLoadoutData; 
   return <section className="custom-loadout-editor" aria-label={uiText(fixed ? '预设挂载编辑器' : '自定义挂载编辑器')}>
     <div className="custom-loadout-toolbar">
       <div><h3>{uiText(fixed ? '预设挂载' : '自定义挂载')}</h3><p>{uiText(fixed ? '选择整套挂载方案，右键或长按查看详情。切换方案会替换当前挂载。' : '点击挂点切换位置，再点已选挂点可卸下武器。右键或长按可查看详情。关联挂载的调整需要确认。')}</p></div>
-      <button onClick={() => { setSelection({}); setPending(null); setNotice('挂载已清空。'); }}><RotateCcw size={14} />{uiText("清空挂载")}</button>
+      <button onClick={() => { editSelection({}); setPending(null); setNotice('挂载已清空。'); }}><RotateCcw size={14} />{uiText("清空挂载")}</button>
     </div>
     {data.battle_zone_reward && <section className="custom-battle-zone" aria-label={uiText("挂载战区效果")}>
       <div><span>{uiText("预计战区伤害")}</span><div className="custom-base-value">
@@ -271,7 +276,8 @@ function LoadoutEditor({ data, chinese, reference }: { data: CustomLoadoutData; 
       <label>{uiText("方案名称")}<input aria-label={uiText("自定义挂载方案名称")} maxLength={60} placeholder={uiText("例如：空优 / 对地")} value={name} onChange={(event) => setName(event.target.value)} /></label>
       <button className="primary-button" type="submit" disabled={!result.valid || !result.totals.complete || !name.trim()}><Save size={14} />{uiText(saved.some((entry) => entry.name === name.trim()) ? '更新方案' : '保存方案')}</button>
       {saved.length > 0 && <><label>{uiText("已保存方案")}<select aria-label={uiText("已保存的自定义挂载")} value={savedName} onChange={(event) => {
-        const entry = saved.find((item) => item.name === event.target.value); if (!entry) return;
+        const entry = saved.find((item) => item.name === event.target.value);
+        if (!entry) { setSavedName(''); return; }
         setSelection({ ...entry.selection }); setName(entry.name); setSavedName(entry.name); setNotice('已载入方案，并按当前游戏数据重新检查。');
       }}><option value="">{uiText("选择方案…")}</option>{saved.map((entry) => <option key={entry.name} value={entry.name}>{uiText(entry.name)}</option>)}</select></label>
       <button type="button" disabled={!savedName} onClick={() => {
@@ -282,7 +288,7 @@ function LoadoutEditor({ data, chinese, reference }: { data: CustomLoadoutData; 
     <p className="custom-loadout-notice" role="status">{uiText(notice)}</p>
     <p className="detail-note">{uiText(fixed ? '按全部相关改装件已解锁配置。' : '按全部相关改装件已解锁配置；方案保存在此浏览器。')}</p>
     {details && <LoadoutDetails active={details} detail={customLoadoutDetail(data, details.slot, details.option, reference)} chinese={chinese} fixed={fixed} onClose={() => setDetails(null)} />}
-    {pending && <ConfirmChanges data={data} proposal={pending} chinese={chinese} onCancel={() => setPending(null)} onConfirm={() => { setSelection(pending.after); setPending(null); setNotice('已应用关联挂载调整。'); }} />}
+    {pending && <ConfirmChanges data={data} proposal={pending} chinese={chinese} onCancel={() => setPending(null)} onConfirm={() => { editSelection(pending.after); setPending(null); setNotice('已应用关联挂载调整。'); }} />}
   </section>;
 }
 

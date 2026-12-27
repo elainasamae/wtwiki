@@ -23,6 +23,8 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { registerResearchTool } from './webmcp';
+import './compact-search.css';
+import { followTreeAddress, writeTreeAddress } from './detail-history';
 import { formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
 import { canResearch, planResearch } from './planner';
 import { usePlan, type Plan } from './savedPlans';
@@ -93,7 +95,9 @@ export default function App() {
   const chinese = chineseVehicleNames();
   const [tree, setTree] = useState<TreeData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [indexError, setIndexError] = useState('');
+  const [treeError, setTreeError] = useState('');
+  const error = indexError || treeError;
   const [retry, setRetry] = useState(0);
   const [expanded, setExpanded] = useState(new Set<string>());
   const [query, setQuery] = useState('');
@@ -168,6 +172,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
+    setIndexError('');
     Promise.all([loadCountries(), loadNames()])
       .then(([countries, translations]) => {
         if (alive) {
@@ -176,7 +181,7 @@ export default function App() {
         }
       })
       .catch((error) => {
-        if (alive) setError(error.message);
+        if (alive) setIndexError(error.message);
       });
     return () => {
       alive = false;
@@ -185,7 +190,7 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setError('');
+    setTreeError('');
     setDetail(null);
     setExpanded(new Set());
     setQuery('');
@@ -210,7 +215,7 @@ export default function App() {
         if (alive) {
           setTree(null);
           setLoading(false);
-          setError(error.message);
+          setTreeError(error.message);
         }
       });
     return () => {
@@ -238,21 +243,10 @@ export default function App() {
       /* Private browsing can disable storage. */
     }
   }, [countryCode, type, mode]);
-  // The address names what is on screen, so a reload or a shared link opens the same nation, branch,
-  // battle mode (left out for realistic) and vehicle. It never adds an entry: Back leaves the page.
+  useEffect(() => followTreeAddress(countryCode, type, activeTree?.vehicles, linkedVehicle,
+    setDetail, setCountryCode, setType, setMode), [countryCode, type, activeTree]);
   useEffect(() => {
-    if (countryCode !== initial.country || type !== initial.type) linkedVehicle.current = null;
-    const address = new URL(location.href);
-    const shown = {
-      country: countryCode,
-      type,
-      mode: mode === 'rb' ? null : mode,
-      vehicle: detail?.unit_id ?? linkedVehicle.current,
-    };
-    for (const [key, value] of Object.entries(shown))
-      if (value) address.searchParams.set(key, value);
-      else address.searchParams.delete(key);
-    if (address.href !== location.href) history.replaceState(history.state, '', address);
+    writeTreeAddress({ country: countryCode, type, mode }, detail?.unit_id ?? linkedVehicle.current);
   }, [countryCode, type, mode, detail, activeTree]);
 
   const country = index?.countries.find((country) => country.code === countryCode);

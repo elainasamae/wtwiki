@@ -1,3 +1,4 @@
+import { validDay } from '../shared/local-time';
 import { reviewLabel } from '../shared/desktop-review';
 import { uiText } from '../shared/site-language';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +20,15 @@ const day = (seconds: number | null) => (seconds ? new Date(seconds * 1000).toLo
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 type Available = Extract<BattlePerformance, { status: 'available' }>;
+
+// Both the saved list and the live sync feed the same vehicle aggregate.
+function validPerformance(b: Available) {
+  return b?.status === 'available' && typeof b.replayId === 'string' &&
+    (b.sortieVehicles == null || (Array.isArray(b.sortieVehicles) &&
+      b.sortieVehicles.every(v => typeof v?.id === 'string' && typeof v.name === 'string'))) &&
+    (b.vehicleStats == null || Array.isArray(b.vehicleStats.vehicles)) &&
+    (b.pr == null || (Number.isFinite(b.pr.value) && b.pr.byVehicle != null && typeof b.pr.byVehicle === 'object'));
+}
 
 type SortKey = 'country' | 'rank' | 'name' | 'wins' | 'battles' | 'winRate' | 'pr' | 'deaths' | 'air' | 'ground' | 'naval' | 'aiKills';
 // The columns of the game's own vehicle statistics (without respawns, which replays do not tell
@@ -49,13 +59,16 @@ const RANGES = [
   ['custom', '自定义'],
 ] as const;
 type Range = (typeof RANGES)[number][0];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Start and end (Unix seconds, end exclusive) of a range; custom dates are local days. */
 function rangeWindow(range: Range, from: string, to: string): [number, number] {
   if (range === 'all') return [-Infinity, Infinity];
   if (range !== 'custom') return [Date.now() / 1000 - Number(range) * 86400, Infinity];
-  const local = (date: string) => new Date(`${date}T00:00:00`).getTime() / 1000;
-  return [DATE.test(from) ? local(from) : -Infinity, DATE.test(to) ? local(to) + 86400 : Infinity];
+  // The next local midnight can be 23 or 25 hours away at a DST transition.
+  const start = from ? new Date(from + 'T00:00:00').getTime() / 1000 : -Infinity;
+  if (!to) return [start, Infinity];
+  const end = new Date(to + 'T00:00:00');
+  end.setDate(end.getDate() + 1);
+  return [start, end.getTime() / 1000];
 }
 const KIND_ICON: Record<VehicleKind, typeof Plane> = { ground: Tank, air: Plane, helicopter: Helicopter, naval: Ship, other: Plane };
 // Tech tree files per nation and branch, for vehicle ranks.
@@ -100,8 +113,8 @@ export default function PlayerPage() {
     if (address.has('from') || address.has('to')) return 'custom';
     return RANGES.some(([key]) => key === days) ? (days as Range) : 'all';
   });
-  const [from, setFrom] = useState(() => (DATE.test(address.get('from') ?? '') ? address.get('from')! : ''));
-  const [to, setTo] = useState(() => (DATE.test(address.get('to') ?? '') ? address.get('to')! : ''));
+  const [from, setFrom] = useState(() => validDay(address.get('from')));
+  const [to, setTo] = useState(() => validDay(address.get('to')));
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'battles', desc: true });
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
@@ -110,36 +123,44 @@ export default function PlayerPage() {
     const params = new URLSearchParams({ nickname: name, history: '1', limit: '10', mode: 'all' });
     const response = await fetch(`/api/replays?${params}`, { credentials: 'omit', cache: 'no-store', signal });
     const value = (await response.json().catch(() => null)) as (BattleHistory & { error?: string }) | null;
-    if (!response.ok || !value || !Array.isArray(value.battles)) throw Error(value?.error || '读取本站保存的战绩失败，请稍后重试。');
-    return value.battles as ProfileBattle[];
+    if (!response.ok || !value || (value.nickname != null && value.nickname !== name) ||
+        !Array.isArray(value.battles) || value.battles.some(b => !validPerformance(b) || !Number.isFinite(b.startTime)))
+      throw Error(value?.error || '读取本站保存的战绩失败，请稍后重试。');
+    return value.battles;
   }
   /** Reads the newest battles from the official site; the site keeps every one it reads. */
   async function syncRecent(name: string, limit: number, signal: AbortSignal) {
     const params = new URLSearchParams({ nickname: name, limit: String(limit), mode: 'all', details: '1', stream: '1', performance: 'all' });
     const response = await fetch(`/api/replays?${params}`, { credentials: 'omit', cache: 'no-store', signal });
     const result: ReplayResult = await readReplayStream(response, (update) => {
+      if (signal.aborted) return;
       const read = (update.value.battlePerformances ?? []).filter((p) => p?.status === 'available').length;
       setSync(`正在同步最近 ${update.value.items.length} 局：已读取 ${read} 局战绩…`);
     });
+    signal.throwIfAborted();
+    const recent = (result.battlePerformances ?? []).filter((p): p is Available => p?.status === 'available');
+    if ((result.nickname != null && result.nickname !== name) || recent.some(p => !validPerformance(p)))
+      throw Error('查询服务未返回有效回放数据。');
     setUnlisted(result.items.length ? '' : name);
     const items = new Map(result.items.map((i) => [i.id, i]));
-    return (result.battlePerformances ?? [])
-      .filter((p): p is Available => p?.status === 'available')
-      .map((p) => {
-        const item = items.get(p.replayId);
-        return { ...p, startTime: item?.startTime ?? 0, mode: item?.mode, vehicleType: item?.vehicleType };
-      });
+    return recent.map((p) => {
+      const item = items.get(p.replayId);
+      return { ...p, startTime: item?.startTime ?? 0, mode: item?.mode, vehicleType: item?.vehicleType };
+    });
   }
   const merge = (a: ProfileBattle[], b: ProfileBattle[]) => [...new Map([...a, ...b].map((x) => [x.replayId, x])).values()];
 
   /** Keeps the nickname and time range in the address, so the view can be shared. */
   function writeAddress(name: string, next = { range, from, to }) {
-    const params = new URLSearchParams({ nickname: name });
+    const url = new URL(location.href);
+    const params = url.searchParams;
+    for (const key of ['from', 'to', 'days']) params.delete(key);
+    params.set('nickname', name);
     if (next.range === 'custom') {
       if (next.from) params.set('from', next.from);
       if (next.to) params.set('to', next.to);
     } else if (next.range !== 'all') params.set('days', next.range);
-    history.replaceState(null, '', `?${params}`);
+    history.replaceState(history.state, '', url);
   }
   function chooseRange(next: { range: Range; from: string; to: string }) {
     setRange(next.range);
@@ -158,12 +179,18 @@ export default function PlayerPage() {
     setError('');
     setSync('');
     setUnlisted('');
-    if (trimmed !== player) setBattles([]);
+    if (trimmed !== player) {
+      setBattles([]);
+      setKind('all');
+      setCountry('');
+      setFilter('');
+    }
     setPlayer(trimmed);
     setRecent(rememberNickname(trimmed));
     writeAddress(trimmed);
     try {
       const stored = await readHistory(trimmed, controller.signal);
+      if (controller.signal.aborted) return;
       setBattles(stored);
       setLoading(false);
       // Then bring in the newest battles, which also stores them for next time.
@@ -171,6 +198,7 @@ export default function PlayerPage() {
       setSync(`正在同步最近 ${limit} 局…`);
       const fresh = await syncRecent(trimmed, limit, controller.signal);
       const again = await readHistory(trimmed, controller.signal).catch(() => stored);
+      if (controller.signal.aborted) return;
       setBattles(merge(again, fresh));
       setSync(fresh.length ? `已同步最近 ${fresh.length} 局。` : "");
     } catch (e) {
@@ -277,7 +305,7 @@ export default function PlayerPage() {
             ))}
           </label>
           <div className="replay-search-actions">
-            <button className="uid-primary" type="submit" disabled={loading}>
+            <button className="uid-primary" type="submit" disabled={loading || !nickname.trim()}>
               <Search size={18} />{uiText("查询")}</button>
             {uiText(player && (
               <button className="uid-secondary" type="button" disabled={loading || syncing || nothingToSync} title={nothingToSync ? reviewLabel(2) : uiText("读取官网仍保留的全部回放（约两周），较慢")} onClick={() => void load(player, 1000)}>

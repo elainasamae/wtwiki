@@ -77,6 +77,16 @@ import { hiddenFaces } from './outside';
 import { zonesOf, type Zones } from './zones';
 import { readColour, setupInk } from './ink';
 import {
+  camoMaker,
+  isCamo,
+  sameBase,
+  type Base,
+  type Camo,
+  type CamoMaker,
+  type Picture,
+} from './camo';
+import { setupCamo } from './camoPanel';
+import {
   aircraftPart,
   aircraftZip,
   bare,
@@ -119,8 +129,24 @@ let leaving = false,
   exported: Action | undefined,
   keep: Keeper | undefined,
   /** Downloads the painting as a project file. Whether that worked. */
-  projectToFile: (() => Promise<boolean>) | undefined;
-const unsaved = () => !get('save').disabled && history.at(-1) !== exported;
+  projectToFile: ((recovery?: boolean) => Promise<boolean>) | undefined;
+const unsaved = () => history.length > 0 && history.at(-1) !== exported;
+const draftNotice = document.createElement('p'),
+  rescue = document.createElement('button');
+rescue.type = 'button';
+rescue.textContent = '下载工程文件';
+draftNotice.className = 'paint-warning';
+draftNotice.setAttribute('role', 'status');
+draftNotice.hidden = true;
+document.querySelector('.paint-panel')!.prepend(draftNotice);
+function draftStatus(message: string, failed = false) {
+  draftNotice.textContent = message;
+  draftNotice.hidden = !message;
+  if (failed) {
+    draftNotice.append(rescue, ' 含撤销和清空前的记录');
+    draftNotice.scrollIntoView({ block: 'nearest' });
+  }
+}
 /** The brush and the switches stay as they are when the page is loaded anew, as for another vehicle. */
 const KEPT = 'paint-tools',
   /** The vehicle that was left, if its painting waits there. */
@@ -167,6 +193,16 @@ get<HTMLInputElement>('hex').value = color.value.toUpperCase();
 setupPicker(id, change);
 /** Opens another vehicle. The painting of this one stays as its draft; where that is impossible, the user is asked. */
 async function change(next: string) {
+  const page = document.querySelector<HTMLElement>('.paint-app')!;
+  if (page.inert || leaving) return;
+  page.inert = true;
+  try {
+    await switchTo(next);
+  } finally {
+    if (!leaving) page.inert = false;
+  }
+}
+async function switchTo(next: string) {
   const saved = keep?.save(),
     until = (ms: number) =>
       Promise.race([saved, new Promise<undefined>((late) => setTimeout(late, ms))]);
@@ -174,7 +210,7 @@ async function change(next: string) {
   if (keep && stays === undefined) {
     // A slow computer may take a while for large pictures; that is no reason to lose anything.
     status.textContent = '正在保存草稿，稍等…';
-    stays = (await until(30000)) ?? keep.flush();
+    stays = (await until(30000)) ?? false;
   }
   if (!stays && unsaved()) {
     const answer = await ask('leave');
@@ -300,6 +336,13 @@ const tiles = new Map<{ value: T.Texture }, T.Texture>(),
   ownTiles = new Map<string, T.Texture>();
 /** One colour in its place, if the user wants that. */
 let baseTile: T.Texture | undefined;
+/** How the tile lies on the vehicle: the game's own twice each way, a pattern for all of it once. */
+const TWICE = new T.Vector2(2, -0.5),
+  ONCE = new T.Vector2(1, 0),
+  baseLay = { value: TWICE };
+/** What takes its camouflage from its place in space has no spot on a pattern, only the pattern's ground. */
+let groundTile: T.Texture | undefined;
+const spotless = new Set<{ value: T.Texture }>();
 /** The plain colours of interiors, which no skin replaces, by the name of the material. */
 const insides = new Map<string, Look>();
 /** Whom that paint and the pictures there are meant for, seen from the middle (whole.ts). */
@@ -347,18 +390,26 @@ function dress(mat: T.MeshStandardMaterial, part: Part, shade: boolean, home?: '
     const { exteriorTile: tile, exteriorNeutral: neutral } = shader.uniforms;
     if (tile && camouflage(vehicle, mat.name)) {
       if (!tiles.has(tile)) tiles.set(tile, tile.value);
-      tile.value = baseTile ?? tiles.get(tile)!;
+      if (!home) spotless.add(tile);
+      tile.value = (home ? baseTile : groundTile) ?? tiles.get(tile)!;
     }
     if (tile && !camouflage(vehicle, mat.name))
-      insides.set(mat.name, { tile: tile.value, neutral: neutral.value });
+      insides.set(mat.name, { tile: tile.value, neutral: neutral.value, lay: TWICE });
     if (home) {
       // The camouflage lies twice over the vehicle (exteriorModel.ts), our paint once.
       const place = 'float coverage = clamp(';
-      if (!shader.fragmentShader.includes(place)) throw Error('模型着色器已更新');
+      const twice = 'vExteriorCloth * 2.0 - 0.5';
+      if (![place, twice].every((text) => shader.fragmentShader.includes(text)))
+        throw Error('模型着色器已更新');
+      shader.uniforms.baseLay = baseLay;
+      shader.fragmentShader =
+        'uniform vec2 baseLay;\n' +
+        shader.fragmentShader.replace(twice, 'vExteriorCloth * baseLay.x + baseLay.y');
       ownTiles.set(camouflage(vehicle, mat.name)!, tiles.get(tile)!);
       looks.set(camouflage(vehicle, mat.name)!, {
         tile: tile.value,
         neutral: shader.uniforms.exteriorNeutral.value,
+        lay: baseLay.value,
       });
       // Nothing there is ever meant for a face that is painted on its part's texture.
       if (home === 'whole') {
@@ -474,7 +525,13 @@ async function start() {
     if (persisted && gone) location.reload();
   });
   // Asked for while the model loads. Without an answer there are no drafts, and leaving the page asks first.
-  const stored = Promise.all([store.load(), store.receive()]).catch(() => undefined);
+  const stored = Promise.all([
+    store.load().catch(() => {
+      draftStatus('浏览器无法读取草稿 · 请在离开前下载工程文件或导出涂装');
+      return undefined;
+    }),
+    store.receive().catch(() => undefined),
+  ]);
   const special = Object.hasOwn(pinned, id);
   const armor = Object.hasOwn(armorModels, id)
     ? (armorModels as Record<string, { source: string; file: string; refits: Refit[] }>)[id]
@@ -747,6 +804,7 @@ async function start() {
     masks,
     armor && marksIn,
     frame,
+    wheelAt,
   );
   stage.append(canvas);
   const controls = new OrbitControls(camera, canvas);
@@ -851,7 +909,8 @@ async function start() {
   }
   controls.addEventListener('change', () => render('view'));
   get('cover').disabled = false;
-  get('cover').onclick = () => {
+  get('cover').onclick = async () => {
+    await baseReady();
     const width = 1920,
       height = 1080;
     const shot = camera.clone();
@@ -1014,6 +1073,7 @@ async function start() {
       for (const row of ['inkRow', 'opacityRow', 'softRow', 'roughRow'])
         get(row).hidden = mode === 1;
       get('baseRow').hidden = mode === 1 || !homes.size;
+      get('camoBox').hidden = mode !== 0 || !homes.size;
       get('rubRow').hidden = mode !== 1;
       get('turnBox').hidden = mode !== 2;
       if (mode === 3 && !decals.length) status.textContent = '请先添加文字或图片';
@@ -1067,7 +1127,12 @@ async function start() {
     '#7d868c',
   ];
   setupInk(
-    [color, get<HTMLInputElement>('fill'), get<HTMLInputElement>('outline')],
+    [
+      color,
+      get<HTMLInputElement>('fill'),
+      get<HTMLInputElement>('outline'),
+      ...document.querySelectorAll<HTMLInputElement>('#camoInks input'),
+    ],
     // Red as on stars and crosses, and pure black and white, which markings have.
     ['#c8102e', '#ffffff', '#000000', '#0b4ea2', ...usual.slice(0, 5), ...usual.slice(7)],
   );
@@ -1126,6 +1191,7 @@ async function start() {
       decals.some((d) => d.placement && isSheer(d)) ||
       sinceClear().some((action) => 'cover' in action && isSheer(action));
   }
+  let checkedStatus = '';
   /** `move`: where on the stage something changed, if that is known. */
   function update(move?: Move) {
     clearReview();
@@ -1293,51 +1359,193 @@ async function start() {
       free
     );
   }
-  /** The colour below all paint, if it is not the vehicle's own camouflage. */
-  let base = '';
+  /** What lies below all paint, if it is not the vehicle's own camouflage. */
+  let base: Base = '';
   const baseOf = (actions: Action[]) =>
-    actions.reduce((now, action) => ('decals' in action ? (action.base ?? now) : now), '');
-  /** Gives everything that takes camouflage one colour, or its own camouflage again. */
-  function showBase(next: string) {
-    get('baseBack').hidden = !next;
-    if (next === base) return;
-    base = next;
-    const last = baseTile;
-    baseTile = undefined;
-    if (base) {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 8;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-      ctx.fillStyle = base;
-      ctx.fillRect(0, 0, 8, 8);
-      baseTile = new T.CanvasTexture(canvas);
-      baseTile.colorSpace = T.SRGBColorSpace;
-      baseTile.wrapS = baseTile.wrapT = T.RepeatWrapping;
-    }
-    for (const [uniform, own] of tiles) uniform.value = baseTile ?? own;
+    actions.reduce<Base>((now, action) => ('decals' in action ? (action.base ?? now) : now), '');
+  /** One colour to lay under everything. */
+  function plainTile(colour: string) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 8, 8);
+    const tile = new T.CanvasTexture(canvas);
+    tile.colorSpace = T.SRGBColorSpace;
+    tile.wrapS = tile.wrapT = T.RepeatWrapping;
+    return tile;
+  }
+  function pictureTile(picture: Picture) {
+    const tile = inkTexture(picture);
+    tile.generateMipmaps = true;
+    tile.minFilter = T.LinearMipmapLinearFilter;
+    tile.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return tile;
+  }
+  /** Gives everything that takes camouflage this one, or its own again. */
+  function layBase(tile?: T.Texture, ground = tile) {
+    const last = new Set([baseTile, groundTile]);
+    baseTile = tile;
+    groundTile = ground;
+    baseLay.value = isCamo(base) ? ONCE : TWICE;
+    for (const [uniform, own] of tiles)
+      uniform.value = (spotless.has(uniform) ? groundTile : baseTile) ?? own;
     for (const [name, look] of looks) {
       look.tile = baseTile ?? ownTiles.get(name)!;
+      look.lay = baseLay.value;
     }
-    last?.dispose();
+    for (const old of last) if (old !== tile && old !== ground) old?.dispose();
     render();
+  }
+  let made: CamoMaker | undefined, making: Promise<CamoMaker> | undefined;
+  // The camouflage preview and the export check both inspect the same
+  // 74 views when all fittings are mounted. Share only that configuration.
+  let previewSight:
+    | {
+        setup: number;
+        faces: ReturnType<typeof facesSeen>;
+        progress?: (share: number) => Promise<void>;
+      }
+    | undefined;
+  /** When somebody last did something on the stage. */
+  let stirred = -Infinity;
+  for (const kind of ['pointermove', 'pointerdown', 'pointerup', 'wheel'])
+    stage.addEventListener(kind, () => (stirred = performance.now()), { passive: true });
+  /** Between two pieces of what can wait: nothing of it while somebody paints, unless a pattern is asked for. */
+  const calm = async () => {
+    while (!gone && !urgent && !isCamo(base) && (busy() || performance.now() - stirred < 700))
+      await new Promise((done) => setTimeout(done, 100));
+    await breathe();
+  };
+  /** What draws the patterns. It takes a moment to learn which faces show. */
+  const maker = () => {
+    making ??= (async () => {
+      await calm();
+      const off: T.Object3D[] = [];
+      // With all of the vehicle's modifications: the pattern stays the same when one of them is taken off.
+      model.traverse((obj) => {
+        if (!obj.visible && obj.userData.paintGroup) off.push(obj);
+      });
+      for (const obj of off) obj.visible = true;
+      const state = setup();
+      const looking =
+        !off.length && lastSight?.setup === state
+          ? Promise.resolve(lastSight.faces)
+          : facesSeen(renderer, model, async (share) => {
+              // Background preview work must not compete with a stroke or drag.
+              while (!gone && !urgent && (active || drag !== undefined))
+                await new Promise((done) => setTimeout(done, 80));
+              if (previewSight?.progress) await previewSight.progress(share);
+              else await breathe();
+            });
+      if (!off.length) {
+        previewSight = { setup: state, faces: looking };
+        looking.catch(() => {
+          if (previewSight?.faces === looking) previewSight = undefined;
+        });
+      }
+      // By now it has a copy of everything.
+      for (const obj of off) obj.visible = false;
+      const own = await camoMaker(
+        renderer,
+        meshes.filter((mesh) => layered.has(material(mesh).name)),
+        frame.middle,
+        await looking,
+        calm,
+      );
+      await calm();
+      await own.warm();
+      return (made = own);
+    })();
+    // Whatever went wrong: the next one tries again.
+    making.catch(() => (making = undefined));
+    return making;
+  };
+  /** The side of the coarse picture. */
+  const SKETCH = soft ? 512 : 1024;
+  /** The finished picture of the pattern, or what it still takes; a coarse one shows until then. */
+  let finishing: Promise<void> | undefined,
+    finished = false,
+    /** Somebody waits for it. */
+    urgent = false,
+    turn = 0;
+  async function finishBase(camo: Camo, mine: number) {
+    const wanted = () => mine === turn && !gone,
+      /** Not while something moves on the stage. */
+      free = async () => {
+        while (wanted() && !urgent && busy()) await new Promise((done) => setTimeout(done, 120));
+        await breathe();
+        return wanted();
+      };
+    if (!made) {
+      const own = await maker();
+      if (!wanted()) return;
+      layBase(pictureTile(own.sketch(camo, SKETCH)), groundTile);
+    } else if (!urgent) await new Promise((done) => setTimeout(done, 200));
+    const picture = await made!.make(camo, layers.get(WHOLE)!.width, free);
+    if (!picture || !wanted()) return;
+    layBase(pictureTile(picture), groundTile);
+    finished = true;
+    stage.dataset.camo = 'done';
+  }
+  /** Whatever is checked or exported takes the finished picture. */
+  async function baseReady() {
+    urgent = true;
+    try {
+      while (isCamo(base) && !finished) await (finishing ??= finishBase(base, turn));
+    } finally {
+      urgent = false;
+    }
+  }
+  function showBase(next: Base) {
+    get('baseBack').hidden = !next || isCamo(next);
+    if (!sameBase(next, base)) {
+      base = next;
+      turn++;
+      finished = false;
+      delete stage.dataset.camo;
+      finishing = undefined;
+      if (isCamo(next)) {
+        const ground = plainTile(next.colours[0]);
+        layBase(made ? pictureTile(made.sketch(next, SKETCH)) : ground, ground);
+      } else layBase(next ? plainTile(next) : undefined);
+    }
+    camoPanel?.show(isCamo(base) ? base : undefined);
+    if (!isCamo(base) || finishing) return;
+    finishing = finishBase(base, turn);
+    // It is tried again as soon as somebody waits for it.
+    finishing.catch(() => (finishing = undefined));
+  }
+  /** One step that can be taken back: another ground for everything that takes camouflage. */
+  function changeBase(next: Base, says: string) {
+    showBase(next);
+    history.push({ decals, base: next });
+    future.length = 0;
+    update();
+    status.textContent = says;
   }
   get('baseFill').onclick = () => {
     if (busy() || base === color.value) return;
-    history.push({ decals, base: color.value });
-    future.length = 0;
-    showBase(color.value);
-    update();
-    status.textContent = '整车底色已换成 ' + color.value.toUpperCase() + ' · 再往上画斑块';
+    changeBase(color.value, '整车底色已换成 ' + color.value.toUpperCase() + ' · 再往上画斑块');
   };
   get('baseBack').onclick = () => {
     if (busy() || !base) return;
-    history.push({ decals, base: '' });
-    future.length = 0;
-    showBase('');
-    update();
-    status.textContent = '已恢复原来的迷彩底色';
+    changeBase('', '已恢复原来的迷彩底色');
   };
-  get('baseRow').hidden = !homes.size;
+  get('baseRow').hidden = get('camoBox').hidden = !homes.size;
+  const camoPanel = homes.size
+    ? setupCamo({
+        maker,
+        calm,
+        moving: (camo) => !busy() && showBase(camo),
+        /** What the last step left there. */
+        settled: () => baseOf(sinceClear()),
+        change(next, says) {
+          if (busy()) return showBase(baseOf(sinceClear()));
+          changeBase(next, says);
+        },
+      })
+    : undefined;
   function replay() {
     const strokes: Stroke[] = [],
       since = sinceClear();
@@ -1491,6 +1699,17 @@ async function start() {
   function repeatingGroup(group: Int32Array) {
     if (every) every.surface.group = group;
     return group;
+  }
+  /** Small decals on one wheel. Look up the face again for moves, mirrored copies and restored drafts. */
+  function wheelAt({ center, normal, surface }: Placement, size = 0) {
+    // A disc in findParts has a centre below 1.2 m and a diameter below 1.5 m.
+    if (skins || !isSide(normal) || center.y > 1.2 + 1.5 / 2 || size > 1.5) return;
+    const { block, core } = findGroups(),
+      id = single.find(center, normal, 0.02, surface.setup)?.group;
+    if (id === undefined || !block(id).disc) return;
+    const diameter = core(id).max[0] - core(id).min[0];
+    if (diameter > 0.25 && size <= diameter)
+      return { id, depth: block(id).max[2] - block(id).min[2] };
   }
   /** The same part on the other side. */
   function counterpart(part: number) {
@@ -2297,6 +2516,9 @@ async function start() {
             id: ++serial,
             name: source.name,
             image,
+            // A directional emblem should point to the same end of a tank
+            // on both sides. Text and existing projects keep their own rule.
+            mirror: !skins,
             angle: 0,
             width: 0.8,
             cover: false,
@@ -2351,7 +2573,7 @@ async function start() {
   /** What to say of a picture that lies on both sides, from how it really lies there. */
   function pairText({ placement, pair, angle, mirror }: Decal, [here, there]: number[]) {
     if (there > 0.5 && there > here + 0.2) return '另一侧同步，但那边大部分被切掉';
-    if (mirror) return '另一侧镜像同步';
+    if (mirror) return '另一侧镜像同步 · 两侧朝向同一端，含文字的图片可关闭“另一侧镜像”';
     if (!isSide(placement!.normal)) return '另一侧同步，方向一致';
     if (reads(placement!, angle) && reads(pair!.opposite, angle)) return '另一侧同步，两侧都是正的';
     return Math.abs(placement!.normal.z) > 0.4
@@ -2587,11 +2809,15 @@ async function start() {
     const item = current();
     if (!item?.placement) return;
     const { placement } = item,
+      barrel = placement.part.endsWith('_gun'),
+      // Identify the original wheel even when the picture is wider than its disc.
+      wheel = barrel ? undefined : wheelAt(placement),
       size = Math.max(...field(item)),
+      narrow = projector.cut(item) > 0.5,
       toViewer = camera.position.clone().sub(placement.center).normalize(),
       /** The plates beside it that look at the viewer: below the edge of a deck there may be far more room. */
       walls =
-        item.only === undefined && !item.linked
+        !barrel && !wheel && item.only === undefined && !item.linked
           ? wallsBeside(single.surface, placement.center, toViewer, size, placement.surface.setup)
               .filter(({ normal }) => normal.dot(placement.normal) < 0.95)
               .flatMap(({ normal, middle }) => {
@@ -2606,15 +2832,55 @@ async function start() {
                   .map((room) => ({ ...room, cost: room.cost + far, on: there }));
               })
           : [];
+    // Adjacent armour blocks can have quite different normals. Also try
+    // projecting the lettering as a single plane facing the reader.
+    const front =
+      item.lettering &&
+      !barrel &&
+      !wheel &&
+      !skins &&
+      !item.linked &&
+      item.only === undefined &&
+      toViewer.dot(placement.normal) < 0.98 &&
+      toViewer.dot(placement.normal) > 0.25
+        ? {
+            ...placement,
+            normal: toViewer,
+            right: placement.right
+              .clone()
+              .addScaledVector(toViewer, -placement.right.dot(toViewer))
+              .normalize(),
+          }
+        : undefined;
+    const facing = front
+      ? projector.rooms({ ...item, placement: front }).map((room) => ({ ...room, on: front }))
+      : [];
     let best: Decal | undefined,
-      least = projector.cut(item) * 0.5,
       price = Infinity;
     for (const { center, width, cost, on } of [
-      ...projector.rooms(item).map((room) => ({ ...room, on: placement })),
+      ...projector
+        .rooms(wheel && item.only === undefined ? { ...item, only: wheel.id } : item)
+        .map((room) => ({ ...room, on: placement })),
+      ...facing,
       ...walls,
     ].sort((a, b) => a.cost - b.cost)) {
-      if (least < CUT && cost >= price) continue;
+      if (cost >= price) break;
+      const far = center.distanceTo(placement.center);
+      // A barrel is often narrower than the room search grid. Do not jump
+      // to the turret behind it, even if the text would fit there.
+      if (width < fitWidth(item) * (barrel ? 0.8 : TINY)) continue;
+      if (barrel && far > Math.min(0.12, item.width / 4)) continue;
       const viewer = camera.position.clone().sub(center).normalize();
+      // With most of the picture missing the search can find a clear patch
+      // behind a small fitting. Keep its centre in reach and in view.
+      if (narrow && far > size / 2) continue;
+      if (barrel || narrow) {
+        const hit = single.look(
+          new T.Ray(camera.position, viewer.clone().negate()),
+          placement.surface.setup,
+        );
+        if (hit?.part !== placement.part || hit.point.distanceTo(center) > 0.06) continue;
+      }
       // It keeps its direction, or takes that of the plate over there.
       const slope = plateNormal(
         single.surface,
@@ -2632,34 +2898,28 @@ async function start() {
             pair: undefined,
             placement: { ...on, center, normal, right: right.normalize() },
           };
+        if (right.lengthSq() < 0.99) continue;
+        if (wheel && wheelAt(next.placement!, Math.max(...field(next)))?.id !== wheel.id) continue;
         if (item.pair) next.pair = otherPlacement(next.placement!, next);
         if (item.pair && !next.pair) continue;
         // Best where one sees it now, not on a face that looks elsewhere.
-        const own = cost + 2 * Math.max(0, 0.8 - normal.dot(viewer)),
-          lost = projector.cut(next);
-        if (lost < CUT ? least < CUT && own >= price : lost >= least) continue;
+        const own = cost + 2 * Math.max(0, 0.8 - normal.dot(viewer));
+        if (own >= price || projector.cut(next) >= CUT) continue;
         best = next;
-        least = lost;
-        price = lost < CUT ? own : Infinity;
+        price = own;
       }
     }
     if (!best) {
-      status.textContent = '附近放不下完整的图案 · 可以缩小，或点“放到双侧正向位置”';
-      return;
-    }
-    // A picture on a barrel would end up far away and too small to see.
-    if (best.width < item.width * TINY) {
-      status.textContent =
-        '这里太窄，完整的图案最多约 ' +
-        Math.round(best.width * 100) +
-        ' cm 宽 · 可以点“放到双侧正向位置”换到放得下的地方';
+      status.textContent = barrel
+        ? '炮管太窄，已保留原位置和尺寸 · 请手动缩小或换用更细的图案'
+        : '附近放不下完整的图案，已保留原样 · 可以缩小，或点“放到双侧正向位置”';
       return;
     }
     edit(best);
     commit();
     const far = best.placement!.center.distanceTo(placement.center);
     status.textContent =
-      (least < CUT ? '已完整显示' : '附近没有能完整显示的地方，已移到缺得最少的位置') +
+      '已完整显示' +
       (far > 0.02 ? ' · 移动了 ' + Math.max(1, Math.round(far * 100)) + ' cm' : '') +
       ' · 宽度' +
       (best.width < item.width * 0.99 ? '改为 ' : ' ') +
@@ -2745,7 +3005,10 @@ async function start() {
     );
     // From beside the vehicle a roof or its bevel is a thin line, and nobody could read a picture there.
     const flat = placement.normal.dot(toViewer) < FLAT && Math.abs(toViewer.y) < 0.25,
-      walls = flat && !target ? wallsBeside(single.surface, hit.point, toViewer, size, state) : [];
+      walls =
+        flat && !target && !part.endsWith('_gun')
+          ? wallsBeside(single.surface, hit.point, toViewer, size, state)
+          : [];
     let beside: Placement | undefined;
     for (const wall of walls) beside ??= onWall(item, lay(wall.normal, wall.middle), hit.point);
     if (beside) placement = beside;
@@ -2760,7 +3023,8 @@ async function start() {
       status.textContent = refusal(kind, center, normal);
       return;
     }
-    const pair = both.checked && !free ? otherPlacement(placement, item) : undefined;
+    const pair =
+      both.checked && !free ? otherPlacement(placement, item, kind === 'single') : undefined;
     const before = decals;
     edit({
       pair,
@@ -2784,7 +3048,12 @@ async function start() {
       setLock();
     }
     let suited = '';
-    if (!item.placement && !sized.has(item.id) && projector.cut(current()!) >= CUT) {
+    if (
+      !item.placement &&
+      !part.endsWith('_gun') &&
+      !sized.has(item.id) &&
+      projector.cut(current()!) >= CUT
+    ) {
       const width = SMALLER.find(
         (width) => width < item.width && projector.cut({ ...current()!, width }) < CUT,
       );
@@ -2861,6 +3130,7 @@ async function start() {
   function otherPlacement(
     { center, normal, right, surface }: Placement,
     item: Decal,
+    singleHere?: boolean,
   ): Pair | undefined {
     const { setup } = surface;
     // On a roof both would lie on each other in the middle.
@@ -2874,7 +3144,10 @@ async function start() {
         ? turned(right, normal, facing)
         : right.clone().addScaledVector(facing, -right.dot(facing)).normalize();
     if (
-      sides.mostly({ point: center, normal }, right, field(item), setup) !== 'single' ||
+      !(
+        singleHere ??
+        sides.mostly({ point: center, normal }, right, field(item), setup) === 'single'
+      ) ||
       sides.mostly({ point: place.point, normal: facing }, along, field(item), setup) !== 'single'
     )
       return;
@@ -3294,28 +3567,44 @@ async function start() {
     while (active || drag !== undefined);
     return !opening && !occupied;
   }
+  type Progress = (share: number, detail?: string) => Promise<void>;
   /**
    * Does something long on the painting, which nobody can change meanwhile. How far it is shows on the stage as soon as
    * somebody would wonder. `step` takes the share of the work that is done.
    */
   async function takeTime<V>(
     doing: string,
-    work: (step: (share: number) => Promise<void>) => Promise<V>,
+    work: (step: Progress) => Promise<V>,
   ) {
     const page = document.querySelector<HTMLElement>('.paint-app')!,
       state = stage.dataset.state,
-      start = performance.now();
-    let last = start;
-    occupied = true;
+      notice = get('notice');
+    let last = 0,
+      percent = 0;
+    occupied = page.inert = true;
+    stage.dataset.state = 'opening';
+    const show = (detail?: string) => {
+      const phase =
+        percent < 5
+          ? '整理图层'
+          : percent < 17
+            ? '分析可见面'
+            : percent < 22
+              ? '合成贴图'
+              : percent < 63
+                ? '对比各视角'
+                : '核对差异';
+      notice.textContent = '正在' + doing + ' ' + percent + '% · ' + (detail ?? phase);
+      status.textContent = notice.textContent;
+    };
     try {
-      return await work(async (share) => {
+      show();
+      await breathe();
+      return await work(async (share, detail) => {
         const now = performance.now();
-        if (now - last < 60) return;
-        if (now - start > 250) {
-          page.inert = true;
-          stage.dataset.state = 'opening';
-          get('notice').textContent = '正在' + doing + ' ' + Math.round(share * 100) + '%';
-        }
+        if (share < 0.98 && now - last < 60) return;
+        percent = Math.max(percent, Math.min(99, Math.round(share * 100)));
+        show(detail);
         await breathe();
         last = performance.now();
       });
@@ -3335,8 +3624,16 @@ async function start() {
   async function takeSight(step: (share: number) => Promise<void>) {
     const now = setup();
     if (lastSight?.setup !== now) {
-      const faces = await facesSeen(renderer, model, step);
-      lastSight = { setup: now, faces, maps: sightMaps(homes, faces, layers.get(WHOLE)!.width) };
+      const preview = previewSight?.setup === now ? previewSight : undefined;
+      if (preview) preview.progress = step;
+      try {
+        const faces = preview
+          ? await preview.faces.catch(() => facesSeen(renderer, model, step))
+          : await facesSeen(renderer, model, step);
+        lastSight = { setup: now, faces, maps: sightMaps(homes, faces, layers.get(WHOLE)!.width) };
+      } finally {
+        if (preview) preview.progress = undefined;
+      }
     }
     return lastSight;
   }
@@ -3358,11 +3655,9 @@ async function start() {
     return sheet;
   }
   /** Keeps the layer over the whole vehicle off what merely stands before or behind the painted places. */
-  async function prepare(review: boolean, tell: (share: number) => Promise<void>) {
-    let done = 0;
-    const step = (share: number) => tell((done = share)),
-      /** Between two pieces of the same step. */
-      pause = () => tell(done);
+  async function prepare(review: boolean, step: Progress) {
+    await step(0);
+    await baseReady();
     const report = flatten(review);
     await step(0.05);
     const { flat } = report,
@@ -3379,7 +3674,8 @@ async function start() {
         ? inkTexture({ width: 1, height: 1, data: new Uint8ClampedArray(4) })
         : undefined;
     let most: T.DataTexture | undefined;
-    const made = new Map<string, Looks | undefined>();
+    const rankedLooks = new Map<Part, Looks | undefined>(),
+      unrankedLooks = new Map<Part, Looks | undefined>();
     try {
       const original = new Map(flat),
         lower = new Map<Part, Below>();
@@ -3399,20 +3695,25 @@ async function start() {
           : undefined;
       if (cloth && all) most = sheetOf(all);
       const looksFor = (ranked: boolean) => (part: Part) => {
-        const name = part + ' ' + ranked;
-        if (!made.has(name)) made.set(name, looksOf(part, most ?? cloth!, ranked));
-        return made.get(name);
+        const made = ranked ? rankedLooks : unrankedLooks;
+        if (!made.has(part)) {
+          const possible = ranked ? undefined : rankedLooks.get(part)?.maybe();
+          made.set(part, looksOf(part, most ?? cloth!, ranked, possible));
+        }
+        return made.get(part);
       };
       let views: Views | undefined;
       if (cloth) {
-        await restore(flat, cloth, lower, looksFor(true), pause);
+        await restore(flat, cloth, lower, looksFor(true), (share, part) =>
+          step(0.17 + share * 0.03, '合成贴图 ' + part),
+        );
         await step(0.2);
         const zone = all && new Uint8Array(all.width * all.width),
           maybe = new Map<number, Uint8Array>();
         if (zone) for (let i = 0; i < zone.length; i++) zone[i] = all!.data[i * 4 + 3];
         for (const part of original.keys()) {
-          await pause();
-          const marks = part === WHOLE ? undefined : looksFor(true)(part)?.maybe();
+          await step(0.2);
+          const marks = part === WHOLE ? undefined : looksFor(true)(part)?.maybe().slice();
           if (!marks) continue;
           // What is painted on the texture itself shows as well.
           const { data } = original.get(part)!;
@@ -3450,7 +3751,7 @@ async function start() {
           layers.get(WHOLE)?.width ?? 1,
           maybe,
           soft || small,
-          (x) => step(0.22 + x * 0.4),
+          (view, total) => step(0.22 + ((view - 1) / total) * 0.4, `对比各视角 ${view}/${total}`),
         );
       }
       /** What the game will show differently from the workshop, seen from all around the vehicle. */
@@ -3459,6 +3760,7 @@ async function start() {
         for (const [part, area] of found.area) if (area < SLIGHT) found.area.delete(part);
         return { ...found, total: [...found.area.values()].reduce((sum, area) => sum + area, 0) };
       }
+      await step(0.63);
       let apart = views && differences(flat, flat.get(WHOLE));
       const before = apart?.total ?? 0;
       if (before > SLIGHT && result && cloth && get<HTMLInputElement>('trimSpill').checked) {
@@ -3508,10 +3810,12 @@ async function start() {
             texels[i] = now;
           }
           if (!old.size) return;
-          await step(0.65 + tries++ * 0.09);
+          const start = 0.65 + tries++ * 0.09;
           renew(old.keys());
           const next = new Map(original);
-          await restore(next, cloth!, lower, looksFor(order), pause);
+          await restore(next, cloth!, lower, looksFor(order), (share, part) =>
+            step(start + share * 0.08, `核对差异 · 避让第 ${tries} 轮 · ${part}`),
+          );
           const left = differences(next, result!.layer);
           const better = left.total < apart!.total;
           if (better) {
@@ -3550,6 +3854,7 @@ async function start() {
           }
         }
       }
+      await step(0.98);
       if (review) {
         for (const [at, area] of apart?.area ?? []) {
           const part = names[at],
@@ -3574,12 +3879,13 @@ async function start() {
     } finally {
       cloth?.dispose();
       most?.dispose();
-      for (const looks of made.values()) looks?.dispose();
+      for (const made of [rankedLooks, unrankedLooks])
+        for (const looks of made.values()) looks?.dispose();
     }
   }
   type Looks = ReturnType<typeof partLooks>;
   /** What the places of a part need as a look of their own (restore.ts), if it has any that take camouflage. */
-  function looksOf(part: Part, most: T.Texture, ranked: boolean): Looks | undefined {
+  function looksOf(part: Part, most: T.Texture, ranked: boolean, possible?: Uint8Array): Looks | undefined {
     if (!looks.size) throw Error('未加载迷彩材质，请等模型显示后重试');
     const near = meshes.flatMap((mesh) => {
       const { name } = mesh.material as T.Material,
@@ -3606,7 +3912,7 @@ async function start() {
       decalOwner: decalOwner.value,
       frame,
       sheer: sheer.value,
-    });
+    }, possible);
   }
   /** Writes what the places need into the textures of their parts. */
   async function restore(
@@ -3615,11 +3921,12 @@ async function start() {
     /** What lies below the sheer paint of each part, once it is known. */
     lower: Map<Part, Below>,
     of: (part: Part) => Looks | undefined,
-    pause: () => Promise<void>,
+    progress: Progress,
   ) {
-    for (const [part, layer] of [...flat]) {
-      if (part === WHOLE) continue;
-      await pause();
+    const parts = [...flat].filter(([part]) => part !== WHOLE);
+    for (const [i, [part, layer]] of parts.entries()) {
+      const label = `部件 ${i + 1}/${parts.length}`;
+      await progress(i / parts.length, label);
       const own = of(part);
       if (!own) continue;
       const { width } = layer;
@@ -3628,6 +3935,9 @@ async function start() {
         border(layer.data, below, width);
         lower.set(part, below);
       }
+      // Yield between the all-face mask and the more expensive colour readbacks.
+      own.maybe();
+      await progress((i + 0.5) / parts.length, label + ' · 合成颜色');
       const look = own.look(cloth),
         below = lower.get(part);
       if (!look && !below) continue;
@@ -3650,12 +3960,17 @@ async function start() {
       flat.set(part, { width, height: width, data });
     }
   }
-  function clearReview() {
-    if (!reviewing.value) return;
+  // Closing the overlay only hides it. Editing the paint, changing fittings
+  // or changing spill correction invalidates the report and frees its masks.
+  function clearReview(hideOnly = false) {
+    if (!reviewing.value && !checkedStatus) return;
     reviewing.value = false;
-    for (const signal of signals.values()) {
-      if (signal.value !== blank) signal.value.dispose();
-      signal.value = blank;
+    if (!hideOnly) {
+      checkedStatus = '';
+      for (const signal of signals.values()) {
+        if (signal.value !== blank) signal.value.dispose();
+        signal.value = blank;
+      }
     }
     get('inspect').setAttribute('aria-pressed', 'false');
     get('inspect').textContent = '检查导出冲突';
@@ -3695,22 +4010,31 @@ async function start() {
       ].filter((note) => typeof note === 'string'),
     };
   }
+  function showReview() {
+    reviewing.value = true;
+    const report = get('riskReport');
+    report.hidden = false;
+    report.scrollIntoView({ block: 'nearest' });
+    get('inspect').textContent = '关闭冲突标记';
+    get('inspect').setAttribute('aria-pressed', 'true');
+    status.textContent = checkedStatus;
+    render();
+  }
   get('inspect').onclick = async () => {
     if (reviewing.value) {
-      clearReview();
+      clearReview(true);
       status.textContent = '已关闭冲突标记';
       return;
     }
     if (!(await atRest('正在检查…')) || reviewing.value || get('inspect').disabled) return;
+    if (checkedStatus) return showReview();
     try {
       const { wide, rows, previews, direct, shared, linkedCount, before } = await takeTime(
           '检查',
           (step) => prepare(true, step),
         ),
         { notes } = unfinished();
-      reviewing.value = true;
-      const report = get('riskReport');
-      report.textContent = [
+      get('riskReport').textContent = [
         wide ? '整车迷彩 · 200% / 旋转 0°' : '仅使用部件贴图',
         before > direct && '自动避让后，看得见的差异 ' + before + ' → ' + direct + ' cm²',
         linkedCount && '主动联动 · 共用 ' + linkedCount + ' 像素，已按设置同步',
@@ -3724,17 +4048,12 @@ async function start() {
       ]
         .filter(Boolean)
         .join('\n');
-      report.hidden = false;
-      // It opens below the panel's edge in most windows.
-      report.scrollIntoView({ block: 'nearest' });
-      get('inspect').textContent = '关闭冲突标记';
-      get('inspect').setAttribute('aria-pressed', 'true');
-      status.textContent = previews.size
+      checkedStatus = previews.size
         ? '检查完成 · ' + previews.size + ' 张贴图需复查'
         : '检查完成 · ' +
           (notes.length ? '有 ' + notes.length + ' 处不完整' : '未检出冲突') +
           (linkedCount ? ' · 已识别主动联动' : '');
-      render();
+      showReview();
     } catch (error) {
       reviewing.value = true;
       clearReview();
@@ -3746,11 +4065,6 @@ async function start() {
     source = armor?.file ?? vehicle.file;
   const imagesOf = (actions: Action[]) =>
     actions.flatMap((action) => ('decals' in action ? action.decals.map((d) => d.image) : []));
-  /** An action without the decals whose picture has no file yet. */
-  const withoutLate = (action: Action): Action =>
-    'decals' in action && !action.decals.every((d) => pictures.of(d.image))
-      ? { ...action, decals: action.decals.filter((d) => pictures.of(d.image)), late: true }
-      : action;
   /** What a lock is set on, and its number on the model that is open now. */
   function aboutLock(only: number): Lock {
     if (only <= REFIT_LOCK) return { refit: refits[REFIT_LOCK - only].id };
@@ -3960,20 +4274,31 @@ async function start() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
-  projectToFile = async () => {
+  projectToFile = async (recovery = false) => {
     try {
-      const painting = shownOnly(history);
+      // Only an explicit recovery copy includes removed pictures and redo history.
+      const undone = recovery ? future.length : 0,
+        painting = recovery ? [...history, ...[...future].reverse()] : shownOnly(history);
       await pictures.write(imagesOf(painting));
-      const packed = written(painting, 0, false);
-      if (!packed) return false;
+      const packed = written(painting, undone, false);
+      if (!packed) throw wrong('贴花尚未准备好，请稍后重试');
       download(new Blob([projectFile(packed).slice()]), vehicle.folder + ENDING);
       status.textContent = '已下载 ' + vehicle.folder + ENDING + ' · 用“导入涂装”可以重新打开';
       // The browser takes it over before the page goes.
-      await new Promise((done) => setTimeout(done, 1200));
+      if (!recovery) await new Promise((done) => setTimeout(done, 1200));
       return true;
     } catch (error) {
       status.textContent = '下载失败 · ' + faultOf(error);
       return false;
+    }
+  };
+  rescue.onclick = async () => {
+    if (busy()) return;
+    rescue.disabled = true;
+    try {
+      await projectToFile?.(true);
+    } finally {
+      rescue.disabled = false;
     }
   };
   const chooser = get<HTMLInputElement>('importFile');
@@ -4066,8 +4391,9 @@ async function start() {
   } catch {
     /* no storage */
   }
-  const found = await stored,
-    [draft, parcel] = found ?? [];
+  const [draft, parcel] = await stored;
+  const backupMessage = '草稿已保存到备用存储，空间有限 · 建议导出备份';
+  if (store.backedUp()) draftStatus(backupMessage);
   // Where the browser gave no answer yet it may do so later; each attempt to store begins anew.
   let drafts = true,
     news = '';
@@ -4089,12 +4415,12 @@ async function start() {
     }
   if (drafts) {
     keep = keeper(store, {
-      gather(hurry) {
+      gather() {
         // Half of a file is no painting.
         if (opening) return;
         const actions = [...history, ...[...future].reverse()];
         if (!actions.length) return null;
-        const packed = written(hurry ? actions.map(withoutLate) : actions, future.length, true);
+        const packed = written(actions, future.length, true);
         return packed && withCovers(packed, actions, stamp);
       },
       prepare: () => pictures.write(imagesOf([...history, ...future])),
@@ -4102,9 +4428,13 @@ async function start() {
       enrich: () => coverFiles([...history, ...future], [...layers.keys()], busy),
       busy,
       tell(stored) {
-        status.textContent = stored
-          ? '草稿已经存上'
-          : '草稿暂时存不上，正在重试 · 重要的涂装请先导出';
+        const warning = stored
+          ? store.backedUp()
+            ? backupMessage
+            : ''
+          : '草稿未保存，正在重试 · 当前修改仅在本页，离开或刷新前请下载工程文件';
+        draftStatus(warning, !stored);
+        status.textContent = warning || '草稿已经存上';
       },
     });
     if (parcel || news) keep.touch();
@@ -4117,6 +4447,8 @@ async function start() {
     '模型已就绪 · ' +
     greeting;
   stage.dataset.state = 'ready';
+  // After the vehicle has been seen.
+  setTimeout(() => gone || camoPanel?.picture().catch(() => {}), 400);
   // What it was loaded with is enough to begin; small screens stay with it.
   if (skins && !small) sharpen(meshes, bindings, skins, render).catch(() => {});
 }

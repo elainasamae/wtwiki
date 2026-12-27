@@ -1,4 +1,4 @@
-import { uiText } from '../shared/site-language';
+import { localizedSiteHref, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, UserRound, LogOut } from 'lucide-react';
@@ -11,6 +11,11 @@ import GameBindingPanel from './GameBindingPanel';
 
 const newPasswordPattern = '(?=.*[0-9])(?=.*[\\p{Lu}\\p{Ll}\\p{P}\\p{S}]).{7,128}';
 const roles = { member: '普通用户', editor: '黑名单维护者', admin: '管理员' };
+function validIdentity(user: AccountUser | null | undefined) {
+  return typeof user?.id === 'string' && !!user.id.trim() &&
+    typeof user.username === 'string' && !!user.username.trim() &&
+    typeof user.role === 'string' && Object.hasOwn(roles, user.role);
+}
 async function request(path: string, method = 'GET', body?: unknown) {
   const response = await fetch(`/api/accounts/${path}`, {
     method,
@@ -81,13 +86,21 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
     void request(`users?q=${encodeURIComponent(query)}&page=${page}`)
       .then((data) => {
         if (alive) {
+          if (!Array.isArray(data?.users) || !Number.isSafeInteger(data.total) ||
+              data.total < data.users.length || !data.users.every((row: AccountUser) =>
+                validIdentity(row) && typeof row.createdAt === 'string')) throw new TypeError();
           setUsers(data.users);
           setTotal(data.total);
           setDrafts({});
         }
       })
       .catch((error) => {
-        if (alive) setError(failureText(error));
+        if (!alive) return;
+        // Never leave the previous search's accounts available for actions.
+        setUsers([]);
+        setTotal(0);
+        setDrafts({});
+        setError(failureText(error));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -145,6 +158,8 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
         className="account-search"
         onSubmit={(e) => {
           e.preventDefault();
+          if (busy || loading) return;
+          if (page === 1 && search === query) setRevision((n) => n + 1);
           setPage(1);
           setQuery(search);
         }}
@@ -156,7 +171,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button className="uid-apply-jump" disabled={loading}>{uiText("查询")}</button>
+        <button className="uid-apply-jump" disabled={loading || !!busy}>{uiText("查询")}</button>
       </form>
       {uiText(error && (
         <p className="uid-form-error" role="alert">
@@ -223,7 +238,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
             );
           })}
         </div>
-      ) : (
+      ) : !error && (
         <p>{uiText("没有找到匹配账号。")}</p>
       )}
       <div className="account-pagination">
@@ -320,6 +335,7 @@ export default function AccountPage() {
     setLoading(true);
     void request('session')
       .then((data) => {
+        if (data?.user !== null && !validIdentity(data?.user)) throw new TypeError();
         if (alive) showUser(data.user);
       })
       .catch((error) => {
@@ -336,7 +352,7 @@ export default function AccountPage() {
   }, [revision]);
   async function authenticate(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || loading) return;
     setError('');
     setMessage('');
     if (mode === 'register' && password !== confirm) {
@@ -347,6 +363,7 @@ export default function AccountPage() {
     setBusy(true);
     try {
       const data = await request(mode, 'POST', { username, password });
+      if (!validIdentity(data?.user)) throw new TypeError();
       showUser(data.user);
       setPassword('');
       setConfirm('');
@@ -433,6 +450,7 @@ export default function AccountPage() {
             ))}
             <div className="account-tabs">
               <button
+                disabled={busy}
                 aria-pressed={mode === 'login'}
                 onClick={() => {
                   setMode('login');
@@ -441,11 +459,12 @@ export default function AccountPage() {
                 }}
               >{uiText("登录")}</button>
               <button
+                disabled={busy}
                 aria-pressed={mode === 'register'}
                 onClick={() => {
                   setMode('register');
                   setError('');
-                  setWrong({});
+                  setWrong({ confirm: !!confirm && password !== confirm });
                 }}
               >{document.documentElement.lang === "ru" ? "Регистрация" : uiText("注册账户")}</button>
             </div>
@@ -504,7 +523,7 @@ export default function AccountPage() {
                   />
                 </label>
               )}
-              <button type="submit" className="uid-primary" disabled={busy}>
+              <button type="submit" className="uid-primary" disabled={busy || loading}>
                 {uiText(busy ? '正在提交…' : mode === 'register' ? '创建账户' : '登录账户')}
               </button>
               {mode === 'register' && <p>{uiText("新账号为普通用户。直接添加黑名单需由管理员授权。")}</p>}
@@ -521,9 +540,9 @@ export default function AccountPage() {
               </div>
               <div className="account-actions">
                 {user.role !== 'member' && (
-                  <a className="uid-primary" href="/blacklist/?manage=1#manage">{uiText("添加黑名单")}</a>
+                  <a className="uid-primary" href={localizedSiteHref('/blacklist/?manage=1#manage')}>{uiText("添加黑名单")}</a>
                 )}
-                <button className="uid-apply-jump" disabled={busy} onClick={() => void logout()}>
+                <button className="uid-apply-jump" disabled={busy || loading} onClick={() => void logout()}>
                   <LogOut size={16} />{uiText(" 退出登录")}</button>
               </div>
             </section>
@@ -539,9 +558,7 @@ export default function AccountPage() {
               <Users
                 currentUserId={user.id}
                 changed={() => {
-                  void request('session')
-                    .then((data) => setUser(data.user))
-                    .catch((error) => setError(failureText(error)));
+                  setRevision((n) => n + 1);
                 }}
               />
             )}
@@ -573,7 +590,7 @@ export default function AccountPage() {
                   />
                   <small id="new-password-rule">{uiText("7–128 位，须含数字，并含大写字母、小写字母或特殊符号中的至少一种。修改后需要重新登录。")}</small>
                 </label>
-                <button className="uid-primary" disabled={busy}>{uiText("保存新密码")}</button>
+                <button className="uid-primary" disabled={busy || loading}>{uiText("保存新密码")}</button>
               </form>
             </section>
           </>

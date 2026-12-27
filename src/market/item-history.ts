@@ -1,5 +1,21 @@
 import { revealMarketDetail } from '../shared/tablet';
 
+export type Tab = 'all' | 'gainers' | 'losers' | 'fav';
+export type SortKey = 'name' | 'price' | 'change' | 'changeAmount' | 'buyPrice' | 'depth' | 'buyDepth';
+interface ListFilters {
+  tab: Tab;
+  sort: { key: SortKey; dir: 1 | -1 };
+  period: 'change24' | 'change7d';
+  search: string;
+  page: number;
+  kind: string;
+  branch: string;
+  country: string;
+}
+
+// Keep a snapshot with this visit only. A shared item URL has no private search or watchlist state.
+export const initialFilters: ListFilters | undefined = history.state?.marketFilters;
+
 // An open item is one step of the browser's history above the list: Back closes it, and the next item takes its
 // place, so leaving the page never takes more than two steps. The step remembers where the list was scrolled to.
 let listTop: number = history.state?.marketList ?? 0;
@@ -40,14 +56,14 @@ export function followItem(callback: typeof show) {
   return () => removeEventListener('popstate', changed);
 }
 
-export function openItem(id: number) {
+export function openItem(id: number, marketFilters: ListFilters) {
   linked = false;
   listTop = scrollY;
-  const step = { marketList: listTop };
+  const step = { ...history.state, marketList: listTop, marketFilters };
   if (history.state?.marketList !== undefined) history.replaceState(step, '', address(id));
   else {
     // A link straight to an item has no list behind it yet.
-    if (itemInAddress() !== null) history.replaceState(null, '', address(null));
+    history.replaceState({ ...history.state, marketFilters }, '', address(null));
     history.pushState(step, '', address(id));
   }
 }

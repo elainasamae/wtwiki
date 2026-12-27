@@ -97,7 +97,7 @@ export function resolveSelection(data: GroundData, params: URLSearchParams) {
   const map = data.maps.find((m) => m.id === params.get('map')) ?? data.maps[0];
   const mission = map?.missions.find((m) => m.id === params.get('mission')) ?? map?.missions[0];
   const wanted = params.get('d') as Difficulty | null;
-  const difficulty = mission && wanted && mission.variants[wanted] ? wanted : DIFFICULTIES.find((d) => mission?.variants[d]) ?? 'arcade';
+  const difficulty = mission && wanted && DIFFICULTIES.includes(wanted) && mission.variants[wanted] ? wanted : DIFFICULTIES.find((d) => mission?.variants[d]) ?? 'arcade';
   return { map, mission, difficulty };
 }
 

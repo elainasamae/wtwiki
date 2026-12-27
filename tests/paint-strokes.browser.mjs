@@ -313,7 +313,8 @@ async function becomes(page, wanted) {
   return false;
 }
 async function skin(page) {
-  const pending = page.waitForEvent('download');
+  // How long it takes is for paint-speed to tell: three vehicles are drawn at once here.
+  const pending = page.waitForEvent('download', { timeout: 90000 });
   await page.click('#save');
   return unzipSync(await readFile(await (await pending).path()));
 }

@@ -14,7 +14,7 @@ const errors = [];
 async function open(id, prepare) {
   const context = await browser.newContext({ viewport, acceptDownloads: true }),
     page = await context.newPage();
-  page.on('pageerror', (e) => e.message !== 'Internal error.' && errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.message));
   await prepare?.(page);
   await page.goto(url + '?vehicle=' + id, { waitUntil: 'commit' });
   await ready(page);
@@ -77,6 +77,28 @@ async function colours() {
   await page.keyboard.press('Escape');
   assert(await page.isHidden('#ink'));
   assert.equal(await page.inputValue('#color'), '#5c6236');
+  await page.click('#color');
+  assert(await page.isVisible('#ink'));
+  await page.keyboard.press('Escape');
+  assert(await page.isHidden('#ink'), 'also right after it was opened');
+  await page.click('#color');
+  await page.click('.ink-hue', { position: { x: 100, y: 6 } });
+  await page.click('.ink-field', { position: { x: 165, y: 54 } });
+  const picked = await page.inputValue('#color');
+  assert.notEqual(picked, '#5c6236');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#color'), picked);
+  await page.click('#color');
+  for (const [i, n] of ['92', '98', '54'].entries()) {
+    const input = page.locator('.ink-rgb input').nth(i);
+    await input.click();
+    await page.setViewportSize({ ...viewport, height: viewport.height - 20 * (i + 1) });
+    await input.pressSequentially(n);
+    assert.equal(await input.inputValue(), n);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#color'), '#5c6236');
+  await page.setViewportSize(viewport);
   // One colour for all of the vehicle, in the skin as well.
   await page.click('#baseFill');
   assert.match(await status(page), /整车底色已换成 #5C6236/);
@@ -159,6 +181,12 @@ async function drafts() {
   // The store breaks down for a while: nothing is lost once it is back.
   const page = await open('ussr_2s38', (page) =>
     page.addInitScript(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function (key, value) {
+        if (window.broken && key.startsWith('wtwiki-paint:backup:'))
+          throw new DOMException('No space', 'QuotaExceededError');
+        return setItem.call(this, key, value);
+      };
       const { put } = IDBObjectStore.prototype;
       IDBObjectStore.prototype.put = function (...all) {
         if (window.broken) throw new DOMException('Internal error.', 'UnknownError');
@@ -169,8 +197,9 @@ async function drafts() {
   await view(page, '右侧');
   await page.evaluate(() => (window.broken = true));
   await line(page, [200, 370], [300, 370]);
+  assert.match(await status(page), /已绘制/);
   await page.waitForFunction(
-    () => /草稿暂时存不上/.test(document.querySelector('#status').textContent),
+    () => /草稿未保存/.test(document.querySelector('#status').textContent),
     null,
     { timeout: 15000 },
   );
@@ -207,6 +236,7 @@ async function drafts() {
   await fixStage(page);
   await view(page, '右侧');
   await line(page, [380, 370], [450, 370]);
+  assert.match(await status(page), /已绘制/);
   await page.waitForTimeout(1200);
   await page.evaluate(() => (window.broken = false));
   await another();

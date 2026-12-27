@@ -56,23 +56,27 @@ try {
   const begin = Date.now();
   await page.click('#inspect');
   await page.waitForFunction(() =>
-    /^正在检查 \d+%$/.test(document.querySelector('#notice').textContent),
+    /^正在检查 \d+% · \S+/.test(document.querySelector('#notice').textContent),
   );
   // Neither the keyboard nor the mouse gets at the painting.
   await page.keyboard.press('Control+z');
   assert.equal(await page.evaluate(() => document.querySelector('.paint-app').inert), true);
   await page.waitForFunction(() => /^检查完成/.test(document.querySelector('#status').textContent));
   const check = Date.now() - begin,
-    { steps, longest } = await page.evaluate(() => {
+    { steps, longest, notices } = await page.evaluate(() => {
       clearInterval(window.seen.timer);
       return {
-        steps: [...window.seen.said].filter((x) => /\d+%/.test(x)).length,
+        steps: [...window.seen.said].filter((x) => /^正在检查 \d+% · \S+/.test(x)).length,
         longest: Math.round(window.seen.longest),
+        notices: [...window.seen.said],
       };
     });
   assert(check < 45000 * loose, 'the check took ' + check);
   assert(steps > 8, 'only ' + steps + ' steps');
   assert(longest < 8000 * loose, 'no answer for ' + longest);
+  const views = notices.flatMap((s) => s.match(/对比各视角 (\d+)\/33/)?.slice(1).map(Number) ?? []);
+  assert(views.length > 1 && views.every((n, i) => !i || n > views[i - 1]), 'view counter advances');
+  assert(notices.some((s) => /避让第 \d+ 轮 · 部件 \d+\/\d+/.test(s)), 'correction reports its part');
   assert(await page.isEnabled('#undo'), 'the stroke is still there');
   assert.equal(await page.evaluate(() => document.querySelector('.paint-app').inert), false);
   assert.equal(await page.getAttribute('#stage', 'data-state'), 'ready');

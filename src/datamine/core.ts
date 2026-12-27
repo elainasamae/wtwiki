@@ -44,12 +44,27 @@ function searchableText(entry: AmmoEntry) {
   searchTextCache.set(entry, text);
   return text;
 }
+// Give a contiguous designation (Type-03, 03 式) precedence over a broad
+// match across unrelated fields. Preserve the catalogue order inside each tier.
+function rankDesignation(matches: AmmoEntry[], tokens: string[]) {
+  if (tokens.length < 2 || matches.length < 2) return matches;
+  const phrase = tokens.join('');
+  const tiers: AmmoEntry[][] = [[], [], [], []];
+  for (const entry of matches) {
+    const names = [entry.name, entry.nameEn].map(normalizeSearch);
+    const rank = names.includes(phrase) ? 0 : names.some(name => name.includes(phrase)) ? 1 :
+      searchableText(entry).includes(phrase) ? 2 : 3;
+    tiers[rank].push(entry);
+  }
+  return tiers.flat();
+}
 export function searchEntries(entries: AmmoEntry[], search: string, group: string, type: string) {
   const tokens = search.normalize('NFKC').toLowerCase().replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, '')
     .replace(/(\p{Script=Han})([a-z0-9])/gu, '$1 $2').replace(/([a-z0-9])(\p{Script=Han})/gu, '$1 $2')
     .trim().split(/\s+/).map(normalizeSearch).filter(Boolean);
-  return entries.filter(entry => (group === 'all' || (entry.groups ?? [entry.group]).includes(group)) && (type === 'all' || entry.type === type || typeLabel(entry.type) === type) &&
+  const matches = entries.filter(entry => (group === 'all' || (entry.groups ?? [entry.group]).includes(group)) && (type === 'all' || entry.type === type || typeLabel(entry.type) === type) &&
     tokens.every(token => searchableText(entry).includes(token)));
+  return rankDesignation(matches, tokens);
 }
 export function resolveBlock(document: unknown, path: (string | number)[]): unknown {
   let node = document;

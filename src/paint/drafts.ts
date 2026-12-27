@@ -15,6 +15,39 @@ const VEHICLES = 8,
 /** A parcel that nobody picked up in this time, in milliseconds, is out of date. */
 const LATE = 10 * 60e3;
 
+// Small projects still fit in Web Storage when IndexedDB is blocked. Keep the
+// entire undo stack and fonts, but omit the regenerable surface cache.
+function backupKey(vehicle: string) {
+  return NAME + ':backup:' + vehicle;
+}
+function backupOf(vehicle: string) {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(backupKey(vehicle));
+  } catch {
+    return;
+  }
+  if (!raw) return;
+  try {
+    const { time, head, strokes, pictures, fonts } = JSON.parse(raw);
+    if (!Number.isSafeInteger(time) || typeof head !== 'string') return;
+    // Timestamp comparisons should not decode several megabytes of images.
+    const bytes = (s: string) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
+    return {
+      time: time as number,
+      read: (): Packed => ({
+        head,
+        strokes: strokes.map(bytes),
+        pictures: pictures.map(bytes),
+        fonts: fonts.map(bytes),
+      }),
+    };
+  } catch {
+    // A damaged fallback must not prevent reading the primary store.
+    return;
+  }
+}
+
 type Draft = {
   time: number;
   size: number;
@@ -69,6 +102,7 @@ export function draftStore(vehicle: string) {
     /** Whether it is known what the draft of this vehicle was: one that could not be read must not be lost. */
     seen = false;
   function connect() {
+    ready?.close();
     ready = undefined;
     const next = open();
     next
@@ -114,7 +148,7 @@ export function draftStore(vehicle: string) {
     }
   }
   /** Puts a draft away. Another tab may have tidied up after itself, so what is missing is written again. */
-  async function put(packed: Packed, alone = false) {
+  async function put(packed: Packed) {
     const work = await begun([DRAFTS, PIECES], 'readwrite'),
       { draft, pieces } = draftOf(packed),
       drafts = work.objectStore(DRAFTS),
@@ -122,10 +156,14 @@ export function draftStore(vehicle: string) {
       done = finished(work);
     const there = store.getAllKeys(range(vehicle));
     there.onsuccess = () => {
-      const old = new Set(there.result as string[]);
-      for (const [key, piece] of pieces) if (!old.delete(key)) store.put(piece, key);
-      for (const key of old) store.delete(key);
-      drafts.put(draft, vehicle);
+      try {
+        const old = new Set(there.result as string[]);
+        for (const [key, piece] of pieces) if (!old.delete(key)) store.put(piece, key);
+        for (const key of old) store.delete(key);
+        drafts.put(draft, vehicle);
+      } catch {
+        work.abort();
+      }
     };
     const ids = drafts.getAllKeys(),
       all = drafts.getAll();
@@ -137,7 +175,7 @@ export function draftStore(vehicle: string) {
       let sum = draft.size;
       others.forEach(({ id, size }, i) => {
         sum += size;
-        if (!alone && i < VEHICLES - 1 && sum <= BYTES) return;
+        if (i < VEHICLES - 1 && sum <= BYTES) return;
         drafts.delete(id);
         store.delete(range(id));
       });
@@ -145,16 +183,74 @@ export function draftStore(vehicle: string) {
     await done;
     stored(pieces);
     latest = draft.time;
+    try {
+      if (backedUp && (backupOf(vehicle)?.time ?? 0) <= latest)
+        localStorage.removeItem(backupKey(vehicle));
+    } catch {
+      // The newer IndexedDB copy takes precedence.
+    }
+    backedUp = false;
+  }
+  let backedUp = false;
+  const packedSize = (packed: Packed) => [packed.strokes, packed.pictures, packed.fonts]
+    .flat()
+    .reduce((sum, { length }) => sum + length, packed.head.length);
+  function backup({ head, strokes, pictures, fonts }: Packed, size: number) {
+    if (size > 3_500_000) return false;
+    try {
+      const key = backupKey(vehicle),
+        time = Date.now();
+      if ((backupOf(vehicle)?.time ?? 0) > (latest ?? 0)) return false;
+      const encode = (bytes: Uint8Array) => {
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192)
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return btoa(binary);
+      };
+      const raw = JSON.stringify({
+        time,
+        head,
+        strokes: strokes.map(encode),
+        pictures: pictures.map(encode),
+        fonts: fonts.map(encode),
+      });
+      localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) !== raw) return false;
+      latest = time;
+      backedUp = true;
+      return true;
+    } catch {
+      return false;
+    }
   }
   return {
+    backedUp: () => backedUp,
     /** The draft of this vehicle, if there is one that can be read. */
     async load(): Promise<Packed | undefined> {
-      const work = await begun([DRAFTS, PIECES], 'readonly'),
-        draft: Draft | undefined = await answer(work.objectStore(DRAFTS).get(vehicle));
-      seen = true;
+      const copy = backupOf(vehicle);
+      let work: IDBTransaction, draft: Draft | undefined;
+      try {
+        work = await begun([DRAFTS, PIECES], 'readonly');
+        draft = await answer(work.objectStore(DRAFTS).get(vehicle));
+      } catch (error) {
+        if (!copy) throw error;
+      }
+      if (copy && (!draft || copy.time > draft.time)) {
+        try {
+          const packed = copy.read();
+          backedUp = true;
+          latest = copy.time;
+          return packed;
+        } catch (error) {
+          if (!draft) throw error;
+        }
+      }
       latest = draft?.time;
-      if (!draft) return;
-      const store = work.objectStore(PIECES),
+      if (!draft) {
+        seen = true;
+        return;
+      }
+      const store = work!.objectStore(PIECES),
         [keys, pieces] = await Promise.all([
           answer(store.getAllKeys(range(vehicle))),
           answer(store.getAll(range(vehicle))),
@@ -169,6 +265,7 @@ export function draftStore(vehicle: string) {
       );
       // The browser may have lost one: the rest is still worth having.
       const whole = (all: (Uint8Array | undefined)[]) => all.map((one) => one ?? new Uint8Array());
+      seen = true;
       return {
         head: draft.head,
         strokes: whole(strokes),
@@ -180,36 +277,36 @@ export function draftStore(vehicle: string) {
     },
     /** Whether the draft is stored now. */
     async save(packed: Packed): Promise<boolean> {
-      const size = [packed.strokes, packed.pictures, packed.fonts]
-        .flat()
-        .reduce((sum, { length }) => sum + length, packed.head.length);
+      const size = packedSize(packed);
       if (size > BYTES) return false;
       try {
         if (!seen) {
           const drafts = (await begun([DRAFTS], 'readonly')).objectStore(DRAFTS);
-          if (await answer(drafts.count(vehicle))) return false;
+          const previous: Draft | undefined = await answer(drafts.get(vehicle));
+          if (previous && (!backedUp || previous.time > latest!)) return false;
           seen = true;
         }
         await put(packed);
         return true;
-      } catch (error) {
-        if ((error as DOMException | null)?.name !== 'QuotaExceededError') {
-          database = connect();
-          return put(packed).then(
-            () => true,
-            () => false,
-          );
+      } catch {
+        // A failed read is not permission to replace an unseen draft. On a
+        // failed write retry without covers, never evict every other vehicle.
+        if (seen) {
+          try {
+            await put({ ...packed, covers: undefined });
+            return true;
+          } catch {
+            // Try the independent store below.
+          }
         }
-        // Full: this painting is worth more than the older ones, and its covers can be done without.
-        return put({ ...packed, covers: undefined }, true).then(
-          () => true,
-          () => false,
-        );
+        return backup(packed, size);
       }
     },
     /** The same while the page is closing: everything is handed over at once and nobody waits for an answer. */
     flush(packed: Packed): boolean {
-      if (!ready) return false;
+      // Reload can beat the idle save. A fallback draft needs a synchronous
+      // update even when IndexedDB opened but its writes failed.
+      if (backedUp || !ready || !seen) return backup(packed, packedSize(packed));
       try {
         const { draft, pieces } = draftOf(packed),
           work = ready.transaction([DRAFTS, PIECES], 'readwrite');
@@ -217,24 +314,31 @@ export function draftStore(vehicle: string) {
           if (!known.has(piece)) work.objectStore(PIECES).put(piece, key);
         work.objectStore(DRAFTS).put(draft, vehicle);
         work.commit?.();
-        stored(pieces);
-        latest = draft.time;
+        work.oncomplete = () => {
+          stored(pieces);
+          latest = draft.time;
+        };
         return true;
       } catch {
-        return false;
+        return backup(packed, packedSize(packed));
       }
     },
     /** Whether another tab went on with the painting since. */
     async elsewhere() {
+      if ((backupOf(vehicle)?.time ?? 0) > (latest ?? 0)) return true;
       const drafts = (await begun([DRAFTS], 'readonly')).objectStore(DRAFTS),
         draft: Draft | undefined = await answer(drafts.get(vehicle));
-      return !!draft && draft.time !== latest;
+      return !!draft && draft.time > (latest ?? 0);
     },
     async remove() {
+      if (!seen) throw Error('Unread draft');
       const work = await begun([DRAFTS, PIECES], 'readwrite');
       work.objectStore(DRAFTS).delete(vehicle);
       work.objectStore(PIECES).delete(range(vehicle));
       await finished(work);
+      if (backedUp) localStorage.removeItem(backupKey(vehicle));
+      backedUp = false;
+      latest = undefined;
     },
     /** Hands a file over to the page of the vehicle that it belongs to. */
     async send(id: string, file: Blob, name: string) {

@@ -1,7 +1,7 @@
 // Run against a full workshop page. Preserve the normal layout and the live
 // assistant so a coordinate tap cannot silently be redirected or auto-scrolled.
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 const url = process.env.PAINT_URL || 'http://127.0.0.1:5192/paint/';
 const browser = await chromium.launch({
@@ -71,10 +71,8 @@ try {
       standard = p.locator('#matches [value="uk_challenger_ii"]');
     // The result cards use content-visibility:auto. Wait for the names to
     // actually be laid out after the filter has replaced the previous list.
-    await cup.locator('b').waitFor({ state: 'visible' });
-    await standard.locator('b').waitFor({ state: 'visible' });
-    assert.match(await cup.innerText(), /2019/);
-    assert.match(await standard.innerText(), /标准版/);
+    await expect(cup).toContainText('2019', { useInnerText: true });
+    await expect(standard).toContainText('标准版', { useInnerText: true });
     assert((await p.locator('#matches').boundingBox()).height >= 116);
     const icon = cup.locator('img').first();
     assert.equal(

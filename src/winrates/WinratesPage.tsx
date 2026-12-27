@@ -1,3 +1,4 @@
+import { validDay } from '../shared/local-time';
 import { siteLanguageTag, uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { SiteHeader } from '../shared/SiteHeader';
@@ -33,6 +34,27 @@ type Data = {
   };
   tanks?: { battles: number; vehicles: Tank[]; pending?: Tank[] };
 };
+function validMonth(value: string | null): value is string {
+  return !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+function validStats(d: Data) {
+  const validRate = ({ games, wins, winRate }: Pick<Nation, 'games' | 'wins' | 'winRate'>) =>
+    Number.isFinite(games) && Number.isFinite(wins) && wins >= 0 && games >= wins &&
+    (winRate == null ? games === 0 : Number.isFinite(winRate) && winRate >= 0 && winRate <= 1);
+  const row = (b: Pick<Bracket, 'battles' | 'nations'>) => Number.isFinite(b?.battles) &&
+    Array.isArray(b.nations) && b.nations.every(n => typeof n?.nation === 'string' && validRate(n));
+  const tanks = (list: Tank[]) => Array.isArray(list) && list.every(t => typeof t?.id === 'string' &&
+    typeof t.name === 'string' && (t.br === null || Number.isFinite(t.br)) && validRate(t));
+  return validMonth(d?.month) && Array.isArray(d.months) && d.months.every(validMonth) &&
+    validDay(d.from) && validDay(d.to) && d.from <= d.to &&
+    Array.isArray(d.brackets) && d.brackets.every(row) && d.brackets.some(b => b.id === 'all') &&
+    (!d.heatmap || (Array.isArray(d.heatmap.ratings) && Array.isArray(d.heatmap.ranges) &&
+      d.heatmap.ratings.every(r => row(r) && Number.isFinite(r.br)) &&
+      d.heatmap.ranges.every(r => row(r) && Number.isFinite(r.min) && Number.isFinite(r.max)))) &&
+    (!d.tanks || (tanks(d.tanks.vehicles) && tanks(d.tanks.pending ?? [])));
+}
+
 type View = 'nations' | 'tanks' | 'air';
 const views: [View, string][] = [
   ['nations', '陆战系别'],
@@ -240,34 +262,41 @@ function TankView({ data }: { data: Data }) {
 
 export default function WinratesPage() {
   const [cache, setCache] = useState<Record<string, Data>>({});
-  const [error, setError] = useState('');
+  const [failedKey, setFailedKey] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<View>(() => {
     const wanted = new URLSearchParams(location.search).get('view');
     return views.some(([id]) => id === wanted) ? (wanted as View) : 'nations';
   });
   const [precision, setPrecision] = useState(() => new URLSearchParams(location.search).get('br') ?? '');
   // Empty: the current month.
-  const [month, setMonth] = useState(() => new URLSearchParams(location.search).get('month') ?? '');
+  const [month, setMonth] = useState(() => {
+    const value = new URLSearchParams(location.search).get('month');
+    return validMonth(value) ? value : '';
+  });
   const mode = view === 'air' ? 'air' : 'ground';
   const key = `${mode} ${month}`;
   const data = cache[key];
 
   useEffect(() => {
+    setFailedKey('');
     if (cache[key]) return;
     const controller = new AbortController();
-    setError('');
     const query = new URLSearchParams({ ...(mode === 'air' ? { mode } : {}), ...(month ? { month } : {}) });
-    fetch(`/api/stats/nation-winrates${query.size ? `?${query}` : ''}`, { signal: controller.signal })
+    fetch(`/api/stats/nation-winrates${query.size ? `?${query}` : ''}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
       .then((r) => {
         if (!r.ok) throw Error('胜率数据加载失败，请稍后再试。');
         return r.json();
       })
-      .then((d: Data) => setCache((all) => ({ ...all, [key]: d })))
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+      .then((d: Data) => {
+        if (!validStats(d)) throw Error();
+        if (!controller.signal.aborted) setCache((all) => ({ ...all, [key]: d }));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailedKey(key);
       });
     return () => controller.abort();
-  }, [key, mode, month, cache]);
+  }, [key, mode, month, cache, attempt]);
   useEffect(() => {
     const url = new URL(location.href);
     if (view === 'nations') url.searchParams.delete('view');
@@ -295,34 +324,36 @@ export default function WinratesPage() {
           <p className="winrate-meta" role="status">{uiText("数据更新于 ")}{uiText(new Date(data.updated_at).toLocaleString(siteLanguageTag))}{uiText("（本地时间）")}{uiText(Date.now() - Date.parse(data.updated_at) > 3600000 && ' · 最近暂无新增有效样本，以下为已累计数据。')}
           </p>
         ))}
-        {error ? (
-          <p className="winrate-status" role="alert">{uiText(error)}</p>
-        ) : (
-          <section className="winrate-panel" aria-label={uiText("胜率统计")}>
-            <div className="winrate-toolbar">
-              <div className="winrate-views" role="group" aria-label={uiText("统计内容")}>
-                {views.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-                    {uiText(label)}
-                  </button>
-                ))}
-              </div>
-              {data && (
-                <label className="winrate-month">{uiText("统计月份")}<select value={data.month} onChange={(e) => setMonth(e.target.value === data.months[0] ? '' : e.target.value)}>
-                    {data.months.map((m) => <option key={m} value={m}>{uiText(monthLabel(m))}</option>)}
-                  </select>
-                </label>
-              )}
+        <section className="winrate-panel" aria-label={uiText("胜率统计")}>
+          <div className="winrate-toolbar">
+            <div className="winrate-views" role="group" aria-label={uiText("统计内容")}>
+              {views.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+                  {uiText(label)}
+                </button>
+              ))}
             </div>
-            {!data ? (
-              <p className="winrate-status" role="status">{uiText("正在加载胜率数据…")}</p>
-            ) : view === 'tanks' ? (
-              <TankView data={data} />
-            ) : (
-              <NationView key={key} data={data} precision={precision} onPrecision={setPrecision} />
+            {data && (
+              <label className="winrate-month">{uiText("统计月份")}<select value={data.month} onChange={(e) => setMonth(e.target.value === data.months[0] ? '' : e.target.value)}>
+                  {data.months.map((m) => <option key={m} value={m}>{uiText(monthLabel(m))}</option>)}
+                </select>
+              </label>
             )}
-          </section>
-        )}
+          </div>
+          {failedKey === key ? (
+            <div className="winrate-status" role="alert">
+              {uiText("胜率数据加载失败，请稍后再试。")}
+              <button onClick={() => setAttempt(n => n + 1)}>{uiText("重试")}</button>
+              {month && <button onClick={() => setMonth('')}>{uiText("本月")}</button>}
+            </div>
+          ) : !data ? (
+            <p className="winrate-status" role="status">{uiText("正在加载胜率数据…")}</p>
+          ) : view === 'tanks' ? (
+            <TankView data={data} />
+          ) : (
+            <NationView key={key} data={data} precision={precision} onPrecision={setPrecision} />
+          )}
+        </section>
       </main>
     </div>
   );

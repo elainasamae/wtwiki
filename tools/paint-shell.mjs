@@ -23,7 +23,8 @@ export async function paintShell() {
     ...['SiteHeader', 'wt-language', 'wt-controls', 'wt-tablet', 'wt-workbench'].map(
       (name) => `<link rel="stylesheet" href="${one(RegExp(`/assets/${name}-[\\w-]+\\.css`))}" />`,
     ),
-    ...['wt-controls', 'wt-sidebar', 'wt-glass'].map(
+    // The switch of the sidebar, since 2026-12-26 together with an assistant that keeps off buttons.
+    ...['wt-controls', 'wt-(?:nav-clear|sidebar)', 'wt-glass'].map(
       (name) => `<script defer src="${one(RegExp(`/assets/${name}-[\\w-]+\\.js`))}"></script>`,
     ),
     // j: the JSX runtime, S: SiteHeader, a: renderSite. The workshop belongs to the models page, which links to it.

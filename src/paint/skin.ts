@@ -2,6 +2,7 @@ import { zipSync, strToU8, type Zippable } from 'fflate';
 
 import { fleet as vehicles } from './fleet';
 import type { Layer } from './brush';
+import type { Picture } from './camo';
 import { WHOLE } from './whole';
 export type Part = string;
 
@@ -37,16 +38,20 @@ const SHEEN = 160;
  * once at 200 %, about the middle of the picture; the standard pattern therefore stands in it twice each way, which keeps
  * its usual size.
  */
-export function wholeCamouflage(paint: Layer, pattern: CanvasImageSource): Layer {
-  const { width } = paint,
-    canvas = document.createElement('canvas');
-  canvas.width = canvas.height = width;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  // At 100 % the pattern's corner lies half a picture before the vehicle's, here a quarter.
-  for (const x of [-1, 1, 3])
-    for (const y of [-1, 1, 3])
-      ctx.drawImage(pattern, (x * width) / 4, (y * width) / 4, width / 2, width / 2);
-  const { data } = ctx.getImageData(0, 0, width, width);
+export function wholeCamouflage(paint: Layer, pattern: Pattern): Layer {
+  const { width } = paint;
+  let data: Layer['data'];
+  if ('data' in pattern) data = pattern.data.slice();
+  else {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = width;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    // At 100 % the pattern's corner lies half a picture before the vehicle's, here a quarter.
+    for (const x of [-1, 1, 3])
+      for (const y of [-1, 1, 3])
+        ctx.drawImage(pattern, (x * width) / 4, (y * width) / 4, width / 2, width / 2);
+    data = ctx.getImageData(0, 0, width, width).data;
+  }
   for (let i = 0; i < data.length; i += 4) {
     const a = paint.data[i + 3] / 255;
     if (a) for (let k = i; k < i + 3; k++) data[k] = data[k] * (1 - a) + paint.data[k] * a;
@@ -56,7 +61,9 @@ export function wholeCamouflage(paint: Layer, pattern: CanvasImageSource): Layer
 }
 
 /** The camouflage textures of a vehicle that the layer over the whole vehicle replaces, by name. */
-export type Patterns = Map<string, CanvasImageSource>;
+export type Patterns = Map<string, Pattern>;
+/** A tile of the game, or a finished picture of all of it in the size of the paint (camo.ts). */
+export type Pattern = CanvasImageSource | Picture;
 
 /** Whether the skin needs its camouflage laid once over the vehicle (whole.ts). */
 export const isWhole = (layers: Map<Part, Layer>) => layers.has(WHOLE) && inked(layers.get(WHOLE)!);

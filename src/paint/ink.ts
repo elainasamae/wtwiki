@@ -112,8 +112,13 @@ export function setupInk(inputs: HTMLInputElement[], swatches: string[]) {
     hsv = hsvOf(next.value, hsv[0]);
     box.hidden = false;
     show();
-    // Beside the field, but all of it on the screen.
-    const at = next.getBoundingClientRect(),
+    position();
+  }
+  // Opening the on-screen keyboard resizes the viewport while an RGB
+  // component is still being typed. Keep both the field and selection.
+  function position() {
+    if (!input) return;
+    const at = input.getBoundingClientRect(),
       { offsetWidth: width, offsetHeight: height } = box,
       left = Math.min(at.left, innerWidth - width - 8),
       low = at.bottom + 8;
@@ -167,17 +172,24 @@ export function setupInk(inputs: HTMLInputElement[], swatches: string[]) {
   rgb.forEach((own) => {
     own.oninput = () => {
       const values = rgb.map((x) => Number(x.value));
-      if (own.value && values.every((x) => x >= 0 && x < 256 && Number.isInteger(x)))
-        choose(hsvOf(hexOf(values), hsv[0]), own);
+      const valid = rgb.every((x) => /^\d{1,3}$/.test(x.value) && +x.value < 256);
+      own.toggleAttribute('aria-invalid', !valid && !!own.value);
+      if (valid) choose(hsvOf(hexOf(values), hsv[0]), own);
     };
   });
   for (const own of [hex, ...rgb]) {
-    own.onchange = () => {
-      hex.removeAttribute('aria-invalid');
+    if (own !== hex) own.inputMode = 'numeric';
+    own.onblur = () => {
+      own.removeAttribute('aria-invalid');
       settle();
       show();
     };
     own.onfocus = () => own.select();
+    own.addEventListener('pointerdown', () => {
+      if (document.activeElement === own) return;
+      // A mouse click can collapse the selection made by the focus event.
+      own.addEventListener('mouseup', (e) => e.preventDefault(), { once: true });
+    });
   }
   for (const value of swatches) {
     const chip = document.createElement('button');
@@ -201,7 +213,10 @@ export function setupInk(inputs: HTMLInputElement[], swatches: string[]) {
   };
   box.addEventListener('keydown', (e) => {
     // Neither leaves the colour as it was before, nor means the vehicle.
-    if (e.key === 'Escape' || (e.key === 'Enter' && e.target !== drop)) {
+    if (
+      !e.isComposing &&
+      (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)))
+    ) {
       e.preventDefault();
       close();
     }
@@ -217,7 +232,16 @@ export function setupInk(inputs: HTMLInputElement[], swatches: string[]) {
     },
     true,
   );
-  window.addEventListener('resize', () => {
-    if (input) close();
-  });
+  // Right after a click on the field that is what has the focus, not the window.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!input || e.key !== 'Escape' || box.contains(e.target as Node)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    },
+    true,
+  );
+  window.addEventListener('resize', position);
 }

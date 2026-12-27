@@ -495,12 +495,16 @@ export function surfaceBrush(
       length = ds * ds + dt * dt;
     /** Something took colour, so that a texel more or less says nothing new. */
     let took = false;
-    let hits: number[] = [];
+    const hits: number[] = [];
     for (const piece of sight.boxes(bounds)) near(piece, setup, hits);
     // More than half of a vehicle looks elsewhere. What takes no paint hides things from behind as well.
-    hits = hits.filter(
-      (id) => (partOf[id] < 0 || !turnsAway(id, viewer)) && (!alone || surface.within(id, only!)),
-    );
+    let kept = 0;
+    for (const id of hits)
+      if ((partOf[id] < 0 || !turnsAway(id, viewer)) && (!alone || surface.within(id, only!)))
+        hits[kept++] = id;
+    hits.length = kept;
+    // Reuse the three edge equations across all triangles of this dab.
+    const edges = new Float64Array(9);
     sight.scan(P, hits, (id) => partOf[id] < 0);
     for (let n = 0; n < hits.length; n++) {
       const id = hits[n],
@@ -537,17 +541,20 @@ export function surfaceBrush(
         size = layer.width,
         sign = Math.sign(turn);
       // Distance from each edge in texels, inside positive.
-      const edges = [0, 2, 4].map((k) => {
+      const middleU = (U[u] + U[u + 2] + U[u + 4]) / 3,
+        middleV = (U[u + 1] + U[u + 3] + U[u + 5]) / 3;
+      let deep = Infinity;
+      for (let k = 0, j = 0; k < 6; k += 2, j += 3) {
         const x = U[u + k],
           y = U[u + k + 1],
           dx = U[u + ((k + 2) % 6)] - x,
           dy = U[u + ((k + 2) % 6) + 1] - y,
           l = (Math.hypot(dx, dy) || 1) * sign;
-        return [-dy / l, dx / l, (dy * x - dx * y) / l];
-      });
-      const middleU = (U[u] + U[u + 2] + U[u + 4]) / 3,
-        middleV = (U[u + 1] + U[u + 3] + U[u + 5]) / 3,
-        deep = Math.min(...edges.map((edge) => edge[0] * middleU + edge[1] * middleV + edge[2]));
+        edges[j] = -dy / l;
+        edges[j + 1] = dx / l;
+        edges[j + 2] = (dy * x - dx * y) / l;
+        deep = Math.min(deep, edges[j] * middleU + edges[j + 1] * middleV + edges[j + 2]);
+      }
       const ready = all.get(part)?.sure,
         squaresAcross = Math.ceil(size / SQUARE),
         // Texels that others show too: a thin face lies in nothing else, and on the layer over the whole vehicle each texel
@@ -581,7 +588,7 @@ export function surfaceBrush(
       const { x: ax, y: ay, z: az } = a,
         { x: alongX, y: alongY, z: alongZ } = along,
         { x: acrossX, y: acrossY, z: acrossZ } = across,
-        [[ex0, ey0, d0], [ex1, ey1, d1], [ex2, ey2, d2]] = edges;
+        [ex0, ey0, d0, ex1, ey1, d1, ex2, ey2, d2] = edges;
       for (let j = Math.ceil(top - 0.5); j + 0.5 <= bottom; j++) {
         const y = j + 0.5,
           row = j & (size - 1),

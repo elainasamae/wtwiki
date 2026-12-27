@@ -1,3 +1,4 @@
+import { validDay } from '../shared/local-time';
 import { uiText } from '../shared/site-language';
 import { OfficialPlayerProfile } from '../shared/OfficialPlayerProfile';
 import { useVehicleNames } from '../shared/vehicle-display-names';
@@ -42,7 +43,6 @@ const daysAgo = (days: number) => {
 };
 const dayStart = (day: string) => Math.floor(new Date(`${day}T00:00:00`).getTime() / 1000);
 const dayEnd = (day: string) => Math.floor(new Date(`${day}T23:59:59`).getTime() / 1000);
-const validDay = (day: string | null) => (day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '');
 export type ReplayFilter = Pick<ReplayQuery, 'country' | 'vehicle' | 'from' | 'to'>;
 /** What is wrong with one field alone, whatever the others hold; '' when it can be sent. */
 const fieldProblem = (field: { nickname: string } | { vehicle: string }) => {
@@ -161,11 +161,19 @@ export default function ReplayPage() {
   const [nickname, setNickname] = useState(
     () => new URLSearchParams(location.search).get('nickname') || recentNicknames()[0] || '',
   );
-  const [initialSettings] = useState(() =>
-    savedSettings(SETTINGS_KEY, { limit: '10', mode: 'all' }, (v) =>
+  const [initialSettings] = useState(() => {
+    const saved = savedSettings(SETTINGS_KEY, { limit: '10', mode: 'all' }, (v) =>
       replayLimits.some((n) => String(n) === v.limit) && typeof v.mode === 'string' && Object.hasOwn(queryModeLabels, v.mode),
-    ),
-  );
+    );
+    const params = new URLSearchParams(location.search);
+    const limit = params.get('limit');
+    const mode = params.get('mode');
+    return {
+      limit: limit && replayLimits.some(n => String(n) === limit) ? limit : saved.limit,
+      mode: mode && Object.hasOwn(queryModeLabels, mode) ? mode : saved.mode,
+      onlyWithPerformance: params.get('onlyWithPerformance') === '1',
+    };
+  });
   // A signed-in account's bound nickname comes before the remembered one (not before the address).
   const [bound, setBound] = useState<string | null>(null);
   useEffect(() => {
@@ -205,7 +213,7 @@ export default function ReplayPage() {
     ['近 3 天', daysAgo(2), today],
     ['近 7 天', daysAgo(6), today],
   ];
-  const [onlyWithPerformance, setOnlyWithPerformance] = useState(false);
+  const [onlyWithPerformance, setOnlyWithPerformance] = useState(initialSettings.onlyWithPerformance);
   const [profileNickname, setProfileNickname] = useState('');
   const [result, setResult] = useState<ReplayResult | null>(null);
   const [statistics, setStatistics] = useState<Record<string, VehicleBattleStats>>({});
@@ -304,12 +312,16 @@ export default function ReplayPage() {
       setResult(data);
       setRecent(rememberNickname(data.nickname));
       saveSettings(SETTINGS_KEY, { limit, mode });
-      const address = new URLSearchParams({ nickname: data.nickname });
+      const address = new URLSearchParams({ nickname: data.nickname, mode, limit });
+      if (onlyWithPerformance) address.set('onlyWithPerformance', '1');
       if (country) address.set('country', country);
-      if (filter.vehicle) address.set('vehicle', filter.vehicle);
+      // Restore the text the visitor chose. The API still receives the resolved vehicle ID.
+      if (filter.vehicle) address.set('vehicle', vehicle.trim());
       if (fromDate) address.set('from', fromDate);
       if (toDate) address.set('to', toDate);
-      history.replaceState(null, '', `?${address}`);
+      const lang = new URLSearchParams(location.search).get('lang');
+      if (lang) address.set('lang', lang);
+      history.replaceState(history.state, '', `?${address}${location.hash}`);
     } catch (failure) {
       if (active.current !== controller || controller.signal.aborted) return;
       finishPending();

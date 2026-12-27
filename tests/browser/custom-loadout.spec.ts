@@ -37,7 +37,8 @@ async function readRules(page: Page, id: string): Promise<CustomLoadoutData> {
 
 async function openEditor(page: Page, id: string, chinese = false) {
   await page.goto('/tree/');
-  await page.getByRole('button', { name: chinese ? /中国/ : /美国 USA/ }).click();
+  await page.getByRole('navigation', { name: '国家选择' })
+    .getByRole('button', { name: chinese ? /^中国/ : /^美国/ }).click();
   await page.getByRole('button', { name: '空军', exact: true }).click();
   await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill(id);
   const card = page.locator(`[data-vehicle-id="${id}"]`);
@@ -122,6 +123,16 @@ test('custom loadout confirms real F-15E conflicts, cancels without changes, and
   await editor(page).getByRole('textbox', { name: '自定义挂载方案名称' }).fill('F-15E 浏览器验证');
   await editor(page).getByRole('button', { name: '保存方案', exact: true }).click();
   await expect(editor(page).getByRole('status')).toContainText('已保存');
+
+  // A native select won't fire change if its only saved option is still selected.
+  const plans = editor(page).getByRole('combobox', { name: '已保存的自定义挂载' });
+  await expect(plans).toHaveValue('F-15E 浏览器验证');
+  await editor(page).getByRole('button', { name: '清空挂载' }).click();
+  await expect(plans).toHaveValue('');
+  await expectSelection(page, bomb, false);
+  await plans.press('End');
+  await expectSelection(page, bomb);
+  await expectSelection(page, pod);
 
   await page.reload();
   await openEditor(page, data.unit_id);

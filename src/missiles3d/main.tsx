@@ -41,7 +41,7 @@ import {
   type FlightSettings,
 } from './geometry';
 import { matchesMissile, type Missile } from '../missiles/physics';
-import { CATALOGS, catalogUrl, missileModes, queryMode } from '../missiles/catalog';
+import { CATALOGS, loadCatalog, missileModes, queryMode } from '../missiles/catalog';
 import { useMissileNames } from '../missiles/useMissileNames';
 import { sampleAtTime } from '../missiles/telemetry';
 import './style.css';
@@ -146,6 +146,11 @@ function App() {
   const vehicleNames = useVehicleNames();
   const { missileName, chinese } = useMissileNames();
   const [initialMode] = useState(queryMode);
+  const defaultId = (models: Missile[]) => {
+    const { selected, category } = CATALOGS[initialMode];
+    return selected.find(id => models.some(m => m.id === id)) ??
+      models.find(m => m.category === category)?.id ?? models[0]?.id ?? selected[0];
+  };
   const initialPoints: Points =
     initialMode === 'sam' ? { launcher: [0, 0, 0], target: [10000, 3000, 0] } : INITIAL;
   const initialSettings: FlightSettings =
@@ -192,16 +197,7 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     setFetchError('');
-    Promise.all(
-      missileModes.map(async (mode) => {
-        const url = catalogUrl(mode);
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw Error('导弹参数加载失败，请重试。');
-        const data: { missiles: Missile[] } = await response.json();
-        if (!data.missiles?.length) throw Error('导弹参数加载失败，请重试。');
-        return data;
-      }),
-    )
+    Promise.all(missileModes.map(mode => loadCatalog(mode, controller.signal)))
       .then((datasets) => {
         if (controller.signal.aborted) return;
         const all = datasets.flatMap((data, i) =>
@@ -210,10 +206,12 @@ function App() {
             category: CATALOGS[missileModes[i]].category,
           })),
         );
-        setMissiles([...new Map(all.map((m) => [m.id, m])).values()]);
+        const models = [...new Map(all.map((m) => [m.id, m])).values()];
+        setMissiles(models);
+        setMissileId(defaultId(models));
       })
-      .catch((error) => {
-        if (!controller.signal.aborted) setFetchError(error.message);
+      .catch(() => {
+        if (!controller.signal.aborted) setFetchError('导弹参数加载失败，请重试。');
       });
     return () => controller.abort();
   }, [retry]);
@@ -224,7 +222,12 @@ function App() {
     const controller = new AbortController();
     fetch('/aircraft-radars.json', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : { aircraft: [] }))
-      .then((d: { aircraft: Aircraft[] }) => setAircraftList(d.aircraft ?? []))
+      .then((d: { aircraft: Aircraft[] }) => {
+        if (controller.signal.aborted || !Array.isArray(d?.aircraft)) return;
+        setAircraftList(d.aircraft.filter(a => typeof a?.id === 'string' && typeof a.name === 'string' &&
+          typeof a.radar?.name === 'string' && Number.isFinite(a.radar.range) &&
+          [a.radar.azimuth, a.radar.elevation].every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))));
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
@@ -348,7 +351,9 @@ function App() {
     setMode('free');
     setActive('launcher');
     setSettings(initialSettings);
-    setMissileId(CATALOGS[initialMode].selected[0]);
+    setMissileId(defaultId(missiles));
+    setAircraftId('');
+    setAimLocks([false, false, false]);
     setQuery('');
     setTime(0);
     setPlaying(false);
@@ -709,7 +714,7 @@ function App() {
             <div className="view-controls">
               {(
                 [
-                  ['perspective', '透视'],
+                  ['perspective', '透视视角'],
                   ['top', '俯视'],
                   ['front', '正视'],
                   ['side', '侧视'],

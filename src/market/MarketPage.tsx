@@ -2,7 +2,7 @@ import { withoutMark } from '../shared/vehicle-display-names';
 import { marketKey } from '../shared/desktop-review';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
-import { closeItem, followItem, itemInAddress, openItem, revealLinked } from './item-history';
+import { closeItem, followItem, initialFilters, itemInAddress, openItem, revealLinked, type SortKey, type Tab } from './item-history';
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
@@ -56,9 +56,15 @@ type Detail = {
   ticks: number;
   candles: Candle[];
 };
-type Tab = 'all' | 'gainers' | 'losers' | 'fav';
-type SortKey = 'name' | 'price' | 'change' | 'changeAmount' | 'buyPrice' | 'depth' | 'buyDepth';
 
+const nullableNumber = (value: unknown) => value === null || Number.isFinite(value);
+function validQuote(item: Item) {
+  return Number.isSafeInteger(item?.id) && typeof item.name === 'string' && typeof item.hash === 'string' &&
+    (item.icon == null || typeof item.icon === 'string') &&
+    [item.price, item.buyPrice, item.change24, item.change7d].every(nullableNumber) &&
+    Number.isFinite(item.depth) && Number.isFinite(item.buyDepth) &&
+    [item.spark, item.spark7].every((series) => Array.isArray(series) && series.every(nullableNumber));
+}
 const PAGE = 100;
 // Kinds of items, as the market tags them; vehicles of every branch are one kind.
 const VEHICLES = ['tank', 'aircraft', 'helicopter', 'ship'];
@@ -416,55 +422,91 @@ export default function MarketPage() {
   })) ?? null, [listings, names]);
   const [firstRun, setFirstRun] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('all');
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'change', dir: -1 });
-  const [period, setPeriod] = useState<'change24' | 'change7d'>(() => stored('period', 'change24'));
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
-  const [fav, setFav] = useState(() => new Set(stored<number[]>('fav', [])));
+  const [tab, setTab] = useState<Tab>(initialFilters?.tab ?? 'all');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(initialFilters?.sort ?? { key: 'change', dir: -1 });
+  const [period, setPeriod] = useState<'change24' | 'change7d'>(() => initialFilters?.period ?? stored('period', 'change24'));
+  const [search, setSearch] = useState(initialFilters?.search ?? '');
+  const [page, setPage] = useState(initialFilters?.page ?? 0);
+  const [fav, setFav] = useState(() => {
+    const saved = stored<number[]>('fav', []);
+    return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
+  });
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
   const [selected, setSelected] = useState(itemInAddress);
   const [range, setRange] = useState(() => stored('range', 7));
-  const [kind, setKind] = useState(() => stored('kind', 'all'));
-  const [branch, setBranch] = useState(() => stored('branch', 'all'));
-  const [country, setCountry] = useState(() => stored('country', 'all'));
+  const [kind, setKind] = useState(() => initialFilters?.kind ?? stored('kind', 'all'));
+  const [branch, setBranch] = useState(() => initialFilters?.branch ?? stored('branch', 'all'));
+  const [country, setCountry] = useState(() => initialFilters?.country ?? stored('country', 'all'));
   const [detail, setDetail] = useState<Detail | null>(null);
-  const lastRun = useRef<number | null>(null);
+  const [detailError, setDetailError] = useState(false);
+  const [retryDetail, setRetryDetail] = useState(0);
+  const lastRun = useRef<number | null | undefined>(undefined);
+  const active = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     try {
-      const ov = (await (await fetch('/api/market/overview')).json()) as Overview;
-      if (!ov.status) throw Error();
-      setOverview(ov);
-      if (ov.status.lastRun !== lastRun.current || !listings) {
+      const overviewResponse = await fetch('/api/market/overview', { signal });
+      if (!overviewResponse.ok) throw Error();
+      const ov: Overview = await overviewResponse.json();
+      if (!ov.status || (ov.status.lastRun !== null && !Number.isFinite(ov.status.lastRun)) ||
+          !Array.isArray(ov.index) || ov.index.some((run) => !Number.isFinite(run?.ts) || !Number.isFinite(run.idx))) throw Error();
+      if (ov.status.lastRun !== lastRun.current) {
+        const response = await fetch('/api/market/items', { signal });
+        if (!response.ok) throw Error();
+        const list = await response.json();
+        if (!Array.isArray(list?.items) || !list.items.every(validQuote)) throw Error();
+        if (controller.signal.aborted) return;
+        // Mark a poll complete only after both parts of this sample arrived.
         lastRun.current = ov.status.lastRun;
-        const list = await (await fetch('/api/market/items')).json();
         setItems(list.items);
         setFirstRun(list.firstRun);
       }
+      if (controller.signal.aborted) return;
+      setOverview(ov);
       setError('');
     } catch {
-      setError('行情数据加载失败，请稍后再试。');
+      if (!controller.signal.aborted) setError('行情数据加载失败，请稍后再试。');
+    } finally {
+      if (active.current === controller) active.current = null;
     }
-  }, [listings]);
+  }, []);
   useEffect(() => {
     void load();
     const timer = setInterval(load, 60000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      active.current?.abort();
+      active.current = null;
+    };
   }, [load]);
   // "全部" uses the finest step that still covers the item's whole history in a few hundred points.
   const firstSeen = items?.find((it) => it.id === selected)?.firstSeen;
   const days = range || (firstSeen ? (Date.now() / 1000 - firstSeen) / 86400 : 30);
   const bucket = days <= 1.5 ? 900 : days <= 8 ? 3600 : days <= 31 ? 14400 : 86400;
   useEffect(() => {
+    setDetailError(false);
     if (!selected) return void setDetail(null);
     const controller = new AbortController();
-    fetch(`/api/market/item?id=${selected}&bucket=${bucket}`, { signal: controller.signal })
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    fetch(`/api/market/item?id=${selected}&bucket=${bucket}`, { signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: Detail | null) => setDetail(d))
-      .catch(() => {});
+      .then((d: Detail | null) => {
+        if (d?.item?.id !== selected || !Array.isArray(d.candles) ||
+            !d.candles.every((c) => Number.isFinite(c?.time) &&
+              nullableNumber(c.open) && nullableNumber(c.close))) throw Error();
+        if (!controller.signal.aborted) setDetail(d);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setDetail(null);
+        setDetailError(true);
+      });
     return () => controller.abort();
-  }, [selected, bucket, overview?.status.lastRun]);
+  }, [selected, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
   useEffect(() => {
     if (selected === null) return;
@@ -569,6 +611,15 @@ export default function MarketPage() {
     });
   }, [filtered, tab, period, sort]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const tableStart = useRef<HTMLDivElement>(null);
+  // Only explicit paging should move the viewport. Detail/back restores the prior row.
+  function changePage(step: number) {
+    setPage(current => current + step);
+    requestAnimationFrame(() => tableStart.current?.scrollIntoView({ block: 'start', inline: 'nearest' }));
+  }
+  useEffect(() => {
+    if (items && page >= pages) setPage(pages - 1);
+  }, [items, page, pages]);
   const shown = rows.slice(
     Math.min(page, pages - 1) * PAGE,
     (Math.min(page, pages - 1) + 1) * PAGE,
@@ -628,7 +679,7 @@ export default function MarketPage() {
         </div>
         {uiText(error && (
           <p className="market-status" role="alert">
-            {uiText(error)}
+            {uiText(error)} <button type="button" onClick={() => void load()}>{uiText("重新加载")}</button>
           </p>
         ))}
         <section className="market-top" aria-label={uiText("市场指数")}>
@@ -770,7 +821,7 @@ export default function MarketPage() {
               )}
             </div>
             <label className="market-columns"><input type="checkbox" />{columnLabel()}</label>
-            <div className="market-table-wrap">
+            <div className="market-table-wrap" ref={tableStart}>
               <table className="market-table">
                 <thead>
                   <tr>
@@ -792,7 +843,11 @@ export default function MarketPage() {
                       <tr
                         key={it.id}
                         className={selected === it.id ? 'selected' : ''}
-                        onClick={() => { openItem(it.id); setSelected(it.id); requestAnimationFrame(revealMarketDetail); }}
+                        onClick={() => {
+                          openItem(it.id, { tab, sort, period, search, page, kind, branch, country });
+                          setSelected(it.id);
+                          requestAnimationFrame(revealMarketDetail);
+                        }}
                       >
                         <td>
                           <button
@@ -809,7 +864,7 @@ export default function MarketPage() {
                         </td>
                         <td className="market-name" title={withoutMark(uiText(it.name))}>
                           <Thumb id={it.id} color={it.color} type={it.type} />
-                          {uiText(it.name)}
+                          <button type="button" className="market-open">{uiText(it.name)}</button>
                         </td>
                         <td className={cls}>
                           {uiText(it.price === null ? (
@@ -840,7 +895,7 @@ export default function MarketPage() {
               {!rows.length && (
                 <p className="market-status">
                   {uiText(!items
-                    ? '正在加载行情…'
+                    ? error ? '' : '正在加载行情…'
                     : !items.length
                       ? '还没有行情数据，等待第一次抓取完成。'
                       : tab === 'fav'
@@ -858,22 +913,31 @@ export default function MarketPage() {
                       : `${(span / 86400).toFixed(1)} 天`)}{uiText("，涨跌幅暂从首次记录起算")}</span>
                 )}
                 <span>{uiText("共 ")}{rows.length}{uiText(" 件")}</span>
-                <button type="button" disabled={page <= 0} onClick={() => setPage((p) => p - 1)}>{uiText("上一页")}</button>
+                <button type="button" disabled={page <= 0} onClick={() => changePage(-1)}>{uiText("上一页")}</button>
                 <span>
                   {Math.min(page, pages - 1) + 1} / {pages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= pages - 1}
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => changePage(1)}
                 >{uiText("下一页")}</button>
               </div>
             )}
           </section>
           <aside className="market-detail" aria-label={uiText("商品详情")}>
-            {!current || detail?.item.id !== selected ? (
+            {selected && (detailError || (items && !current) || (!items && error)) ? (
+              <div className="market-status" role="alert">
+                <p>{uiText(items && !current ? '没有找到该商品。' : '价格走势加载失败，请稍后再试。')}</p>
+                <button type="button" onClick={() => {
+                  if (!current) void load();
+                  setRetryDetail((n) => n + 1);
+                }}>{uiText("重新加载")}</button>
+                <button type="button" onClick={closeItem}>{uiText("关闭")}</button>
+              </div>
+            ) : !current || detail?.item.id !== selected ? (
               <p className="market-status">
-                {uiText(selected && detail?.item.id !== selected ? '正在加载价格走势…' : '点击任意商品查看价格走势')}
+                {uiText(selected ? '正在加载价格走势…' : '点击任意商品查看价格走势')}
               </p>
             ) : (
               <>
