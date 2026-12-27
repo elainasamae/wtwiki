@@ -275,3 +275,22 @@ test('linked market chart requests one history after resolving the listing and n
   await expect(page.locator('.market-notice')).toBeVisible();
   expect(requests).toEqual(['?id=1&bucket=3600']);
 });
+
+test('market sort controls support keyboard and phone navigation and announce direction', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await quotes(page);
+  await page.goto('/market/');
+  const header = page.getByRole('columnheader', { name: /现价/ });
+  const sort = header.getByRole('button');
+  await expect(sort).toBeVisible();
+  expect((await sort.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  await sort.focus();
+  await sort.press('Enter');
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('.market-name').first()).toContainText('F-16XL');
+  await sort.press('Space');
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.locator('.market-name').first()).toContainText('F-16A');
+  await expect(sort).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});

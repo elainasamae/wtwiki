@@ -703,24 +703,25 @@ export default function MarketPage() {
   const short = firstRun && span < (period === 'change7d' ? 7 * 86400 : 86400);
   const colors = greenUp ? 'green' : 'red';
   const loading = !overview && !error;
-  const header = (key: SortKey, label: string) => (
-    <th
-      className={
-        sort.key === key && tab !== 'gainers' && tab !== 'losers'
-          ? `sorted ${sort.dir === 1 ? 'asc' : ''}`
-          : ''
-      }
-      onClick={() => {
-        setSort((s) => ({
-          key,
-          dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
-        }));
-        if (tab !== 'fav') setTab('all');
-      }}
-    >
-      <span>{uiText(label)}</span>
-    </th>
-  );
+  const header = (key: SortKey, label: string) => {
+    const sorted = sort.key === key && tab !== 'gainers' && tab !== 'losers';
+    return (
+      <th
+        scope="col"
+        aria-sort={sorted ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
+        className={sorted ? 'sorted ' + (sort.dir === 1 ? 'asc' : 'desc') : ''}
+        onClick={() => {
+          setSort((s) => ({
+            key,
+            dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
+          }));
+          if (tab !== 'fav') setTab('all');
+        }}
+      >
+        <button type="button" className="market-sort"><span>{uiText(label)}</span></button>
+      </th>
+    );
+  };
 
   return (
     <div className={`uid-page market-page${greenUp ? ' green-up' : ''}`}>

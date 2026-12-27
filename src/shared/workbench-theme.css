@@ -894,7 +894,7 @@ html[data-wt-scroll-capture] #site-header-root{position:absolute!important;heigh
  :root[data-theme] .market-page .market-table th:nth-child(4){min-width:var(--c4);--w:var(--c4)}
  :root[data-theme] .market-page .market-table :is(th:nth-child(5),th:nth-child(6)){min-width:var(--c5);--w:var(--c5)}
  :root[data-theme] .market-page .market-table :is(th:nth-child(7),th:nth-child(8)){min-width:var(--c7);--w:var(--c7)}
- :root[data-theme] .market-page .market-table th > span{max-width:calc(var(--w,100%) - 12px)}
+ :root[data-theme] .market-page .market-table th .market-sort > span{max-width:calc(var(--w,100%) - 12px)}
  :root[data-theme] .market-page .market-table .market-spark{width:100%;min-width:46px;max-width:96px;height:24px;margin-left:auto;transform:none}
 }
 @media (min-width:1101px) and (max-width:1279px){
