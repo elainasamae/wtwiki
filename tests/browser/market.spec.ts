@@ -238,3 +238,22 @@ test('a shared search survives an invalid item and a quick trip through detail',
   await page.reload();
   await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
+
+test('market rejects an incomplete index row and retries without a render failure', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  let healthy = false;
+  await page.route('**/api/market/overview', route => route.fulfill({
+    json: healthy ? overview : { ...overview, index: [{ ts: now, idx: 1000 }] },
+  }));
+  await page.route('**/api/market/items', route => route.fulfill({ json: items }));
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/market/');
+  const alert = page.locator('.market-page [role=alert]');
+  await expect(alert).toContainText('行情数据加载失败');
+  healthy = true;
+  await alert.getByRole('button', { name: '重新加载' }).click();
+  await expect(page.locator('.market-index strong')).toHaveText('1030.30');
+  expect(errors).toEqual([]);
+});

@@ -478,7 +478,10 @@ export default function MarketPage() {
         if (!response.ok) throw Error();
         const ov: Overview = await response.json();
         if (!ov.status || (ov.status.lastRun !== null && !Number.isFinite(ov.status.lastRun)) ||
-            !Array.isArray(ov.index) || ov.index.some((run) => !Number.isFinite(run?.ts) || !Number.isFinite(run.idx))) throw Error();
+            !Array.isArray(ov.index) || ov.index.some((run, i) =>
+              !Number.isFinite(run?.ts) || !Number.isFinite(run.idx) ||
+              (i > 0 && run.ts <= ov.index[i - 1].ts) ||
+              ![run.items, run.up, run.down, run.flat].every(n => Number.isSafeInteger(n) && n >= 0))) throw Error();
         return ov;
       };
       const getList = async () => {
@@ -531,8 +534,9 @@ export default function MarketPage() {
     fetch(`/api/market/item?id=${selected}&bucket=${bucket}`, { signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Detail | null) => {
-        if (d?.item?.id !== selected || !Array.isArray(d.candles) ||
-            !d.candles.every((c) => Number.isFinite(c?.time) &&
+        if (d?.item?.id !== selected || !Number.isSafeInteger(d.item.appid) || typeof d.item.hash !== 'string' ||
+            !Number.isSafeInteger(d.ticks) || !Array.isArray(d.candles) ||
+            !d.candles.every((c, i) => Number.isFinite(c?.time) && (!i || c.time > d.candles[i - 1].time) &&
               nullableNumber(c.open) && nullableNumber(c.close))) throw Error();
         if (!controller.signal.aborted) setDetail(d);
       })
