@@ -159,6 +159,22 @@ for (const failing of ['overview', 'items', '{overview,items}'])
     await expect(page.locator('.market-name')).toHaveCount(5);
   });
 
+test('a failed item list enables retry even while the overview is stalled', async ({ page }) => {
+  await quotes(page);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/market/overview', async route => { await wait; await route.abort(); }, { times: 1 });
+  await page.route('**/api/market/items', route => route.fulfill({ status: 500 }), { times: 1 });
+  try {
+    await page.goto('/market/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('alert').filter({ hasText: '行情数据加载失败' })).toBeVisible();
+  } finally {
+    release();
+  }
+  await page.getByRole('button', { name: '重新加载' }).click();
+  await expect(page.locator('.market-name')).toHaveCount(5);
+});
+
 test('the search finds skins by the Chinese vehicle name and survives a reload', async ({ page }) => {
   await quotes(page, { ...items, items: [...items.items, item(6, "Leopard 2A6 '100' National Training Center", 4, 1, 'skin', 'germany', 'tank')] });
   await page.goto('/market/');
