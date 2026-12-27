@@ -1432,11 +1432,15 @@ async function start() {
         !off.length && lastSight?.setup === state
           ? Promise.resolve(lastSight.faces)
           : facesSeen(renderer, model, async (share) => {
-              // Background preview work must not compete with a stroke or drag.
-              while (!gone && !urgent && (active || drag !== undefined))
-                await new Promise((done) => setTimeout(done, 80));
               if (previewSight?.progress) await previewSight.progress(share);
               else await breathe();
+              // A check can be waiting for these exact faces (progress), or for a
+              // camouflage layer (urgent). Recheck after yielding to the page.
+              while (
+                !gone && !urgent &&
+                (active || drag !== undefined || (occupied && !previewSight?.progress))
+              )
+                await new Promise((done) => setTimeout(done, 80));
             });
       if (!off.length) {
         previewSight = { setup: state, faces: looking };
