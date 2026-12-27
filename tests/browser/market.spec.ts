@@ -184,7 +184,7 @@ test('the search finds skins by the Chinese vehicle name and survives a reload',
     await search.fill(query);
     await expect(names).toHaveText(["Leopard 2A6 '100' National Training Center"]);
   }
-  await expect(page).toHaveURL(/[?&]q=%E8%B1%B9/);
+  await expect(page).toHaveURL((url) => url.searchParams.get('q') === '豹 2A6');
   await page.reload();
   await expect(search).toHaveValue('豹 2A6');
   await expect(names).toHaveCount(1);
@@ -337,6 +337,27 @@ test('a reload keeps the ranking, the order and the page of the list', async ({ 
   await page.goto('/market/');
   await expect(names.first()).toHaveText('商品 230');
   await expect(page.getByRole('columnheader', { name: '涨跌幅' })).toHaveClass(/sorted/);
+});
+
+test('a reload right after a choice keeps that choice', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/');
+  const kept = () => page.evaluate(() => history.state?.marketFilters?.kind);
+  // The list as it opened is kept before the choice is made.
+  await expect.poll(kept).toBe('all');
+  // In one go: the reload does not wait for anything the page does later.
+  await page.locator('.market-kinds button').filter({ hasText: '涂装' }).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    setTimeout(() => location.reload(), 30);
+  });
+  await page.waitForEvent('load');
+  await expect(page.getByRole('group', { name: '商品类型' }).getByRole('button', { name: /^涂装/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.market-name')).toHaveText(['虎式坦克涂装', 'F-16A 涂装']);
+  // Nor does the pause after typing bring back an older choice.
+  await page.getByRole('searchbox', { name: '搜索商品' }).fill('涂装');
+  await page.getByRole('button', { name: '涨幅榜', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get('q') === '涂装');
+  expect(await page.evaluate(() => history.state.marketFilters)).toMatchObject({ kind: 'skin', tab: 'gainers', search: '涂装' });
 });
 
 test('stars set in two tabs all stay', async ({ context }) => {

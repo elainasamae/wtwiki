@@ -648,11 +648,17 @@ export default function MarketPage() {
   }, [historyId, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
   const filters: ListFilters = { tab, sort, period, search, page, kind, branch, country };
+  const shownFilters = useRef(filters);
+  useLayoutEffect(() => {
+    shownFilters.current = filters;
+  });
+  // A choice is kept at once: an older copy would win over the stored choices on a reload right after the click.
+  useEffect(() => keepList(filters), [tab, sort, period, page, kind, branch, country, selected]);
   // Not at every letter: some browsers allow only so many changes of the address in half a minute.
   useEffect(() => {
-    const timer = setTimeout(() => keepList(filters), 250);
+    const timer = setTimeout(() => keepList(shownFilters.current), 250);
     return () => clearTimeout(timer);
-  }, [...Object.values(filters), selected]);
+  }, [search]);
   useEffect(() => {
     if (selected === null) return;
     // Esc belongs to the search box, a menu or the assistant while one of them is in use.
@@ -696,10 +702,6 @@ export default function MarketPage() {
       }),
     [],
   );
-  const shownFilters = useRef(filters);
-  useLayoutEffect(() => {
-    shownFilters.current = filters;
-  });
   const open = useCallback((id: number) => {
     openItem(id, shownFilters.current);
     setSelected(id);
