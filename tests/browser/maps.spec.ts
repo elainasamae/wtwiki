@@ -100,6 +100,16 @@ test('ground maps fit a phone screen with a map picker', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
+for (const language of ['de', 'fr', 'pl', 'ru'])
+  test(`long names of the battle kinds stay within a phone screen (${language})`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(`/${language}/map/`);
+    await expect(page.locator('.maps-svg')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // Every name shows in full inside its button.
+    expect(await page.locator('.maps-kind button').evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1).length)).toBe(0);
+  });
+
 test('a replay link draws the chosen player’s lives on the replay’s map', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

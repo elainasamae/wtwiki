@@ -198,6 +198,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .maps-tabs button { flex-shrink: 0; min-height: 40px; }
   .maps-segment { width: 100%; }
   .maps-segment button { flex: 1; min-height: 40px; }
+  /* Long names, such as the German ones, break inside their button instead of widening the page. */
+  .maps-segment.maps-kind button { flex: 1 1 auto; min-width: 0; padding-inline: 6px; hyphens: auto; overflow-wrap: anywhere; }
   .maps-view { height: auto; min-height: 0; }
   .maps-svg { aspect-ratio: 1; height: auto; }
   /* Keep the top row of icons clear on narrow maps. */
