@@ -2,13 +2,66 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
 import { widen } from '../src/paint/brush';
-import { fieldOf } from '../src/paint/pace';
+import { fieldOf, partialView } from '../src/paint/pace';
+import { cut } from '../src/paint/sight';
 import { joined } from '../src/paint/sheets';
 
 /** Numbers that look random and are the same each time. */
 function dice(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
+
+test('a partial draw skips distant triangles, follows the camera and restores the model', () => {
+  const camera = new T.PerspectiveCamera(90, 1, 0.1, 100);
+  camera.position.z = 10;
+  camera.updateMatrixWorld();
+  const view = { camera, x: 0, y: 0, width: 400, height: 400 },
+    field = { left: 190, low: 190, right: 210, top: 210 },
+    source = new T.BufferGeometry(),
+    repeat = (start: number) => Array.from({ length: 1536 }, (_, i) => start + (i % 3));
+  source.setAttribute(
+    'position',
+    new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0, 0, 7, 0, 0, 6, 1, 0], 3),
+  );
+  source.setIndex([...repeat(0), ...repeat(3)]);
+  const mesh = new T.Mesh(source),
+    scene = new T.Scene().add(mesh),
+    partial = partialView();
+  function expectOnly(start: number) {
+    partial(scene, view, field, () => {
+      const { index, drawRange } = mesh.geometry;
+      assert.deepEqual([...index!.array.slice(0, drawRange.count)], repeat(start));
+      assert.equal(mesh.geometry.attributes.position, source.attributes.position);
+    });
+    assert.equal(mesh.geometry, source);
+  }
+  expectOnly(0);
+  camera.position.x = 6;
+  camera.updateMatrixWorld();
+  expectOnly(3);
+  mesh.position.x = 6;
+  scene.updateMatrixWorld();
+  expectOnly(0);
+  assert.throws(
+    () =>
+      partial(scene, view, field, () => {
+        throw Error('draw failed');
+      }),
+    /draw failed/,
+  );
+  assert.equal(mesh.geometry, source);
+  assert.deepEqual([...source.index!.array], [...repeat(0), ...repeat(3)]);
+});
+
+test('clipping reuses contained polygons and interpolates texture coordinates across an edge', () => {
+  const triangle = [0, 0, 1, 0, 0, 2, 0, 1, 1, 0, 0, 2, 1, 0, 1];
+  assert.equal(cut(triangle, 5, [1, 0, 0, 0]), triangle);
+  assert.deepEqual(
+    cut(triangle, 5, [1, 0, 0, -1]),
+    [1, 0, 1, 0.5, 0, 2, 0, 1, 1, 0, 1, 1, 1, 0.5, 0.5],
+  );
+  assert.deepEqual(cut(triangle, 5, [1, 0, 0, -3]), []);
+});
 
 test('changed squares go to the graphics card once each, in rectangles', () => {
   const next = dice(7),
