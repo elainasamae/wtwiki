@@ -27,6 +27,10 @@ async function request(path: string, method = 'GET', body?: unknown) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || '操作失败，请稍后重试。');
+  // These operations return { ok: true }. A 2xx with an incomplete body
+  // cannot confirm that the account change took effect.
+  if ((method === 'DELETE' || path === 'logout' || path === 'password') && data?.ok !== true)
+    throw new TypeError();
   return data;
 }
 function failureText(error: unknown) {
@@ -115,7 +119,8 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
     setSuccess('');
     try {
       const nextRole = drafts[user.id] || user.role;
-      await request(`users/${user.id}/role`, 'PATCH', { role: nextRole });
+      const data = await request(`users/${user.id}/role`, 'PATCH', { role: nextRole });
+      if (data?.user?.id !== user.id || data.user.role !== nextRole) throw new TypeError();
       setSuccess(`${user.username} 的权限已设为${roles[nextRole]}。`);
       setRevision((n) => n + 1);
       changed();
