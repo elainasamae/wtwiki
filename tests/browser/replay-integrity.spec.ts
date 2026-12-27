@@ -135,3 +135,21 @@ for (const scenario of ['mode', 'other player', 'broken row']) {
     expect(errors).toEqual([]);
   });
 }
+
+test('replay service diagnostics never expose internal paths in JSON or streaming failures', async ({ page }) => {
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const error = 'ENOENT: /var/data/replays/private_index.json';
+  let streamed = false;
+  await page.route('**/api/replays?*', route => streamed
+    ? route.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify({ type: 'error', error }) + '\n' })
+    : route.fulfill({ status: 503, json: { error } }));
+  await page.goto('/replays/?nickname=Driver');
+  for (const stream of [false, true]) {
+    streamed = stream;
+    const response = page.waitForResponse('**/api/replays?*');
+    await page.getByRole('button', { name: '查询回放', exact: true }).click();
+    await response;
+    await expect(page.locator('.replay-error')).toContainText('请稍后重试');
+    await expect(page.locator('main')).not.toContainText(/ENOENT|private_index|\/var\//);
+  }
+});

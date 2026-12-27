@@ -235,3 +235,19 @@ test('unconfirmed role, deletion and logout replies never report success', async
   await expect(page.locator('.account-main > [role=alert]')).toContainText('暂时无法确认');
   await expect(page.locator('.account-profile')).toBeVisible();
 });
+
+test('account errors hide server filenames and still allow a session recheck', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  let fixed = false;
+  await page.route('**/api/accounts/session', route => fixed
+    ? route.fulfill({ json: { user: null } })
+    : route.fulfill({ status: 503, json: { error: '读取 sessions.sqlite 失败' } }));
+  await page.goto('/account/');
+  const error = page.locator('.account-main > [role=alert]');
+  await expect(error).toContainText('请稍后重试');
+  await expect(error).not.toContainText('sessions.sqlite');
+  fixed = true;
+  await page.getByRole('button', { name: '重新检查登录状态' }).click();
+  await expect(error).toHaveCount(0);
+  await expect(page.locator('#account-username')).toBeEnabled();
+});

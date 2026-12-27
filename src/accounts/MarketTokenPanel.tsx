@@ -1,3 +1,4 @@
+import { serviceMessage } from '../shared/service-message';
 import { uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { formatLocalDateTime } from '../shared/local-time';
@@ -36,7 +37,7 @@ async function market(body?: unknown) {
     signal: AbortSignal.timeout(20000),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '市场服务暂时不可用。');
+  if (!response.ok) throw new Error(serviceMessage(result?.error, '市场服务暂时不可用。'));
   return result as Status;
 }
 
@@ -66,7 +67,8 @@ export default function MarketTokenPanel() {
       setToken('');
       setMessage(done);
     } catch (error) {
-      setError((error as Error).name === 'TimeoutError' ? '暂时无法确认操作结果，请刷新后重试。' : (error as Error).message);
+      setError(error instanceof TypeError || error instanceof SyntaxError || (error as Error).name === 'TimeoutError'
+        ? '暂时无法确认操作结果，请刷新后重试。' : (error as Error).message);
     } finally {
       setBusy(false);
     }
@@ -86,7 +88,7 @@ export default function MarketTokenPanel() {
           <span>{uiText("最近抓取：")}{uiText(formatLocalDateTime(seconds(status.lastRun), '尚未抓取'))}
             {uiText(status.lastRun ? ` · ${status.items} 件商品` : '')}
           </span>
-          {uiText(status.lastError && <span>{uiText("最近错误：")}{uiText(status.lastError)}</span>)}
+          {uiText(status.lastError && <span>{uiText("最近错误：")}{uiText(serviceMessage(status.lastError, '市场服务暂时不可用。'))}</span>)}
         </div>
       )}
       <div className="account-actions">

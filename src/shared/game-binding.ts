@@ -1,3 +1,4 @@
+import { serviceMessage } from './service-message';
 // A successful read without a binding has nickname: null. A failed read returns no record.
 export type GameBinding = { nickname: string | null; boundAt: string | null };
 
@@ -12,7 +13,7 @@ async function call(method: 'GET' | 'PUT' | 'DELETE', body?: { nickname: string 
   });
   const data = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error((data as { error?: string } | null)?.error || '操作失败，请稍后重试。');
+    throw new Error(serviceMessage(data?.error, '操作失败，请稍后重试。'));
   const nickname = data?.nickname;
   if ((nickname !== null && (typeof nickname !== 'string' || !nickname.trim())) ||
       (method === 'PUT' && nickname !== body?.nickname.trim()) ||

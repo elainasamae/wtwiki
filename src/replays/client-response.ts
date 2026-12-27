@@ -1,3 +1,4 @@
+import { serviceMessage } from '../shared/service-message';
 // Gateways may return an HTML error page rather than the API's JSON body.
 import type { BattlePerformance, Replay, ReplayResult, ReplayUpdate } from './core';
 // Safari reports invalid Response.json() bodies as a DOMException SyntaxError.
@@ -22,7 +23,7 @@ export async function readReplayResponse<T>(response: Response): Promise<T> {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error(message);
   if (!response.ok) {
     const error = (data as { error?: unknown }).error;
-    throw Error(typeof error === 'string' && error.length <= 1024 ? error : message);
+    throw Error(serviceMessage(error, message));
   }
   return data as T;
 }
@@ -101,7 +102,7 @@ export async function readReplayStream(
         if (!line.trim()) continue;
         const update = JSON.parse(line) as ReplayUpdate;
         if (update.type === 'ping') continue;
-        if (update.type === 'error') throw Error(update.error);
+        if (update.type === 'error') throw Error(serviceMessage(update.error, '回放查询服务暂时不可用，请稍后重试。'));
         if (update.type === 'patch') {
           if (
             !result ||

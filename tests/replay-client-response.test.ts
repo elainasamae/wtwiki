@@ -50,3 +50,9 @@ test('Safari DOMException SyntaxError is normalized while aborts remain cancella
   };
   await assert.rejects(readReplayResponse(response), (e: Error) => e.name === 'AbortError');
 });
+
+test('replay error bodies keep user messages but not filesystem or parser diagnostics', async () => {
+  for (const error of ['目录 C:\\site\\private.db', '读取 tree-data.json 失败', 'ENOENT', 'bad\n at handler:5', '/var/replays', '  ', '<html>']) {
+    await assert.rejects(readReplayResponse(Response.json({ error }, { status: 503 })), /服务暂时不可用/);
+  }
+});

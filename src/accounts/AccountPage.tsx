@@ -1,3 +1,4 @@
+import { serviceMessage } from '../shared/service-message';
 import { localizedSiteHref, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +27,7 @@ async function request(path: string, method = 'GET', body?: unknown) {
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '操作失败，请稍后重试。');
+  if (!response.ok) throw new Error(serviceMessage(data?.error, '操作失败，请稍后重试。'));
   // These operations return { ok: true }. A 2xx with an incomplete body
   // cannot confirm that the account change took effect.
   if ((method === 'DELETE' || path === 'logout' || path === 'password') && data?.ok !== true)
