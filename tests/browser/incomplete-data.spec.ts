@@ -26,6 +26,7 @@ for (const [file, json] of [
     await page.goto('/tree/?country=usa&type=ground');
     const retry = page.locator('.tree-viewport [role=alert] button');
     await expect(retry).toBeVisible();
+    await expect(page.locator('.tree-viewport [role=alert]')).not.toContainText(file);
     broken = false;
     await retry.click();
     await expect(page.locator('[data-vehicle-id="us_m2a4"]').first()).toBeVisible();

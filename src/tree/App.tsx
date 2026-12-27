@@ -102,8 +102,8 @@ export default function App() {
   const chinese = chineseVehicleNames();
   const [tree, setTree] = useState<TreeData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [indexError, setIndexError] = useState('');
-  const [treeError, setTreeError] = useState('');
+  const [indexError, setIndexError] = useState(false);
+  const [treeError, setTreeError] = useState(false);
   const error = indexError || treeError;
   const [retry, setRetry] = useState(0);
   const [expanded, setExpanded] = useState(new Set<string>());
@@ -183,7 +183,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    setIndexError('');
+    setIndexError(false);
     Promise.all([loadCountries(), loadNames()])
       .then(([countries, translations]) => {
         if (alive) {
@@ -191,8 +191,8 @@ export default function App() {
           setNames(translations);
         }
       })
-      .catch((error) => {
-        if (alive) setIndexError(error.message);
+      .catch(() => {
+        if (alive) setIndexError(true);
       });
     return () => {
       alive = false;
@@ -201,7 +201,7 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setTreeError('');
+    setTreeError(false);
     setDetail(null);
     setExpanded(new Set());
     setQuery('');
@@ -224,11 +224,11 @@ export default function App() {
           viewport.current?.scrollTo(0, 0);
         }
       })
-      .catch((error) => {
+      .catch(() => {
         if (alive) {
           setTree(null);
           setLoading(false);
-          setTreeError(error.message);
+          setTreeError(true);
         }
       });
     return () => {
@@ -576,7 +576,6 @@ export default function App() {
               <div className="empty-state" role="alert">
                 <Shield size={32} />
                 <h2>{uiText("数据读取失败")}</h2>
-                <p>{uiText(error)}</p>
                 <button className="primary-button" onClick={() => setRetry((value) => value + 1)}>{uiText("重新加载")}</button>
               </div>
             ) : loading || !index || !names ? (
