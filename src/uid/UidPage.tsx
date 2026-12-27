@@ -39,7 +39,7 @@ export default function UidPage() {
   const [source, setSource] = useState<'public' | 'snapshot' | null>(null);
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [form, setForm] = useApplicationDraft();
+  const [form, setForm, unsaved] = useApplicationDraft();
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -468,6 +468,7 @@ export default function UidPage() {
                   value={form.evidence}
                   onChange={(event) => setForm({ ...form, evidence: event.target.value })}
                 />
+                {unsaved && <p className="uid-form-error" role="alert">{uiText('草稿未保存，请在离开前复制内容。')}</p>}
                 {uiText(formError && (
                   <p className="uid-form-error" role="alert">
                     {uiText(formError)}

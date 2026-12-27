@@ -3848,5 +3848,6 @@
   "没有找到链接里的国家或兵种，已打开科技树。": "The nation or branch in the link was not found. Showing the tech tree.",
   "没有找到该商品。": "Item not found.",
   "反馈内容超过 4000 个字符，请精简后再发送。": "Feedback exceeds 4,000 characters. Shorten it before sending.",
-  "这是示例对战。可在下方更换攻击车辆和目标车辆。": "This is an example matchup. Change the attacker and target below."
+  "这是示例对战。可在下方更换攻击车辆和目标车辆。": "This is an example matchup. Change the attacker and target below.",
+  "草稿未保存，请在离开前复制内容。": "Draft not saved. Copy your text before leaving this page."
 }

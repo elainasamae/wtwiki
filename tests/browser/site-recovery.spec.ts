@@ -146,9 +146,12 @@ test('feedback keeps the input on activation and counts characters against the a
   await page.goto('/feedback/');
   const field = page.locator('#feedback-content');
   await field.fill('    ');
-  await expect(page.locator('.feedback-actions span')).toHaveText('4 / 4,000');
+  await expect(page.locator('.feedback-actions span')).toHaveText('0 / 4,000');
   const submit = page.locator('.feedback-actions button');
   await expect(submit).toBeDisabled();
+  await field.fill('  ' + '测'.repeat(3999) + '🚀  ');
+  await expect(page.locator('.feedback-actions span')).toHaveText('4,000 / 4,000');
+  await expect(submit).toBeEnabled();
   await field.fill('Mock feedback');
   await submit.click();
   await expect(page.locator('.feedback-panel [role=alert]')).toContainText('维护者确认开通');
@@ -189,4 +192,40 @@ test('a failed account search hides previous actions and supports the same query
   failed = false;
   await search.click();
   await expect(rows).toContainText('next');
+});
+
+test('feedback coalesces writes, warns on quota or oversize and recovers without stale drafts', async ({ page }) => {
+  await page.addInitScript(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'wt-feedback-draft') {
+        const root = document.documentElement;
+        root.dataset.writes = String(Number(root.dataset.writes ?? 0) + 1);
+        if (value.includes('quota')) throw new DOMException('full', 'QuotaExceededError');
+      }
+      save.call(this, key, value);
+    };
+  });
+  await page.goto('/feedback/');
+  const field = page.locator('#feedback-content');
+  const warning = page.getByText(/草稿未保存/);
+  await field.pressSequentially('draft');
+  await expect(page.locator('html')).toHaveAttribute('data-writes', '1');
+  await field.fill('quota');
+  await expect(warning).toBeVisible();
+  await expect(field).toHaveValue('quota');
+  await expect(page.locator('.feedback-actions button')).toBeEnabled();
+  expect(await page.evaluate(() => sessionStorage.getItem('wt-feedback-draft'))).toBeNull();
+  const paste = '测'.repeat(70000);
+  await field.fill(paste);
+  await expect(field).toHaveValue(paste);
+  await expect(warning).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-writes', '2');
+  await field.fill('recovered');
+  await expect(warning).toHaveCount(0);
+  await page.reload();
+  await expect(field).toHaveValue('recovered');
+  await field.fill('');
+  await page.reload();
+  await expect(field).toHaveValue('');
 });

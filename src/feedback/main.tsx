@@ -7,24 +7,27 @@ import { sendAnonymousForm } from '../shared/form-mail';
 import { createTabDraft } from '../shared/tab-draft';
 import './styles.css';
 
-// Keep the entire paste in the draft. The limit applies only when sending.
-const useFeedbackDraft = createTabDraft('wt-feedback-draft', { message: Infinity });
+// Bound storage separately from the editable message and the send limit.
+const useFeedbackDraft = createTabDraft('wt-feedback-draft', { message: 64 * 1024 }, true);
 const LIMIT = 4000;
 
 function FeedbackPage() {
-  const [{ message }, setDraft] = useFeedbackDraft();
+  const [{ message }, setDraft, unsaved] = useFeedbackDraft();
   const [state, setState] = useState<'editing' | 'sending' | 'sent'>('editing');
   const [error, setError] = useState('');
   const inFlight = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // Spaces and empty lines alone are no message.
-  const empty = !message.trim();
-  const tooLong = message.length > LIMIT;
+  const content = message.trim();
+  const empty = !content;
+  // Count Unicode code points without allocating an array for a large paste.
+  let count = 0;
+  for (const _character of content) count++;
+  const tooLong = count > LIMIT;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (inFlight.current || tooLong) return;
-    const content = message.trim();
     if (!content) {
       setError('请先填写反馈内容。');
       field.current?.focus();
@@ -69,9 +72,10 @@ function FeedbackPage() {
           placeholder={uiText("遇到了什么问题，或希望网站怎样改进？")} value={message} readOnly={state === 'sending'}
           onChange={event => { setDraft({ message: event.target.value }); setError(''); }} />
         {tooLong && <p role="alert" id="feedback-limit">{uiText('反馈内容超过 4000 个字符，请精简后再发送。')}</p>}
+        {unsaved && <p role="alert">{uiText('草稿未保存，请在离开前复制内容。')}</p>}
         {error && <p role="alert">{uiText(error)}</p>}
         <div className="feedback-actions">
-          <span>{uiText(message.length.toLocaleString())} / {uiText(LIMIT.toLocaleString())}</span>
+          <span>{uiText(count.toLocaleString())} / {uiText(LIMIT.toLocaleString())}</span>
           <button className="primary-button" type="submit" disabled={empty || tooLong || state === 'sending'}>
             <Send size={16} aria-hidden="true" />{uiText(state === 'sending' ? '正在发送…' : '匿名发送')}
           </button>
