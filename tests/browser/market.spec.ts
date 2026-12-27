@@ -239,6 +239,19 @@ test('a shared search survives an invalid item and a quick trip through detail',
   await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
 
+for (const [language, state] of [
+  ['en', /^Updated \d+ min ago · Next \d\d:\d\d$/],
+  ['de', /^Vor \d+ Min\. aktualisiert · Nächste \d\d:\d\d$/],
+  ['fr', /^Mis à jour il y a \d+ min · prochaine \d\d:\d\d$/],
+] as const)
+  test(`the state of the market has no Chinese left on the ${language} page`, async ({ page }) => {
+    await quotes(page);
+    await page.goto(`/${language}/market/`);
+    await expect(page.locator('.market-name')).toHaveCount(5);
+    await expect(page.locator('.market-updated')).toHaveText(state);
+    await expect(page.locator('.market-index')).not.toHaveText(/\p{Script=Han}/u);
+  });
+
 test('a reload keeps the ranking, the order and the page of the list', async ({ page }) => {
   const many = Array.from({ length: 230 }, (_, i) => item(i + 1, `商品 ${i + 1}`, 1000 - i, i % 2 ? i + 1 : -i - 1));
   await quotes(page, { ...items, items: many });
