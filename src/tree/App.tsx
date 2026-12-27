@@ -25,6 +25,7 @@ import { flushSync } from 'react-dom';
 import { registerResearchTool } from './webmcp';
 import './compact-search.css';
 import { followTreeAddress, writeTreeAddress } from './detail-history';
+import { useScrollHint } from './useScrollHint';
 import { findVehicle, formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
 import { canResearch, planResearch } from './planner';
 import { usePlan, type Plan } from './savedPlans';
@@ -172,6 +173,7 @@ export default function App() {
     };
   }, [quickPlanOpen]);
   useTreeZoom(viewport, zoom, setZoom);
+  useScrollHint(flags, index);
   // On narrow screens the flag row scrolls; keep the selected nation in view.
   useEffect(() => {
     const list = flags.current;
@@ -318,6 +320,7 @@ export default function App() {
       ),
     };
   }, [activeTree, names, query, rank]);
+  useScrollHint(viewport, filteredTree);
   useLayoutEffect(() => {
     if (query.trim() && filteredTree?.vehicles.length && !loading) revealMatch(viewport.current);
   }, [filteredTree, loading, query]);
@@ -504,6 +507,7 @@ export default function App() {
                   </button>
                 ))}
               </nav>
+              <span className="scroll-more flag-more" aria-hidden="true" />
               <nav className="branch-tabs" aria-label={uiText("兵种")}>
                 {types.map((item) => (
                   <button
@@ -627,6 +631,7 @@ export default function App() {
             {/* Room to scroll the last rows out from under the open quick research panel. */}
             {planOverlap > 0 && <div className="plan-panel-room" style={{ height: planOverlap }} aria-hidden="true" />}
           </div>
+          <span className="scroll-more tree-more" aria-hidden="true" />
           <div className="tree-bottom">
             <div className="zoom-controls">
               <button
