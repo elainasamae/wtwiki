@@ -134,6 +134,10 @@ const store = (key: string, value: unknown) => {
     // Private windows: kept for this visit only.
   }
 };
+const storedFav = () => {
+  const saved = stored<number[]>('fav', []);
+  return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
+};
 const price = (v: number | null | undefined) =>
   v === null || v === undefined
     ? '--'
@@ -445,10 +449,7 @@ export default function MarketPage() {
     (initialFilters?.period ?? stored<string>('period', 'change24')) === 'change7d' ? 'change7d' : 'change24');
   const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(initialFilters?.page ?? 0);
-  const [fav, setFav] = useState(() => {
-    const saved = stored<number[]>('fav', []);
-    return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
-  });
+  const [fav, setFav] = useState(storedFav);
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
   const [selected, setSelected] = useState(itemInAddress);
   /** The link this page was opened with has an item the market does not have. */
@@ -587,6 +588,21 @@ export default function MarketPage() {
   useEffect(() => store('kind', kind), [kind]);
   useEffect(() => store('branch', branch), [branch]);
   useEffect(() => store('country', country), [country]);
+  // The watchlist is one for all tabs of this browser. With an old copy of it the next star would take away those of the others.
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (e.key === 'wt-market-fav' || e.key === null) setFav(storedFav());
+    };
+    const returned = (e: PageTransitionEvent) => {
+      if (e.persisted) setFav(storedFav());
+    };
+    addEventListener('storage', changed);
+    addEventListener('pageshow', returned);
+    return () => {
+      removeEventListener('storage', changed);
+      removeEventListener('pageshow', returned);
+    };
+  }, []);
 
   const toggleFav = (id: number) =>
     setFav((all) => {

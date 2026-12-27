@@ -239,6 +239,23 @@ test('a shared search survives an invalid item and a quick trip through detail',
   await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
 
+test('stars set in two tabs all stay', async ({ context }) => {
+  const [one, two] = [await context.newPage(), await context.newPage()];
+  for (const page of [one, two]) {
+    await quotes(page);
+    await page.goto('/market/');
+    await expect(page.locator('.market-name')).toHaveCount(5);
+  }
+  const star = (page: typeof one, row: number) => page.locator('.market-star').nth(row);
+  await star(two, 0).click();
+  await expect(star(one, 0)).toHaveClass(/on/);
+  await star(one, 1).click();
+  await expect(star(two, 1)).toHaveClass(/on/);
+  await star(two, 0).click();
+  await expect(star(one, 0)).not.toHaveClass(/on/);
+  expect(await one.evaluate(() => JSON.parse(localStorage.getItem('wt-market-fav')!))).toEqual([2]);
+});
+
 /** Middle brightness of what is drawn on the charts: their lines and letters are far darker on the light page. */
 const chartInk = (page: import('@playwright/test').Page) =>
   page.evaluate(() =>
