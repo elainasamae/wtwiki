@@ -171,9 +171,11 @@ const officialUrl = (appid: number, hash: string) =>
 const safeColor = (color: string | null) =>
   color && /^[0-9a-f]{3,8}$/i.test(color) ? `#${color}` : undefined;
 
+/** Items whose picture did not come: paging and searching do not ask for it again during this visit. */
+const withoutPicture = new Set<number>();
 /** The item's picture (shrunk by the server), underlined in its rarity colour; empty if there is none. */
 function Thumb({ id, color, type, big }: { id: number; color: string | null; type: string | null; big?: boolean }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(() => withoutPicture.has(id));
   return (
     <span className={`market-thumb${big ? ' big' : ''}${type === 'decal' ? ' decal' : ''}`} style={{ borderColor: safeColor(color) }}>
       {!failed && (
@@ -182,7 +184,10 @@ function Thumb({ id, color, type, big }: { id: number; color: string | null; typ
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={() => {
+            withoutPicture.add(id);
+            setFailed(true);
+          }}
         />
       )}
     </span>

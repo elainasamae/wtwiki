@@ -35,4 +35,4 @@
 - `GET /api/market/overview`：游戏、抓取状态、指数历史。
 - `GET /api/market/items`：所有商品的最新价格、24 小时 / 7 天涨跌和走势小图（每轮缓存），以及商品类型 `type`（tank、aircraft、helicopter、ship、skin、decal、attachable、chest、key、profile_icon）、国家 `country` 和涂装 / 挂件适用的载具 `vehicleType`。
 - `GET /api/market/item?id=&bucket=`：一件商品的价格走势（按 15 分钟、1 小时、4 小时或 1 天取点，页面按所选范围决定）。
-- `GET /api/market/icon?id=`：商品缩略图（96×72 WebP）。服务器只从 Gaijin 的三个图片 CDN 取原图，缩小后存在 `MARKET_ICON_DIR`（默认 `/var/lib/wt-site/market-icons`），取不到的一小时内不再重试。
+- `GET /api/market/icon?id=`：商品缩略图（96×72 WebP）。服务器只从 Gaijin 的四个图片域名（见 `src/self-host/market-icons.ts` 的 `HOSTS`）取原图，缩小后存在 `MARKET_ICON_DIR`（默认 `/var/lib/wt-site/market-icons`）。列表里的商品取不到图片时返回占位图（200，缓存一小时），一小时内不再重试；不存在的编号返回 404。
