@@ -239,6 +239,37 @@ test('a shared search survives an invalid item and a quick trip through detail',
   await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
 
+test('a reload keeps the ranking, the order and the page of the list', async ({ page }) => {
+  const many = Array.from({ length: 230 }, (_, i) => item(i + 1, `商品 ${i + 1}`, 1000 - i, i % 2 ? i + 1 : -i - 1));
+  await quotes(page, { ...items, items: many });
+  await page.goto('/market/');
+  const pager = page.locator('.market-pager'), names = page.locator('.market-name');
+  const pressed = page.getByRole('group', { name: '列表', exact: true }).locator('[aria-pressed=true]');
+  await page.getByRole('button', { name: '跌幅榜' }).click();
+  await page.getByRole('button', { name: '下一页' }).click();
+  await expect(pager).toContainText('2 / 2');
+  const first = await names.first().innerText();
+  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.page)).toBe(1);
+  await page.reload();
+  await expect(pressed).toHaveText('跌幅榜');
+  await expect(pager).toContainText('2 / 2');
+  await expect(names.first()).toHaveText(first);
+  // A new order starts at its first page.
+  await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
+  await expect(pressed).toHaveText('全部');
+  await expect(pager).toContainText('1 / 3');
+  await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
+  await expect(names.first()).toHaveText('商品 230');
+  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.sort)).toEqual({ key: 'price', dir: 1 });
+  await page.reload();
+  await expect(names.first()).toHaveText('商品 230');
+  // Another visit starts anew, and so does a shared link.
+  await page.goto('about:blank');
+  await page.goto('/market/');
+  await expect(names.first()).toHaveText('商品 230');
+  await expect(page.getByRole('columnheader', { name: '涨跌幅' })).toHaveClass(/sorted/);
+});
+
 test('stars set in two tabs all stay', async ({ context }) => {
   const [one, two] = [await context.newPage(), await context.newPage()];
   for (const page of [one, two]) {

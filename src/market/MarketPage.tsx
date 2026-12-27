@@ -2,7 +2,7 @@ import { withoutMark } from '../shared/vehicle-display-names';
 import { searchMatcher } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
-import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepSearch, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type SortKey, type Tab } from './item-history';
+import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepList, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type ListFilters, type SortKey, type Tab } from './item-history';
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
@@ -566,11 +566,12 @@ export default function MarketPage() {
     return () => controller.abort();
   }, [selected, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
+  const filters: ListFilters = { tab, sort, period, search, page, kind, branch, country };
   // Not at every letter: some browsers allow only so many changes of the address in half a minute.
   useEffect(() => {
-    const timer = setTimeout(() => keepSearch(search), 250);
+    const timer = setTimeout(() => keepList(filters), 250);
     return () => clearTimeout(timer);
-  }, [search, selected]);
+  }, [...Object.values(filters), selected]);
   useEffect(() => {
     if (selected === null) return;
     // Esc belongs to the search box, a menu or the assistant while one of them is in use.
@@ -743,6 +744,7 @@ export default function MarketPage() {
           dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
         }));
         if (tab !== 'fav') setTab('all');
+        setPage(0);
       }}
     >
       <span>{uiText(label)}</span>
@@ -934,7 +936,7 @@ export default function MarketPage() {
                         key={it.id}
                         className={selected === it.id ? 'selected' : ''}
                         onClick={() => {
-                          openItem(it.id, { tab, sort, period, search, page, kind, branch, country });
+                          openItem(it.id, filters);
                           setSelected(it.id);
                           setUnknownItem(false);
                           requestAnimationFrame(revealMarketDetail);
