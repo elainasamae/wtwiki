@@ -15,10 +15,6 @@ export function reviewLabel(index: 0 | 1 | 2) {
   return (labels[document.documentElement.lang] || labels.en)[index]
 }
 
-export function marketKey(value?: string) {
-  return (value || '').replace(/\s+/gu, '').toLowerCase()
-}
-
 // Keep the display alias intact. Strip only a separated squadron suffix.
 export function officialNickname(alias: string) {
   const name = alias.trim()

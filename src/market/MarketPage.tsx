@@ -1,5 +1,5 @@
 import { withoutMark } from '../shared/vehicle-display-names';
-import { marketKey } from '../shared/desktop-review';
+import { searchMatcher } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
 import { closeItem, followItem, initialFilters, itemInAddress, openItem, revealLinked, type SortKey, type Tab } from './item-history';
@@ -17,7 +17,7 @@ import {
 } from 'lightweight-charts';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
-import { marketVehicleName } from './vehicle-names';
+import { marketItemSearchNames, marketVehicleName } from './vehicle-names';
 
 // War Thunder items on the Gaijin Market as stock quotes (GET /api/market/overview, /items, /item;
 // the server samples the market every 15 minutes). Favourites, period and colours stay in this browser.
@@ -418,7 +418,7 @@ export default function MarketPage() {
   const [listings, setItems] = useState<Item[] | null>(null);
   const names = useVehicleNames();
   const items = useMemo(() => listings?.map(item => ({
-    ...item, ...marketVehicleName(item, names),
+    ...item, searchNames: marketItemSearchNames(item, names), ...marketVehicleName(item, names),
   })) ?? null, [listings, names]);
   const [firstRun, setFirstRun] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -558,10 +558,10 @@ export default function MarketPage() {
     });
 
   const matching = useMemo(() => {
-    const q = marketKey(search);
+    const matches = searchMatcher(search);
     return (items ?? []).filter(
       (it) =>
-        (!q || marketKey(it.name).includes(q) || marketKey(it.searchNames).includes(q) || marketKey(it.hash).includes(q)) &&
+        matches(it.name, it.searchNames, it.hash) &&
         (tab !== 'fav' || fav.has(it.id)) &&
         (tab !== 'gainers' || (it[period] ?? 0) > 0) &&
         (tab !== 'losers' || (it[period] ?? 0) < 0),

@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { loadNames } from '../tree/data';
 import type { NameIndex } from '../tree/types';
 import { chineseVehicleNames } from './site-language';
+import { searchKey } from './search-key';
 
 /** For a tooltip of the browser, which has no font for the game's marks: "◍T-80U-E1" → "T-80U-E1". */
 export const withoutMark = (name: string) => name.replace(/^[\u22c4-\u22f1\u2409-\u2422\u2509-\u25ee\u2622\uf059]+/u, '');
@@ -11,6 +12,7 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
   function lookup(table: Record<string, string> | undefined, id: string) {
     return table && Object.hasOwn(table, id) ? table[id] : '';
   }
+  let unitsByName: Map<string, string[]> | undefined;
   return {
     label(id: string | undefined, fallback: string) {
       const key = id?.toLowerCase() ?? '';
@@ -19,6 +21,17 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
     searchNames(id: string, fallback: string) {
       const key = id.toLowerCase();
       return [fallback, lookup(index?.vehicles, key), lookup(index?.english, key), id].join(' ');
+    },
+    /** The units with this English name, however it is spaced and dotted; several nations can share one. */
+    unitsNamed(english: string): string[] {
+      if (!unitsByName) {
+        unitsByName = new Map();
+        for (const [id, name] of Object.entries(index?.english ?? {})) {
+          const key = searchKey(withoutMark(name));
+          if (key) unitsByName.set(key, [...(unitsByName.get(key) ?? []), id]);
+        }
+      }
+      return unitsByName.get(searchKey(english)) ?? [];
     },
     // A datalist selection can contain an insignia absent from an old scoreboard.
     // Send the unit ID for an exact, unambiguous name; leave partial searches to the API.
