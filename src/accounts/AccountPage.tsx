@@ -79,6 +79,11 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
   useEffect(() => {
     if (deleting) deleteDialog.current?.showModal();
   }, [deleting]);
+  /** Closed before it goes away: only then the focus returns to the button that opened it. */
+  function closeDelete() {
+    deleteDialog.current?.close();
+    setDeleting(null);
+  }
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -133,13 +138,13 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
     setSuccess('');
     try {
       await request(`users/${target.id}`, 'DELETE', {});
-      setDeleting(null);
+      closeDelete();
       setSuccess(`${target.username} 已删除，其登录会话已失效。`);
       if (page > 1 && users.length === 1) setPage((p) => p - 1);
       setRevision((n) => n + 1);
     } catch (error) {
       setError(failureText(error));
-      setDeleting(null);
+      closeDelete();
     } finally {
       setBusy('');
     }
@@ -267,7 +272,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
           aria-describedby="delete-user-description"
           onCancel={(event) => {
             event.preventDefault();
-            if (!busy) setDeleting(null);
+            if (!busy) closeDelete();
           }}
         >
           <h2 id="delete-user-title">{uiText("删除用户 ")}{deleting.username}？</h2>
@@ -277,7 +282,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
               className="uid-apply-jump"
               autoFocus
               disabled={!!busy}
-              onClick={() => setDeleting(null)}
+              onClick={closeDelete}
             >{uiText("取消")}</button>
             <button
               className="uid-apply-jump account-delete"
