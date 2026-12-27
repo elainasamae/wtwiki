@@ -75,8 +75,10 @@ test('newer tables reach the modules that read the built-in ones', () => {
   assert.equal(applyReplayTables(tables()), true);
   assert.equal(replayTablesCommit(), 'f'.repeat(40));
   assert.equal(vehicleKind('zz_new_heli'), 'helicopter');
+  assert.equal(vehicleKind('ZZ_NEW_HELI'), 'helicopter');
   assert.equal(targetClass('zz_new_heli'), 'helicopter');
   assert.equal(vehicleCountry('zz_new_heli'), 'sweden');
+  assert.equal(vehicleCountry('ZZ_NEW_HELI'), 'sweden');
   assert.equal(missionLabel('[ZZ] zz map'), '【新模式】新地图');
   assert.equal(vehicleCountry('us_m1a2_sep2_abrams'), 'usa', 'the rest stays');
 });

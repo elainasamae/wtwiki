@@ -357,7 +357,7 @@ export default function ReplayPage() {
               ))}
             </datalist>
             {uiText(bound && bound !== nickname && (
-              <button type="button" className="replay-bound-name" onClick={() => setNickname(bound)}>{uiText("使用绑定昵称 ")}{uiText(bound)}
+              <button type="button" className="replay-bound-name" onClick={() => setNickname(bound)}>{uiText("使用绑定昵称 ")}{bound}
               </button>
             ))}
           </label>

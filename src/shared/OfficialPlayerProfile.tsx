@@ -62,7 +62,7 @@ function ProfileRequest({ nickname }: { nickname: string }) {
     <section className="official-profile" aria-label={uiText("官网公开资料")} aria-busy={state.status === 'loading'}>
       <div className="official-profile-avatar">
         {avatar && !imageFailed ? (
-          <img src={avatar} alt={uiText(`${nickname} 的官网头像`)} referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          <img src={avatar} alt={uiText('{0} 的官网头像').replace('{0}', () => nickname)} referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
         ) : <UserRound size={32} aria-label={uiText("默认玩家头像")} />}
       </div>
       <div className="official-profile-body">
@@ -72,9 +72,9 @@ function ProfileRequest({ nickname }: { nickname: string }) {
           {state.status === 'unavailable' && <span>{uiText("官网资料暂不可用，不影响本站战绩查询。")}</span>}
           {profile && <>
             <span>{uiText("等级 ")}{uiText(Number.isInteger(profile.level) && profile.level! >= 1 && profile.level! <= 100 ? profile.level : '未公开')}</span>
-            <span>{uiText("联队 ")}{uiText(squadron && (squadron.tag || squadron.name) ? (
-              squadronUrl ? <a href={squadronUrl} target="_blank" rel="noopener noreferrer">{uiText(squadron.tag)}{uiText(squadron.name && squadron.name !== squadron.tag ? ` · ${squadron.name}` : '')}</a> : (squadron.tag || squadron.name)
-            ) : '未公开')}</span>
+            <span>{uiText("联队 ")}{squadron && (squadron.tag || squadron.name) ? (
+              squadronUrl ? <a href={squadronUrl} target="_blank" rel="noopener noreferrer">{squadron.tag}{squadron.name && squadron.name !== squadron.tag ? ` · ${squadron.name}` : ''}</a> : (squadron.tag || squadron.name)
+            ) : uiText('未公开')}</span>
           </>}
         </div>
         <p>{uiText("官网资料与本站保存的战绩口径不同。")}</p>

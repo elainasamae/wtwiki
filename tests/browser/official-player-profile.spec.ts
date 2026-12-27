@@ -124,3 +124,20 @@ for (const level of [0, 101]) {
     await expect(card.getByRole('link', { name: '查看官网' })).toHaveAttribute('href', 'https://warthunder.com/zh/community/userinfo/?nick=Pilot');
   });
 }
+
+test('English profile keeps the official nickname and squadron names verbatim', async ({ page }) => {
+  const record = profile('全部');
+  record.profile.squadron.tag = '战斗机';
+  record.profile.squadron.name = '直升机';
+  await battles(page, true);
+  await page.route('**/api/player-profile?**', route => route.fulfill({ json: record }));
+  await page.route('https://avatars.warthunder.com/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>',
+  }));
+  await page.goto('/en/player/?nickname=全部');
+  const card = page.locator('.official-profile');
+  await expect(card.locator('.official-profile-heading strong')).toHaveText('全部');
+  await expect.soft(card.locator('img')).toHaveAttribute('alt', /^全部/);
+  await expect(card.locator('.official-profile-details a')).toHaveText('战斗机 · 直升机');
+});

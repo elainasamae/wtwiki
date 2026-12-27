@@ -51,6 +51,15 @@ test('every vehicle gets its battles, wins, kills by class, AI kills and deaths'
   assert.equal(abrams.winRate, 1);
 });
 
+test('vehicle metadata matches tree and replay casing without changing PR keys', () => {
+  for (const id of ['us_m47_patton_II', 'us_m47_patton_ii']) {
+    const match = battle('1', 100, 'victory', [id], { kills: 1, aiKills: 0, deaths: 0 });
+    match.pr = { value: 350, byVehicle: { [id]: 350 } };
+    const [row] = playerProfile([match]).rows;
+    assert.deepEqual([row.id, row.kind, row.country, row.pr], [id, 'ground', 'usa', 350]);
+  }
+});
+
 test('multi-vehicle battles without replay events stay unassigned but count in the totals', () => {
   const profile = playerProfile([battle('9', 10, 'unknown', ['f_15a', 'us_m1a2_sep2_abrams'], { kills: 2, aiKills: 0, deaths: 1 })]);
   assert.deepEqual(profile.unassigned, { battles: 1, kills: 2, aiKills: 0, deaths: 1 });

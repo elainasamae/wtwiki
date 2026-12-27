@@ -105,8 +105,8 @@ export default function PlayerPage() {
   const [syncing, setSyncing] = useState(false);
   // The nickname the official replay list had no battle for: reading the whole two weeks would find none either.
   const [unlisted, setUnlisted] = useState('');
-  const [kind, setKind] = useState<VehicleKind | 'all'>('all');
-  const [country, setCountry] = useState('');
+  const [selectedKind, setKind] = useState<VehicleKind | 'all'>('all');
+  const [selectedCountry, setCountry] = useState('');
   const [filter, setFilter] = useState('');
   const [range, setRange] = useState<Range>(() => {
     const days = address.get('days');
@@ -138,14 +138,19 @@ export default function PlayerPage() {
       setSync(`正在同步最近 ${update.value.items.length} 局：已读取 ${read} 局战绩…`);
     });
     signal.throwIfAborted();
+    // Legacy JSON can omit card fields, but a score must still have a matching battle.
+    if ((result.nickname != null && result.nickname !== name) || !Array.isArray(result.items) ||
+        result.items.some(item => typeof item?.id !== 'string' || !Number.isFinite(item.startTime)) ||
+        (result.battlePerformances != null && !Array.isArray(result.battlePerformances)))
+      throw Error('查询服务未返回有效回放数据。');
+    const items = new Map(result.items.map((i) => [i.id, i]));
     const recent = (result.battlePerformances ?? []).filter((p): p is Available => p?.status === 'available');
-    if ((result.nickname != null && result.nickname !== name) || recent.some(p => !validPerformance(p)))
+    if (recent.some(p => !validPerformance(p) || !items.has(p.replayId)))
       throw Error('查询服务未返回有效回放数据。');
     setUnlisted(result.items.length ? '' : name);
-    const items = new Map(result.items.map((i) => [i.id, i]));
     return recent.map((p) => {
-      const item = items.get(p.replayId);
-      return { ...p, startTime: item?.startTime ?? 0, mode: item?.mode, vehicleType: item?.vehicleType };
+      const item = items.get(p.replayId)!;
+      return { ...p, startTime: item.startTime, mode: item.mode, vehicleType: item.vehicleType };
     });
   }
   const merge = (a: ProfileBattle[], b: ProfileBattle[]) => [...new Map([...a, ...b].map((x) => [x.replayId, x])).values()];
@@ -228,6 +233,9 @@ export default function PlayerPage() {
 
   const countries = useMemo(() => [...new Set(profile.rows.map((r) => r.country).filter((c): c is string => !!c && !!replayCountries[c]))], [profile.rows]);
   const kinds = useMemo(() => [...new Set(profile.rows.map((r) => r.kind))], [profile.rows]);
+  // The date range can remove a filter option. Only apply choices the controls can show.
+  const country = countries.includes(selectedCountry) ? selectedCountry : '';
+  const kind = selectedKind !== 'all' && kinds.includes(selectedKind) ? selectedKind : 'all';
   // Vehicle ranks from the tech tree files of the nations and branches in the table.
   const [ranks, setRanks] = useState<Record<string, number>>({});
   const trees = useMemo(
@@ -243,7 +251,9 @@ export default function PlayerPage() {
         .then((data: { vehicles?: { unit_id?: string; rank_number?: number }[] } | null) => {
           if (!alive || !Array.isArray(data?.vehicles)) return;
           const found: Record<string, number> = {};
-          for (const v of data.vehicles) if (v.unit_id && Number.isInteger(v.rank_number)) found[v.unit_id] = v.rank_number!;
+          for (const v of data.vehicles)
+            if (typeof v?.unit_id === 'string' && Number.isInteger(v.rank_number))
+              found[v.unit_id.toLowerCase()] = v.rank_number!;
           setRanks((r) => ({ ...r, ...found }));
         })
         .catch(() => undefined);
@@ -253,7 +263,7 @@ export default function PlayerPage() {
   }, [trees]);
   const sortValue: Record<SortKey, (row: ProfileRow) => number | string> = {
     country: (r) => (r.country && replayCountries[r.country]?.name) || '',
-    rank: (r) => ranks[r.id] ?? 0,
+    rank: (r) => ranks[r.id.toLowerCase()] ?? 0,
     name: (r) => names.label(r.id, r.name),
     wins: (r) => r.wins,
     battles: (r) => r.battles,
@@ -300,7 +310,7 @@ export default function PlayerPage() {
               ))}
             </datalist>
             {uiText(bound && bound !== nickname && (
-              <button type="button" className="replay-bound-name" onClick={() => setNickname(bound)}>{uiText("使用绑定昵称 ")}{uiText(bound)}
+              <button type="button" className="replay-bound-name" onClick={() => setNickname(bound)}>{uiText("使用绑定昵称 ")}{bound}
               </button>
             ))}
           </label>
@@ -333,7 +343,7 @@ export default function PlayerPage() {
         {uiText(player && !loading && (
           <section className="player-data" aria-label={uiText("玩家数据")}>
             <h2>
-              {uiText(player)}
+              {player}
               {all.battles > 0 && <small>{uiText("本站保存 ")}{all.battles}{uiText(" 局 · ")}{uiText(day(all.since))}{uiText(" 至 ")}{uiText(day(all.until))}
               </small>}
             </h2>
@@ -407,7 +417,7 @@ export default function PlayerPage() {
                               <tr key={r.id}>
                                 <td className="player-index">{i + 1}</td>
                                 <td>{uiText(r.country && replayCountries[r.country] ? <img className="player-flag" src={replayCountries[r.country].flag} alt={uiText(replayCountries[r.country].name)} title={uiText(replayCountries[r.country].name)} /> : '—')}</td>
-                                <td>{ranks[r.id] ?? '—'}</td>
+                                <td>{ranks[r.id.toLowerCase()] ?? '—'}</td>
                                 <td>
                                   <span className="player-vehicle" title={uiText(`${kindLabels[r.kind]} · ${r.id}`)}>
                                     <Icon size={15} aria-label={uiText(kindLabels[r.kind])} />

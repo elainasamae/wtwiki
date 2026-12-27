@@ -124,3 +124,17 @@ test('ten missiles can be compared, each with a colour of its own that it keeps'
   await expect(chosen).toHaveCount(9);
   expect(await strokes()).toEqual(before.filter((_, index) => index !== 4));
 });
+
+test('English guidance filters narrow the list and All restores it', async ({ page }) => {
+  await page.goto('/en/missiles/');
+  const filter = page.locator('.wt-guidance select');
+  const rows = page.locator('.missile-option');
+  await expect(rows.first()).toBeVisible();
+  const total = await rows.count();
+  await filter.selectOption({ label: 'Infrared' });
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThan(total);
+  expect((await rows.locator('small').allTextContents()).every(text => text.includes('Infrared'))).toBe(true);
+  await filter.selectOption({ label: 'All' });
+  await expect(rows).toHaveCount(total);
+});
