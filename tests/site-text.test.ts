@@ -43,6 +43,14 @@ test('count phrases take the form of their number', () => {
   assert.equal(uiText('近 60 天 · 1 场回放'), 'Last 60 days · 1 replay');
 });
 
+test('the state of the market is translated as a whole', () => {
+  assert.equal(uiText('本轮采样 '), 'Latest sample: ');
+  assert.equal(uiText('更新于 9 分钟前 · 下次 18:34'), 'Updated 9 min ago · Next 18:34');
+  assert.equal(uiText('更新于 1 小时前'), 'Updated 1 hour ago');
+  assert.equal(uiText('更新于 从未'), 'Never updated');
+  assert.equal(uiText('行情暂停更新 · 最后更新 2 天前'), 'Market data updates paused · Last updated 2 days ago');
+});
+
 test('one ending for several weapons', () => {
   assert.equal(uiText('7.62 mm GShG-7.62 machine gun + 12.7 mm YaK-B machine gun 挂点 5 参数'), '7.62 mm GShG-7.62 machine gun + 12.7 mm YaK-B machine gun, pylon 5: parameters');
 });

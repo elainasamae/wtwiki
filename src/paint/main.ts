@@ -2721,7 +2721,7 @@ async function start() {
         return [...(shift ? [] : [start]), ...beside.map((wall) => wall.middle)];
       });
       return from.flatMap((middle) =>
-        projector.rooms({ ...start, placement: lay(middle, outwards) }).flatMap((room) => {
+        projector.rooms({ ...start, placement: lay(middle, outwards) }, 0.6).flatMap((room) => {
           if (room.width < item.width * 0.6) return [];
           const known = new Map<number, Placement | undefined>();
           const look = (width: number) => uprightAt(start, placement!, room.center, side, width);
@@ -3128,7 +3128,7 @@ async function start() {
         only: locked,
         placement,
       };
-    for (const room of projector.rooms(laid)) {
+    for (const room of projector.rooms(laid, 0.99)) {
       const { center } = room;
       if (room.width < width * 0.99 || center.distanceTo(from) > height * 1.5 + 0.35) continue;
       const seen = pickSurface(

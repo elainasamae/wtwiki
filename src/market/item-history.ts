@@ -2,7 +2,7 @@ import { revealMarketDetail } from '../shared/tablet';
 
 export type Tab = 'all' | 'gainers' | 'losers' | 'fav';
 export type SortKey = 'name' | 'price' | 'change' | 'changeAmount' | 'buyPrice' | 'depth' | 'buyDepth';
-interface ListFilters {
+export interface ListFilters {
   tab: Tab;
   sort: { key: SortKey; dir: 1 | -1 };
   period: 'change24' | 'change7d';
@@ -37,14 +37,12 @@ export const openedByLink = () => linked;
 export const SEARCH_LENGTH = 100;
 const searchInAddress = () => (new URLSearchParams(location.search).get('q') ?? '').slice(0, SEARCH_LENGTH);
 export const initialSearch = linked ? (initialFilters?.search ?? searchInAddress()) : searchInAddress();
-export function keepSearch(search: string) {
+/** Keeps the list as it stands with this step of the history: a reload brings back its ranking, order and page as well. */
+export function keepList(filters: ListFilters) {
   const state = history.state;
-  const filters = state?.marketFilters;
-  const id = itemInAddress();
-  const next = address(id, search);
-  const save = id !== null && (filters?.search ?? '') !== search;
-  if (location.href === next.href && !save) return;
-  history.replaceState(save ? { ...state, marketFilters: { ...filters, search } } : state, '', next);
+  const next = address(itemInAddress(), filters.search);
+  if (location.href === next.href && JSON.stringify(state?.marketFilters) === JSON.stringify(filters)) return;
+  history.replaceState({ ...state, marketFilters: filters }, '', next);
 }
 
 function address(id: number | null, search = '') {
@@ -80,7 +78,7 @@ function changed() {
 /** Calls back with the item in the address whenever Back, Forward or closeItem() changed it. */
 export function followItem(callback: typeof show) {
   show = callback;
-  if (unreadableLink) keepSearch(initialSearch);
+  if (unreadableLink) history.replaceState(history.state, '', address(null, initialSearch));
   // Beside the item the list never went away: the browser must not scroll it when it comes back.
   history.scrollRestoration = 'manual';
   addEventListener('popstate', changed);

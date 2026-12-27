@@ -691,8 +691,11 @@ export function decalProjector(
     lost,
     /** The same, where it lies worse. */
     cut: (d: Decal) => Math.max(0, ...lost(d)),
-    /** Places near a decal where all of it may show, the best first. Each is still to be tried. */
-    rooms(d: Decal): { center: T.Vector3; width: number; cost: number }[] {
+    /**
+     * Places near a decal where all of it may show, the best first. Each is still to be tried. `least`: the share of its width
+     * below which the caller takes none.
+     */
+    rooms(d: Decal, least = 0): { center: T.Vector3; width: number; cost: number }[] {
       if (!d.placement) return [];
       const { placement } = d,
         width = fitWidth(d),
@@ -726,8 +729,8 @@ export function decalProjector(
         size: [number, number] = [width, height];
       // On one plate if possible, over a step rather than not at all.
       return [
-        ...roomsFor(even(ground, heights), dotted(d).quick, size),
-        ...roomsFor(ground, dotted(d).quick, size).map((room) => ({
+        ...roomsFor(even(ground, heights), dotted(d).quick, size, undefined, least),
+        ...roomsFor(ground, dotted(d).quick, size, undefined, least).map((room) => ({
           ...room,
           cost: room.cost + 1.5,
         })),

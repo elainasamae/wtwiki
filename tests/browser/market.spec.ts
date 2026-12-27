@@ -294,3 +294,137 @@ test('market sort controls support keyboard and phone navigation and announce di
   await expect(sort).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
+
+for (const [language, state] of [
+  ['en', /^Updated \d+ min ago · Next \d\d:\d\d$/],
+  ['de', /^Vor \d+ Min\. aktualisiert · Nächste \d\d:\d\d$/],
+  ['fr', /^Mis à jour il y a \d+ min · prochaine \d\d:\d\d$/],
+] as const)
+  test(`the state of the market has no Chinese left on the ${language} page`, async ({ page }) => {
+    await quotes(page);
+    await page.goto(`/${language}/market/`);
+    await expect(page.locator('.market-name')).toHaveCount(5);
+    await expect(page.locator('.market-updated')).toHaveText(state);
+    await expect(page.locator('.market-index')).not.toHaveText(/\p{Script=Han}/u);
+  });
+
+test('a reload keeps the ranking, the order and the page of the list', async ({ page }) => {
+  const many = Array.from({ length: 230 }, (_, i) => item(i + 1, `商品 ${i + 1}`, 1000 - i, i % 2 ? i + 1 : -i - 1));
+  await quotes(page, { ...items, items: many });
+  await page.goto('/market/');
+  const pager = page.locator('.market-pager'), names = page.locator('.market-name');
+  const pressed = page.getByRole('group', { name: '列表', exact: true }).locator('[aria-pressed=true]');
+  await page.getByRole('button', { name: '跌幅榜' }).click();
+  await page.getByRole('button', { name: '下一页' }).click();
+  await expect(pager).toContainText('2 / 2');
+  const first = await names.first().innerText();
+  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.page)).toBe(1);
+  await page.reload();
+  await expect(pressed).toHaveText('跌幅榜');
+  await expect(pager).toContainText('2 / 2');
+  await expect(names.first()).toHaveText(first);
+  // A new order starts at its first page.
+  await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
+  await expect(pressed).toHaveText('全部');
+  await expect(pager).toContainText('1 / 3');
+  await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
+  await expect(names.first()).toHaveText('商品 230');
+  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.sort)).toEqual({ key: 'price', dir: 1 });
+  await page.reload();
+  await expect(names.first()).toHaveText('商品 230');
+  // Another visit starts anew, and so does a shared link.
+  await page.goto('about:blank');
+  await page.goto('/market/');
+  await expect(names.first()).toHaveText('商品 230');
+  await expect(page.getByRole('columnheader', { name: '涨跌幅' })).toHaveClass(/sorted/);
+});
+
+test('stars set in two tabs all stay', async ({ context }) => {
+  const [one, two] = [await context.newPage(), await context.newPage()];
+  for (const page of [one, two]) {
+    await quotes(page);
+    await page.goto('/market/');
+    await expect(page.locator('.market-name')).toHaveCount(5);
+  }
+  const star = (page: typeof one, row: number) => page.locator('.market-star').nth(row);
+  await star(two, 0).click();
+  await expect(star(one, 0)).toHaveClass(/on/);
+  await star(one, 1).click();
+  await expect(star(two, 1)).toHaveClass(/on/);
+  await star(two, 0).click();
+  await expect(star(one, 0)).not.toHaveClass(/on/);
+  expect(await one.evaluate(() => JSON.parse(localStorage.getItem('wt-market-fav')!))).toEqual([2]);
+});
+
+/** For the index and the price chart: how many pixels have the colour that the page gives its grid lines, and that of `other`. */
+const gridPixels = (page: import('@playwright/test').Page, other = '') =>
+  page.evaluate((other) => {
+    const probe = document.createElement('canvas').getContext('2d')!;
+    const colour = (value: string) => {
+      probe.fillStyle = value;
+      probe.fillRect(0, 0, 1, 1);
+      return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)].join();
+    };
+    const line = getComputedStyle(document.querySelector('.market-page')!).getPropertyValue('--line').trim();
+    const count = (box: string, wanted: string) => {
+      let found = 0;
+      for (const canvas of document.querySelectorAll<HTMLCanvasElement>(`${box} canvas`)) {
+        if (!canvas.width || !canvas.height) continue;
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i + 3] === 255 && data.slice(i, i + 3).join() === wanted) found++;
+      }
+      return found;
+    };
+    const boxes = ['.market-index-chart', '.market-price-chart'];
+    return {
+      line,
+      drawn: boxes.every((box) => count(box, colour(line)) > 200),
+      old: other ? boxes.some((box) => count(box, colour(other)) > 200) : false,
+    };
+  }, other);
+
+test('the charts take the colours of the theme at once, as after a reload', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/?item=1');
+  await expect(page.locator('.market-price-chart canvas').first()).toBeVisible();
+  await expect.poll(async () => (await gridPixels(page)).drawn).toBe(true);
+  const { line: light } = await gridPixels(page);
+  await page.locator('.theme-control').first().click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => gridPixels(page, light)).toMatchObject({ drawn: true, old: false });
+  const { line: dark } = await gridPixels(page);
+  expect(dark).not.toBe(light);
+  await page.reload();
+  await expect.poll(() => gridPixels(page, light)).toEqual({ line: dark, drawn: true, old: false });
+});
+
+test('a poll without a new round leaves the index chart alone, and a hidden tab does not poll', async ({ page }) => {
+  let asked = 0;
+  await quotes(page);
+  await page.route('**/api/market/overview', (route) => { asked++; return route.fulfill({ json: overview }); });
+  await page.clock.install();
+  await page.goto('/market/');
+  const chart = page.locator('.market-index-chart > div').first();
+  await expect(chart).toBeVisible();
+  await expect(page.locator('.market-name')).toHaveCount(5);
+  await chart.evaluate((element) => { element.dataset.same = 'yes'; });
+  const before = asked;
+  await page.clock.runFor(61000);
+  await expect.poll(() => asked).toBe(before + 1);
+  await expect(page.locator('.market-updated')).toContainText('更新于');
+  await expect(chart).toHaveAttribute('data-same', 'yes');
+  const hide = (hidden: boolean) => page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await hide(true);
+  await page.clock.runFor(300000);
+  expect(asked).toBe(before + 1);
+  // Looked at again it catches up at once, and only once.
+  await hide(false);
+  await expect.poll(() => asked).toBe(before + 2);
+  await hide(false);
+  await page.clock.runFor(1000);
+  expect(asked).toBe(before + 2);
+});

@@ -1281,9 +1281,12 @@
   .paint-status #zone[data-kind='unknown'] ~ output {
     margin-left: 0;
   }
+  /* Two rows: in one of them each colour was 20 pixels wide, less than a fingertip. */
   #swatches {
-    grid-template-columns: repeat(14, 1fr);
-    gap: 5px;
+    gap: 6px;
+  }
+  .paint-panel #swatches button {
+    height: 32px;
   }
   #kinds {
     align-self: stretch;

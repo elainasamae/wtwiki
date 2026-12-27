@@ -1675,7 +1675,8 @@ export default function VehicleDetails({
     if (type === 'aviation' || type === 'helicopter')
       void readJson('vehicle-details/index.json').catch(() => {});
   }, [type]);
-  useEffect(() => {
+  // A layout effect: closed while it is still in the page, the dialog gives the focus back to the card it was opened from.
+  useLayoutEffect(() => {
     const current = dialog.current;
     current?.showModal();
     const overflow = document.body.style.overflow;
