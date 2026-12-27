@@ -424,6 +424,7 @@ export default function UidPage() {
                 </label>
                 <input
                   id="apply-uid"
+                  readOnly={submitting}
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={20}
@@ -435,6 +436,7 @@ export default function UidPage() {
                 </label>
                 <input
                   id="apply-nickname"
+                  readOnly={submitting}
                   maxLength={128}
                   placeholder={uiText("填写玩家昵称")}
                   value={form.nickname}
@@ -444,6 +446,7 @@ export default function UidPage() {
                 </label>
                 <textarea
                   id="apply-reason"
+                  readOnly={submitting}
                   maxLength={1000}
                   rows={4}
                   placeholder={uiText("描述具体行为、发生时间及相关情况")}
@@ -455,6 +458,7 @@ export default function UidPage() {
                 </label>
                 <textarea
                   id="apply-evidence"
+                  readOnly={submitting}
                   maxLength={1000}
                   rows={2}
                   placeholder={uiText("截图、回放或其他证据链接，每行一个")}
