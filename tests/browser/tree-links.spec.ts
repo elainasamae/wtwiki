@@ -54,3 +54,24 @@ test('a bare underscore does not expose every unit ID or trigger a cross-tree se
   await search.fill('us_m2a4');
   await expect(page.locator('[data-vehicle-id="us_m2a4"]').first()).toBeVisible();
 });
+
+test('cross-tree search distinguishes an unavailable branch from no matches and retries it', async ({ page }) => {
+  let offline = true;
+  let reads = 0;
+  await page.route('**/germany-ground.json', route => {
+    reads++;
+    return offline ? route.fulfill({ status: 503 }) : route.continue();
+  });
+  await page.goto('/tree/?country=usa&type=ground');
+  await expect(page.locator('.vehicle-card').first()).toBeVisible();
+  const search = page.getByRole('textbox', { name: '搜索载具' });
+  await search.fill('germ_leopard_2a6');
+  const warning = page.locator('.tree-viewport [role=alert]');
+  await expect(warning).toContainText('数据读取失败');
+  await expect(page.getByText('没有找到匹配载具')).toHaveCount(0);
+  offline = false;
+  await warning.getByRole('button', { name: '重新加载' }).click();
+  await expect(page.locator('.found-elsewhere button').first()).toContainText('豹 2A6');
+  await expect(search).toHaveValue('germ_leopard_2a6');
+  expect(reads).toBe(2);
+});

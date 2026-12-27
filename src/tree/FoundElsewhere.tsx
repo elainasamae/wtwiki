@@ -30,6 +30,7 @@ export default function FoundElsewhere(props: Props) {
   const { query, countries, country, type, mode, names, chinese, onOpen, children } = props;
   const [trees, setTrees] = useState<TreeData[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   // The names of all vehicles are on the page already: the other trees (250 kB together) load only for a name that exists.
   const known = useMemo(() => {
     const matches = treeMatcher(query);
@@ -40,7 +41,7 @@ export default function FoundElsewhere(props: Props) {
   }, [query, names]);
   useEffect(() => {
     if (!known || loaded) return;
-    let alive = true;
+    let alive = true, failed = false;
     const load = async (wanted: (branch: VehicleType) => boolean) => {
       const requests = countries.flatMap(({ code, types }) =>
         (Object.keys(types ?? { ground: 1 }) as VehicleType[])
@@ -48,16 +49,18 @@ export default function FoundElsewhere(props: Props) {
           .map((branch) => loadTree(code, branch)),
       );
       const results = await Promise.allSettled(requests);
+      if (results.some(result => result.status === 'rejected')) failed = true;
       return results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
     };
     // Not for every letter of a name that is still being typed. This branch first, the others follow below it.
     const wait = setTimeout(async () => {
       const first = await load((branch) => branch === type);
       if (!alive) return;
-      setTrees(first);
+      setTrees(previous => previous.length ? previous : first);
       const others = await load((branch) => branch !== type);
       if (!alive) return;
       setTrees([...first, ...others]);
+      setIncomplete(failed);
       setLoaded(true);
     }, 250);
     return () => {
@@ -87,8 +90,18 @@ export default function FoundElsewhere(props: Props) {
         <span className="spinner" />
       </div>
     );
-  if (!found.length) return children;
-  return (
+  const warning = known && incomplete && (
+    <div className={found.length ? 'empty-state search-warning' : 'empty-state'} role="alert">
+      <span>{uiText("数据读取失败")}</span>
+      <button type="button" className="primary-button" onClick={() => {
+        setIncomplete(false);
+        setLoaded(false);
+      }}>{uiText("重新加载")}</button>
+    </div>
+  );
+  if (!found.length) return warning || children;
+  return <>
+    {warning}
     <ul className="found-elsewhere">
       {found.map((item) => {
         const nation = uiText(countries.find(({ code }) => code === item.country)?.name ?? '');
@@ -110,5 +123,5 @@ export default function FoundElsewhere(props: Props) {
         );
       })}
     </ul>
-  );
+  </>;
 }

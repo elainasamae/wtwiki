@@ -757,6 +757,12 @@ h1 small {
   color: var(--text-secondary);
   text-align: center;
 }
+.empty-state.search-warning {
+  min-height: auto;
+  padding: 12px;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
 .empty-state h2 {
   font-size: 18px;
   color: var(--text);
