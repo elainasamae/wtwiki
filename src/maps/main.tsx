@@ -47,6 +47,8 @@ function MapsPage() {
   const [airAttempt, setAirAttempt] = useState(0);
   const [mapId, setMapId] = useState('');
   const [missionId, setMissionId] = useState('');
+  // The link named a ground map that does not exist; said until another map is chosen.
+  const [unknownMap, setUnknownMap] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>('arcade');
   const [query, setQuery] = useState('');
   const [layers, setLayers] = useState<Layers>({ image: true, grid: true, captures: true, spawns: true });
@@ -123,6 +125,8 @@ function MapsPage() {
         setData(d);
         setMapId(selection.map?.id ?? '');
         setMissionId(selection.mission?.id ?? '');
+        const linked = initialParams.get('map');
+        setUnknownMap(!!linked && linked !== selection.map?.id && !initialParams.get('replay') && !initialParams.get('type')?.startsWith('air'));
         setDifficulty(selection.difficulty);
       })
       .catch(() => { if (!controller.signal.aborted) setError('地图数据加载失败'); });
@@ -182,6 +186,7 @@ function MapsPage() {
       setTimeMs(result.durationMs);
       setShown({ allies: airborne, enemies: airborne });
       if (!airborne && target) {
+        setUnknownMap(false);
         setMapId(target.map.id);
         setMissionId(target.mission.id);
         const guessed = guessDifficulty(target.mission, result);
@@ -258,6 +263,7 @@ function MapsPage() {
   }, [map, mission, difficulty, tracks, player, tracksHere, kind, airMapId, airMissionId]);
 
   function selectMap(next: GroundMap) {
+    setUnknownMap(false);
     setMapId(next.id);
     // Keep the same mode type and difficulty when the new map has them.
     const same = next.missions.find((m) => m.modeKey === mission?.modeKey) ?? next.missions[0];
@@ -451,6 +457,7 @@ function MapsPage() {
             </aside>
 
             <section className="maps-stage" aria-label={uiText("战术地图")}>
+              {unknownMap && <p role="status" className="maps-replay-note">{uiText('没有找到链接里的地图，已打开列表中的第一张。')}</p>}
               {replayForm}
               {tracks && replayTarget && !tracksHere && (
                 <p className="maps-replay-note">{uiText("走线属于「")}{localizedName(replayTarget.map.name)} · {localizedName(replayTarget.mission.mode)}{uiText("」，当前地图或模式不同，已隐藏。")}<button type="button" className="maps-link" onClick={showReplayView}>{uiText("切换到回放的地图和模式")}</button>

@@ -3882,6 +3882,7 @@
   "没有找到链接里的商品，已打开商品列表。": "The item in the link was not found. Showing the item list.",
   "没有找到链接里的载具，已打开科技树。": "The vehicle in the link was not found. Showing the tech tree.",
   "没有找到链接里的国家或兵种，已打开科技树。": "The nation or branch in the link was not found. Showing the tech tree.",
+  "没有找到链接里的地图，已打开列表中的第一张。": "The map in the link was not found. Showing the first map in the list.",
   "没有找到该商品。": "Item not found.",
   "反馈内容超过 4000 个字符，请精简后再发送。": "Feedback exceeds 4,000 characters. Shorten it before sending.",
   "这是示例对战。可在下方更换攻击车辆和目标车辆。": "This is an example matchup. Change the attacker and target below.",

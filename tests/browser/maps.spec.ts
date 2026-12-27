@@ -110,6 +110,19 @@ for (const language of ['de', 'fr', 'pl', 'ru'])
     expect(await page.locator('.maps-kind button').evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight + 1).length)).toBe(0);
   });
 
+test('a link to a map that does not exist says so until another map is chosen', async ({ page }) => {
+  const notice = page.getByText('没有找到链接里的地图，已打开列表中的第一张。');
+  await page.goto('/map/?map=no_such_map');
+  await expect(notice).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: /^库班/ }).click();
+  await expect(notice).toHaveCount(0);
+  for (const address of ['/map/', '/map/?map=krymsk', '/map/?type=air&map=no_such_map']) {
+    await page.goto(address);
+    await expect(page.locator('.maps-svg').first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  }
+});
+
 test('a replay link draws the chosen player’s lives on the replay’s map', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
