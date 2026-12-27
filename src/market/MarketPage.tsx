@@ -523,18 +523,21 @@ export default function MarketPage() {
     };
   }, [load]);
   // "全部" uses the finest step that still covers the item's whole history in a few hundred points.
-  const firstSeen = items?.find((it) => it.id === selected)?.firstSeen;
+  // A linked item may be missing. Its first-seen date also determines the history bucket.
+  const current = items?.find((it) => it.id === selected) ?? null;
+  const historyId = current?.id;
+  const firstSeen = current?.firstSeen;
   const days = range || (firstSeen ? (Date.now() / 1000 - firstSeen) / 86400 : 30);
   const bucket = days <= 1.5 ? 900 : days <= 8 ? 3600 : days <= 31 ? 14400 : 86400;
   useEffect(() => {
     setDetailError(false);
-    if (!selected) return void setDetail(null);
+    if (!historyId) return void setDetail(null);
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
-    fetch(`/api/market/item?id=${selected}&bucket=${bucket}`, { signal })
+    fetch(`/api/market/item?id=${historyId}&bucket=${bucket}`, { signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Detail | null) => {
-        if (d?.item?.id !== selected || !Number.isSafeInteger(d.item.appid) || typeof d.item.hash !== 'string' ||
+        if (d?.item?.id !== historyId || !Number.isSafeInteger(d.item.appid) || typeof d.item.hash !== 'string' ||
             !Number.isSafeInteger(d.ticks) || !Array.isArray(d.candles) ||
             !d.candles.every((c, i) => Number.isFinite(c?.time) && (!i || c.time > d.candles[i - 1].time) &&
               nullableNumber(c.open) && nullableNumber(c.close))) throw Error();
@@ -546,7 +549,7 @@ export default function MarketPage() {
         setDetailError(true);
       });
     return () => controller.abort();
-  }, [selected, bucket, overview?.status.lastRun, retryDetail]);
+  }, [historyId, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
   // Not at every letter: some browsers allow only so many changes of the address in half a minute.
   useEffect(() => {
@@ -669,7 +672,6 @@ export default function MarketPage() {
     Math.min(page, pages - 1) * PAGE,
     (Math.min(page, pages - 1) + 1) * PAGE,
   );
-  const current = items?.find((it) => it.id === selected) ?? null;
   useEffect(() => {
     if (!items || selected === null || current || !openedByLink()) return;
     setUnknownItem(true);

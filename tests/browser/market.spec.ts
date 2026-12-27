@@ -257,3 +257,21 @@ test('market rejects an incomplete index row and retries without a render failur
   await expect(page.locator('.market-index strong')).toHaveText('1030.30');
   expect(errors).toEqual([]);
 });
+
+test('linked market chart requests one history after resolving the listing and none for missing items', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.route('**/api/market/overview', route => route.fulfill({ json: overview }));
+  await page.route('**/api/market/items', route => route.fulfill({ json: items }));
+  const requests: string[] = [];
+  await page.route('**/api/market/item?*', route => {
+    requests.push(new URL(route.request().url()).search);
+    return route.fulfill({ json: { item: { ...items.items[0], appid: 1067 }, ticks: 30, candles } });
+  });
+  await page.addInitScript(() => localStorage.setItem('wt-market-range', '0'));
+  await page.goto('/market/?item=1');
+  await expect(page.locator('.market-detail h2')).toHaveText(items.items[0].name);
+  await page.goto('/market/?item=9999');
+  await expect(page.locator('.market-notice')).toBeVisible();
+  expect(requests).toEqual(['?id=1&bucket=3600']);
+});
