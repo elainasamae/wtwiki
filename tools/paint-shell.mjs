@@ -27,8 +27,8 @@ export async function paintShell() {
     ...['wt-controls', 'wt-(?:nav-mio|nav-clear|sidebar)', 'wt-glass'].map(
       (name) => `<script defer src="${one(RegExp(`/assets/${name}-[\\w-]+\\.js`))}"></script>`,
     ),
-    // j: the JSX runtime, S: SiteHeader, a: renderSite. The workshop belongs to the models page, which links to it.
-    `<script type="module">import{j,S,a}from"${header}";a(j.jsx(S,{current:"/models/"}))</script>`,
+    // Older headers without a workshop link should leave the sidebar unselected.
+    `<script type="module">import{j,S,a}from"${header}";a(j.jsx(S,{current:"/paint/"}))</script>`,
   ].join('\n    ');
 }
 
