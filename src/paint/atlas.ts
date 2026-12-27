@@ -1,3 +1,4 @@
+import { wrong } from './pictures';
 import * as T from 'three';
 import type { Layer } from './brush';
 import type { Homes, Sight } from './whole';
@@ -328,7 +329,7 @@ function longest(runs: number[]) {
 export function bake(atlas: Atlas, layer: Layer, mask: Uint8Array, sight?: Sight) {
   const { patches, size, scale } = atlas;
   if (size !== layer.width || layer.height !== size || mask.length !== size * size)
-    throw Error('独立贴图尺寸不一致');
+    throw wrong('独立贴图尺寸不一致');
   const data = new Uint8ClampedArray(layer.data.length),
     source = layer.data,
     flags = new Uint8Array(size * size),

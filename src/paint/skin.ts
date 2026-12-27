@@ -1,3 +1,4 @@
+import { wrong } from './pictures';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 
 import { fleet as vehicles } from './fleet';
@@ -120,7 +121,7 @@ export function skinZip(
       '',
     ].join('\r\n');
   }
-  if (!Object.keys(files).length) throw Error('请先在可绘制区域添加图案。');
+  if (!Object.keys(files).length) throw wrong('请先在可绘制区域添加图案。');
   files[id + '.blk'] = strToU8(config);
   return zipSync({ [folder]: { ...files, ...more } }, { level: 3 });
 }
