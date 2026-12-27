@@ -3849,5 +3849,6 @@
   "没有找到该商品。": "Objet introuvable.",
   "反馈内容超过 4000 个字符，请精简后再发送。": "Le message dépasse 4 000 caractères. Raccourcissez-le avant de l’envoyer.",
   "这是示例对战。可在下方更换攻击车辆和目标车辆。": "Ceci est un exemple. Vous pouvez changer le véhicule attaquant et la cible ci-dessous.",
-  "草稿未保存，请在离开前复制内容。": "Brouillon non enregistré. Copiez le texte avant de quitter la page."
+  "草稿未保存，请在离开前复制内容。": "Brouillon non enregistré. Copiez le texte avant de quitter la page.",
+  "原载具不可用，已改用其他载具。": "Le véhicule initial est indisponible. Un autre a été sélectionné."
 }

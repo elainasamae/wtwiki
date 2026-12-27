@@ -518,3 +518,19 @@ test('3D retries an invalid seeker type before calculating a flight', async ({ p
   await expect(page.locator('#missile')).toHaveValue('us_aim_120a');
   await expect(page.locator('#missile optgroup option').first()).toBeAttached();
 });
+
+test('missing example vehicles use available alternatives and explain the substitution', async ({ page }) => {
+  for (const [key, id] of [['targets', 'germ_leopard_2a6'], ['attackers', 'ussr_t_90m_2020']]) {
+    await page.route('**/shot/' + key + '.json', async route => {
+      const data = await (await route.fetch()).json();
+      data[key] = data[key].filter((vehicle: { id: string }) => vehicle.id !== id);
+      await route.fulfill({ json: data });
+    });
+  }
+  await page.goto('/models/');
+  await expect(page.getByText(/原载具不可用/)).toBeVisible();
+  await expect(page.locator('.shot-crew-line')).toContainText('乘员');
+  await expect(page.getByText(/这是示例对战/)).toHaveCount(0);
+  await expect(page).toHaveURL(url => !!url.searchParams.get('t') && !!url.searchParams.get('a')
+    && !url.search.includes('germ_leopard_2a6') && !url.search.includes('ussr_t_90m_2020'));
+});

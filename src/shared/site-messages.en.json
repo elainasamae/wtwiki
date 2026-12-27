@@ -3849,5 +3849,6 @@
   "没有找到该商品。": "Item not found.",
   "反馈内容超过 4000 个字符，请精简后再发送。": "Feedback exceeds 4,000 characters. Shorten it before sending.",
   "这是示例对战。可在下方更换攻击车辆和目标车辆。": "This is an example matchup. Change the attacker and target below.",
-  "草稿未保存，请在离开前复制内容。": "Draft not saved. Copy your text before leaving this page."
+  "草稿未保存，请在离开前复制内容。": "Draft not saved. Copy your text before leaving this page.",
+  "原载具不可用，已改用其他载具。": "The original vehicle is unavailable. Another vehicle has been selected."
 }

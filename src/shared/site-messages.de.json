@@ -3849,5 +3849,6 @@
   "没有找到该商品。": "Artikel nicht gefunden.",
   "反馈内容超过 4000 个字符，请精简后再发送。": "Das Feedback ist länger als 4.000 Zeichen. Bitte vor dem Senden kürzen.",
   "这是示例对战。可在下方更换攻击车辆和目标车辆。": "Dies ist ein Beispiel. Angreifer und Ziel lassen sich unten ändern.",
-  "草稿未保存，请在离开前复制内容。": "Entwurf nicht gespeichert. Kopiere den Text vor dem Verlassen der Seite."
+  "草稿未保存，请在离开前复制内容。": "Entwurf nicht gespeichert. Kopiere den Text vor dem Verlassen der Seite.",
+  "原载具不可用，已改用其他载具。": "Das ursprüngliche Fahrzeug ist nicht verfügbar. Ein anderes wurde ausgewählt."
 }
