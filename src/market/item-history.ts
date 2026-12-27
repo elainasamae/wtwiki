@@ -22,7 +22,9 @@ let listTop: number = history.state?.marketList ?? 0;
 let show: (id: number | null) => void = () => {};
 
 export function itemInAddress() {
-  const id = Number(new URLSearchParams(location.search).get('item'));
+  const raw = new URLSearchParams(location.search).get('item');
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 let linked = itemInAddress() !== null;
@@ -32,22 +34,27 @@ export const openedByLink = () => linked;
 
 // The search stands in the address of the list (?q=), so a reload and a shared link show the same items. The address of
 // an item does not have it: there the snapshot above brings it back.
-const SEARCH_LENGTH = 100;
+export const SEARCH_LENGTH = 100;
 const searchInAddress = () => (new URLSearchParams(location.search).get('q') ?? '').slice(0, SEARCH_LENGTH);
 export const initialSearch = linked ? (initialFilters?.search ?? searchInAddress()) : searchInAddress();
 export function keepSearch(search: string) {
-  const url = new URL(location.href);
-  const text = itemInAddress() === null ? search.trim().slice(0, SEARCH_LENGTH) : '';
-  if ((url.searchParams.get('q') ?? '') === text) return;
-  if (text) url.searchParams.set('q', text);
-  else url.searchParams.delete('q');
-  history.replaceState(history.state, '', url);
+  const state = history.state;
+  const filters = state?.marketFilters;
+  const id = itemInAddress();
+  const next = address(id, search);
+  const save = id !== null && (filters?.search ?? '') !== search;
+  if (location.href === next.href && !save) return;
+  history.replaceState(save ? { ...state, marketFilters: { ...filters, search } } : state, '', next);
 }
 
-function address(id: number | null) {
+function address(id: number | null, search = '') {
   const url = new URL(location.href);
-  if (id === null) url.searchParams.delete('item');
-  else {
+  if (id === null) {
+    url.searchParams.delete('item');
+    const text = search.trim().slice(0, SEARCH_LENGTH);
+    if (text) url.searchParams.set('q', text);
+    else url.searchParams.delete('q');
+  } else {
     url.searchParams.set('item', String(id));
     url.searchParams.delete('q');
   }
@@ -73,6 +80,7 @@ function changed() {
 /** Calls back with the item in the address whenever Back, Forward or closeItem() changed it. */
 export function followItem(callback: typeof show) {
   show = callback;
+  if (unreadableLink) keepSearch(initialSearch);
   // Beside the item the list never went away: the browser must not scroll it when it comes back.
   history.scrollRestoration = 'manual';
   addEventListener('popstate', changed);
@@ -86,7 +94,7 @@ export function openItem(id: number, marketFilters: ListFilters) {
   if (history.state?.marketList !== undefined) history.replaceState(step, '', address(id));
   else {
     // A link straight to an item has no list behind it yet.
-    history.replaceState({ ...history.state, marketFilters }, '', address(null));
+    history.replaceState({ ...history.state, marketFilters }, '', address(null, marketFilters.search));
     history.pushState(step, '', address(id));
   }
 }
@@ -94,7 +102,13 @@ export function openItem(id: number, marketFilters: ListFilters) {
 /** The same as Back; the item of a link has no list behind it and gives its own step to the list. */
 export function closeItem() {
   if (history.state?.marketList !== undefined) return history.back();
-  history.replaceState(null, '', address(null));
+  replaceWithList(history.state?.marketFilters?.search ?? initialSearch);
+}
+
+/** A stale item restored on reload must not send the visitor back to a different page. */
+export function replaceWithList(search: string) {
+  linked = false;
+  history.replaceState({ ...history.state, marketList: undefined }, '', address(null, search));
   changed();
 }
 

@@ -2,7 +2,7 @@ import { withoutMark } from '../shared/vehicle-display-names';
 import { searchMatcher } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
-import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepSearch, openedByLink, openItem, revealLinked, unreadableLink, type SortKey, type Tab } from './item-history';
+import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepSearch, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type SortKey, type Tab } from './item-history';
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
@@ -663,8 +663,8 @@ export default function MarketPage() {
   useEffect(() => {
     if (!items || selected === null || current || !openedByLink()) return;
     setUnknownItem(true);
-    closeItem();
-  }, [items, selected, current]);
+    replaceWithList(search);
+  }, [items, selected, current, search]);
   const ready = !!current && detail?.item.id === selected;
   useEffect(() => {
     if (ready) revealLinked();
@@ -795,6 +795,7 @@ export default function MarketPage() {
                 type="search"
                 placeholder={uiText("搜索商品…")}
                 aria-label={uiText("搜索商品")}
+                maxLength={SEARCH_LENGTH}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);

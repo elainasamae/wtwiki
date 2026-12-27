@@ -192,10 +192,11 @@ test('the search finds skins by the Chinese vehicle name and survives a reload',
 test('a link to an unknown item says so and opens the list', async ({ page }) => {
   await quotes(page);
   const notice = page.getByRole('status').filter({ hasText: '没有找到链接里的商品，已打开商品列表。' });
-  for (const id of ['99999999', 'abc']) {
+  for (const id of ['99999999', 'abc', '', '0x2', '1e0']) {
     await page.goto(`/market/?item=${id}`);
     await expect(notice).toBeVisible();
     await expect(page.locator('.market-name')).toHaveCount(5);
+    await expect(page).toHaveURL(/\/market\/$/);
   }
   await page.goto('/market/?item=99999999');
   await expect(notice).toBeVisible();
@@ -205,4 +206,19 @@ test('a link to an unknown item says so and opens the list', async ({ page }) =>
   await page.goto('/market/?item=2');
   await expect(page.getByRole('heading', { name: '黄金箱', level: 2 })).toBeVisible();
   await expect(notice).toHaveCount(0);
+});
+
+test('a shared search survives an invalid item and a quick trip through detail', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/?item=abc&q=F-16#list');
+  await expect(page.locator('.market-notice')).toBeVisible();
+  await expect(page).toHaveURL(/\/market\/\?q=F-16#list$/);
+  await expect(page.locator('.market-name')).toHaveCount(2);
+  await page.getByRole('searchbox').fill('F-16A');
+  await page.locator('.market-name').first().click();
+  await expect(page).toHaveURL(/\?item=5#list$/);
+  await page.goBack();
+  expect(new URL(page.url()).searchParams.get('q')).toBe('F-16A');
+  await page.reload();
+  await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
