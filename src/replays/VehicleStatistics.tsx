@@ -1,5 +1,5 @@
 import { uiText } from '../shared/site-language';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ReplayResult, TargetClass, VehicleBattleStats } from './core';
 import { battleMatches, hasBattleFilter, hasDateWindow, inDateWindow, officialModeFilter, queryModeLabels } from './core';
@@ -25,7 +25,8 @@ const normalize = (text: string) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\s\p{P}\p{S}]+/gu, '');
-export function VehicleStatistics({
+/** Not drawn anew with every letter in the form above it. */
+export const VehicleStatistics = memo(function VehicleStatistics({
   result,
   details,
   onDetails,
@@ -328,4 +329,4 @@ export function VehicleStatistics({
       )}
     </section>
   );
-}
+});
