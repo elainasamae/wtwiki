@@ -43,3 +43,14 @@ test('a vehicle lookup can recover when the matching branch was unavailable', as
   await page.getByRole('button', { name: '重新加载' }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: '豹 2A6' })).toBeVisible();
 });
+
+test('a bare underscore does not expose every unit ID or trigger a cross-tree search', async ({ page }) => {
+  await page.goto('/tree/?country=usa&type=ground');
+  await expect(page.locator('.vehicle-card').first()).toBeVisible();
+  const search = page.locator('.search-field input');
+  await search.fill('_');
+  await expect(page.getByText('没有找到匹配载具')).toBeVisible();
+  await expect(page.locator('.vehicle-card, .found-elsewhere')).toHaveCount(0);
+  await search.fill('us_m2a4');
+  await expect(page.locator('[data-vehicle-id="us_m2a4"]').first()).toBeVisible();
+});

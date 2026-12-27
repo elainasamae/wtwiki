@@ -9,8 +9,11 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const height = (selector: string) => (page: import('@playwright/test').Page) =>
-    page.locator(selector).evaluateAll((all) => Math.min(...all.filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().height)));
+  const height = (selector: string) => async (page: import('@playwright/test').Page) => {
+    const controls = page.locator(selector).filter({ visible: true });
+    await expect(controls.first(), selector).toBeVisible();
+    return controls.evaluateAll(all => Math.min(...all.map(e => e.getBoundingClientRect().height)));
+  };
 
   test('the tree shows that flags and cards go on, and its keys fit a finger', async ({ page }) => {
     await page.goto('/tree/?country=usa&type=ground');
@@ -63,5 +66,12 @@ test.describe('phone', () => {
       await page.keyboard.press('Escape');
       await expect(page.locator('#wtwiki-chat .fab.mio-pinned')).toBeVisible({ timeout: 500 });
     }).toPass();
+    // A saved position still wins over the new automatic peek, including across breakpoints.
+    await page.evaluate(() => localStorage.setItem('wtwiki-mio-v1-narrow', '[0.25,0.5]'));
+    await page.setViewportSize({ width: 820, height: 900 });
+    await expect(page.locator('#wtwiki-chat .fab')).not.toHaveClass(/mio-pinned/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => (await box()).x).toBeLessThan(140);
+    await expect(page.locator('#wtwiki-chat .fab')).not.toHaveClass(/mio-pinned/);
   });
 });
