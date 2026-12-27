@@ -25,7 +25,7 @@ import { flushSync } from 'react-dom';
 import { registerResearchTool } from './webmcp';
 import './compact-search.css';
 import { followTreeAddress, writeTreeAddress } from './detail-history';
-import { formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
+import { findVehicle, formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
 import { canResearch, planResearch } from './planner';
 import { usePlan, type Plan } from './savedPlans';
 import { availableModes, modeLabel, modes, normalizeMode } from './modes';
@@ -79,6 +79,12 @@ const entryCountry = entryParams.get('country');
 const entryType = types.find(t => t.code === entryParams.get('type'))?.code;
 const linkedTree = entryCountry && Object.hasOwn(replayCountries, entryCountry) && entryType;
 const entryMode = modes.find((mode) => mode.code === entryParams.get('mode'))?.code ?? 'rb';
+/** What the page says when it cannot open what the link names. */
+const UNKNOWN_VEHICLE = '没有找到链接里的载具，已打开科技树。';
+const UNKNOWN_TREE = '没有找到链接里的国家或兵种，已打开科技树。';
+const unknownTree =
+  (entryCountry !== null && !Object.hasOwn(replayCountries, entryCountry)) ||
+  (entryParams.has('type') && !entryType);
 const initial = linkedTree
   ? { country: entryCountry, type: entryType, mode: normalizeMode(entryMode, entryType) }
   : readSettings();
@@ -105,6 +111,9 @@ export default function App() {
   const [zoom, setZoom] = useState(1);
   const [detail, setDetail] = useState<Vehicle | null>(null);
   const linkedVehicle = useRef(linkedTree ? entryParams.get('vehicle') : null);
+  /** The vehicle of a link that is not in the opened tree, or came without one: looked for in all the others. */
+  const [strayVehicle, setStrayVehicle] = useState(linkedTree ? null : entryParams.get('vehicle'));
+  const [notice, setNotice] = useState(unknownTree ? UNKNOWN_TREE : '');
   const [quickPlanOpen, setQuickPlanOpen] = useState(false);
   const [targetId, setTargetId] = useState('');
   const [targetQuery, setTargetQuery] = useState('');
@@ -203,9 +212,11 @@ export default function App() {
         if (alive) {
           setTree(data);
           if (linkedVehicle.current) {
-            const vehicle = data.vehicles.find(v => v.unit_id === linkedVehicle.current);
+            const id = linkedVehicle.current;
+            const vehicle = data.vehicles.find(v => v.unit_id === id);
             linkedVehicle.current = null;
             if (vehicle) setDetail(vehicle);
+            else setStrayVehicle(id);
           }
           setLoading(false);
           viewport.current?.scrollTo(0, 0);
@@ -320,6 +331,23 @@ export default function App() {
     setType(found.type);
     setMode((previous) => normalizeMode(previous, found.type));
   };
+  useEffect(() => {
+    if (!strayVehicle || !index || !names) return;
+    let alive = true;
+    const known = Object.hasOwn(names.vehicles, strayVehicle);
+    void (known ? findVehicle(strayVehicle, index.countries) : Promise.resolve(null)).then((found) => {
+      if (!alive) return;
+      setStrayVehicle(null);
+      if (found) openFound(found);
+      else setNotice(UNKNOWN_VEHICLE);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [strayVehicle, index, names]);
+  useEffect(() => {
+    if (detail) setNotice('');
+  }, [detail]);
   useEffect(() => {
     if (!goal || activeTree?.country_code !== goal.country || activeTree.vehicle_type !== goal.type) return;
     const vehicle = activeTree.vehicles.find((item) => item.unit_id === goal.vehicle.unit_id);
@@ -710,6 +738,12 @@ export default function App() {
             </button>
           </div>
         </section>
+        {notice && (
+          <p className="tree-notice" role="status">
+            <span>{uiText(notice)}</span>
+            <button type="button" aria-label={uiText("关闭")} onClick={() => setNotice('')}>×</button>
+          </p>
+        )}
         {quickPlanOpen && (
           <section
             ref={planPanel}

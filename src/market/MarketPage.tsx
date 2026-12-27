@@ -2,7 +2,7 @@ import { withoutMark } from '../shared/vehicle-display-names';
 import { searchMatcher } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
-import { closeItem, followItem, initialFilters, itemInAddress, openItem, revealLinked, type SortKey, type Tab } from './item-history';
+import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepSearch, openedByLink, openItem, revealLinked, unreadableLink, type SortKey, type Tab } from './item-history';
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
@@ -431,7 +431,7 @@ export default function MarketPage() {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(initialFilters?.sort ?? { key: 'change', dir: -1 });
   const [period, setPeriod] = useState<'change24' | 'change7d'>(() =>
     (initialFilters?.period ?? stored<string>('period', 'change24')) === 'change7d' ? 'change7d' : 'change24');
-  const [search, setSearch] = useState(initialFilters?.search ?? '');
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(initialFilters?.page ?? 0);
   const [fav, setFav] = useState(() => {
     const saved = stored<number[]>('fav', []);
@@ -439,6 +439,8 @@ export default function MarketPage() {
   });
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
   const [selected, setSelected] = useState(itemInAddress);
+  /** The link this page was opened with has an item the market does not have. */
+  const [unknownItem, setUnknownItem] = useState(unreadableLink);
   const [range, setRange] = useState(() => {
     const days = stored('range', 7);
     return RANGES.some(r => r.days === days) ? days : 7;
@@ -536,6 +538,11 @@ export default function MarketPage() {
     return () => controller.abort();
   }, [selected, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
+  // Not at every letter: some browsers allow only so many changes of the address in half a minute.
+  useEffect(() => {
+    const timer = setTimeout(() => keepSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search, selected]);
   useEffect(() => {
     if (selected === null) return;
     // Esc belongs to the search box, a menu or the assistant while one of them is in use.
@@ -653,6 +660,11 @@ export default function MarketPage() {
     (Math.min(page, pages - 1) + 1) * PAGE,
   );
   const current = items?.find((it) => it.id === selected) ?? null;
+  useEffect(() => {
+    if (!items || selected === null || current || !openedByLink()) return;
+    setUnknownItem(true);
+    closeItem();
+  }, [items, selected, current]);
   const ready = !!current && detail?.item.id === selected;
   useEffect(() => {
     if (ready) revealLinked();
@@ -710,6 +722,12 @@ export default function MarketPage() {
             {uiText(error)} <button type="button" onClick={() => void load()}>{uiText("重新加载")}</button>
           </p>
         ))}
+        {unknownItem && (
+          <p className="market-notice" role="status">
+            <span>{uiText("没有找到链接里的商品，已打开商品列表。")}</span>
+            <button type="button" aria-label={uiText("关闭")} onClick={() => setUnknownItem(false)}>×</button>
+          </p>
+        )}
         <section className="market-top" aria-label={uiText("市场指数")}>
           <div className="market-index" aria-busy={loading}>
             <span>{uiText("市场指数")}</span>
@@ -874,6 +892,7 @@ export default function MarketPage() {
                         onClick={() => {
                           openItem(it.id, { tab, sort, period, search, page, kind, branch, country });
                           setSelected(it.id);
+                          setUnknownItem(false);
                           requestAnimationFrame(revealMarketDetail);
                         }}
                       >

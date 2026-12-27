@@ -3842,5 +3842,9 @@
   "搜索 · {0}": "Search · {0}",
   "车辆胜率": "Win rates by vehicle",
   "11.7 及以上金币（礼包）车辆的胜率排行": "Premium vehicles from BR 11.7, ranked by win rate",
-  "金币（礼包）11.7+": "Premium 11.7+"
+  "金币（礼包）11.7+": "Premium 11.7+",
+  "没有找到链接里的商品，已打开商品列表。": "The item in the link was not found. Showing the item list.",
+  "没有找到链接里的载具，已打开科技树。": "The vehicle in the link was not found. Showing the tech tree.",
+  "没有找到链接里的国家或兵种，已打开科技树。": "The nation or branch in the link was not found. Showing the tech tree.",
+  "没有找到该商品。": "Item not found."
 }

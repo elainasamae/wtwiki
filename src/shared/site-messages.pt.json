@@ -3842,5 +3842,9 @@
   "搜索 · {0}": "Buscar · {0}",
   "车辆胜率": "Taxa de vitórias por veículo",
   "11.7 及以上金币（礼包）车辆的胜率排行": "Veículos premium a partir do BR 11.7, por taxa de vitórias",
-  "金币（礼包）11.7+": "Premium 11.7+"
+  "金币（礼包）11.7+": "Premium 11.7+",
+  "没有找到链接里的商品，已打开商品列表。": "O item do link não foi encontrado. A lista de itens está aberta.",
+  "没有找到链接里的载具，已打开科技树。": "O veículo do link não foi encontrado. A árvore tecnológica está aberta.",
+  "没有找到链接里的国家或兵种，已打开科技树。": "A nação ou a classe do link não foi encontrado. A árvore tecnológica está aberta.",
+  "没有找到该商品。": "Item não encontrado."
 }

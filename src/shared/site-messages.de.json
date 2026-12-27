@@ -3842,5 +3842,9 @@
   "搜索 · {0}": "Suchen · {0}",
   "车辆胜率": "Siegquote nach Fahrzeug",
   "11.7 及以上金币（礼包）车辆的胜率排行": "Premiumfahrzeuge ab BR 11.7, nach Siegquote geordnet",
-  "金币（礼包）11.7+": "Premium 11.7+"
+  "金币（礼包）11.7+": "Premium 11.7+",
+  "没有找到链接里的商品，已打开商品列表。": "Der Artikel aus dem Link wurde nicht gefunden. Die Artikelliste wird angezeigt.",
+  "没有找到链接里的载具，已打开科技树。": "Das Fahrzeug aus dem Link wurde nicht gefunden. Der Forschungsbaum wird angezeigt.",
+  "没有找到链接里的国家或兵种，已打开科技树。": "Die Nation oder Truppengattung aus dem Link wurde nicht gefunden. Der Forschungsbaum wird angezeigt.",
+  "没有找到该商品。": "Artikel nicht gefunden."
 }

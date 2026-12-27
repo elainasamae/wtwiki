@@ -21,13 +21,36 @@ export const initialFilters: ListFilters | undefined = history.state?.marketFilt
 let listTop: number = history.state?.marketList ?? 0;
 let show: (id: number | null) => void = () => {};
 
-export const itemInAddress = () => Number(new URLSearchParams(location.search).get('item')) || null;
+export function itemInAddress() {
+  const id = Number(new URLSearchParams(location.search).get('item'));
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
 let linked = itemInAddress() !== null;
+/** The link had an item that no item can have (?item=abc). */
+export const unreadableLink = !linked && new URLSearchParams(location.search).has('item');
+export const openedByLink = () => linked;
+
+// The search stands in the address of the list (?q=), so a reload and a shared link show the same items. The address of
+// an item does not have it: there the snapshot above brings it back.
+const SEARCH_LENGTH = 100;
+const searchInAddress = () => (new URLSearchParams(location.search).get('q') ?? '').slice(0, SEARCH_LENGTH);
+export const initialSearch = linked ? (initialFilters?.search ?? searchInAddress()) : searchInAddress();
+export function keepSearch(search: string) {
+  const url = new URL(location.href);
+  const text = itemInAddress() === null ? search.trim().slice(0, SEARCH_LENGTH) : '';
+  if ((url.searchParams.get('q') ?? '') === text) return;
+  if (text) url.searchParams.set('q', text);
+  else url.searchParams.delete('q');
+  history.replaceState(history.state, '', url);
+}
 
 function address(id: number | null) {
   const url = new URL(location.href);
   if (id === null) url.searchParams.delete('item');
-  else url.searchParams.set('item', String(id));
+  else {
+    url.searchParams.set('item', String(id));
+    url.searchParams.delete('q');
+  }
   return url;
 }
 

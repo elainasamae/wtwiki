@@ -125,3 +125,84 @@ test('market items filter by kind, the vehicle a skin is for, and nation', async
   await kinds.getByRole('button', { name: /^全部/ }).click();
   await expect(names).toHaveCount(5);
 });
+
+async function quotes(page: import('@playwright/test').Page, list: object = items) {
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
+  await page.route('**/api/market/overview', (route) => route.fulfill({ json: overview }));
+  await page.route('**/api/market/items', (route) => route.fulfill({ json: list }));
+  await page.route('**/api/market/icon?*', (route) => route.abort());
+  await page.route('**/api/market/item?*', (route) => {
+    const id = Number(new URL(route.request().url()).searchParams.get('id'));
+    const found = items.items.find((entry) => entry.id === id);
+    return found
+      ? route.fulfill({ json: { item: { id, name: found.name, hash: found.hash, appid: 1067, icon: null, firstSeen: now }, ticks: 30, candles } })
+      : route.fulfill({ status: 404, json: { error: '没有找到这件商品。' } });
+  });
+}
+
+for (const failing of ['overview', 'items', '{overview,items}'])
+  test(`a failed ${failing} request leaves only the error and its retry`, async ({ page }) => {
+    let broken = true;
+    await quotes(page);
+    await page.route(`**/api/market/${failing}`, (route) =>
+      broken ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+    );
+    await page.goto('/market/');
+    const alert = page.getByRole('alert').filter({ hasText: '行情数据加载失败，请稍后再试。' });
+    await expect(alert).toBeVisible();
+    await expect(page.getByText('正在加载行情…')).toHaveCount(0);
+    await expect(page.getByText('加载中…')).toHaveCount(0);
+    broken = false;
+    await alert.getByRole('button', { name: '重新加载' }).click();
+    await expect(alert).toHaveCount(0);
+    await expect(page.locator('.market-name')).toHaveCount(5);
+  });
+
+test('the search finds skins by the Chinese vehicle name and survives a reload', async ({ page }) => {
+  await quotes(page, { ...items, items: [...items.items, item(6, "Leopard 2A6 '100' National Training Center", 4, 1, 'skin', 'germany', 'tank')] });
+  await page.goto('/market/');
+  const names = page.locator('.market-name'), search = page.getByRole('searchbox', { name: '搜索商品' });
+  await expect(names).toHaveCount(6);
+  for (const query of ['豹2A6', '豹 2A6']) {
+    await search.fill(query);
+    await expect(names).toHaveText(["Leopard 2A6 '100' National Training Center"]);
+  }
+  await expect(page).toHaveURL(/[?&]q=%E8%B1%B9/);
+  await page.reload();
+  await expect(search).toHaveValue('豹 2A6');
+  await expect(names).toHaveCount(1);
+  // The address of an item is only about the item; back in the list the search is there again.
+  await search.fill('虎式');
+  await expect(names).toHaveText(['虎式坦克涂装']);
+  await names.first().click();
+  await expect(page).toHaveURL(/\/market\/\?item=1$/);
+  await page.reload();
+  await expect(search).toHaveValue('虎式');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/market\/\?q=/);
+  await expect(search).toHaveValue('虎式');
+  await search.fill('');
+  await expect(page).toHaveURL(/\/market\/$/);
+  await page.reload();
+  await expect(names).toHaveCount(6);
+  await expect(search).toHaveValue('');
+});
+
+test('a link to an unknown item says so and opens the list', async ({ page }) => {
+  await quotes(page);
+  const notice = page.getByRole('status').filter({ hasText: '没有找到链接里的商品，已打开商品列表。' });
+  for (const id of ['99999999', 'abc']) {
+    await page.goto(`/market/?item=${id}`);
+    await expect(notice).toBeVisible();
+    await expect(page.locator('.market-name')).toHaveCount(5);
+  }
+  await page.goto('/market/?item=99999999');
+  await expect(notice).toBeVisible();
+  await expect(page).toHaveURL(/\/market\/$/);
+  await notice.getByRole('button', { name: '关闭' }).click();
+  await expect(notice).toHaveCount(0);
+  await page.goto('/market/?item=2');
+  await expect(page.getByRole('heading', { name: '黄金箱', level: 2 })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
