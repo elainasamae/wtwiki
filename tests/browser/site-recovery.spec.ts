@@ -114,6 +114,24 @@ test('replays ignores invalid bookmark dates instead of silently shifting the qu
   expect(params.has('to')).toBe(true);
 });
 
+test('overlong feedback remains editable across reloads and cannot be sent', async ({ page }) => {
+  await page.goto('/feedback/');
+  const field = page.locator('#feedback-content');
+  const submit = page.locator('.feedback-actions button');
+  const draft = '测'.repeat(4000) + '尾';
+  await field.fill(draft);
+  await expect(field).toHaveValue(draft);
+  await expect(submit).toBeDisabled();
+  await page.reload();
+  await expect(field).toHaveValue(draft);
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#feedback-limit')).toContainText('精简');
+  await expect(submit).toBeDisabled();
+  await field.fill(draft.slice(1));
+  await expect(page.locator('#feedback-limit')).toHaveCount(0);
+  await expect(submit).toBeEnabled();
+});
+
 test('feedback keeps the input on activation and counts characters against the actual limit', async ({
   page,
 }) => {

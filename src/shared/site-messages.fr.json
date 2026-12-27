@@ -3846,5 +3846,6 @@
   "没有找到链接里的商品，已打开商品列表。": "L’objet du lien est introuvable. La liste des objets est affichée.",
   "没有找到链接里的载具，已打开科技树。": "Le véhicule du lien est introuvable. L’arbre de recherche est affiché.",
   "没有找到链接里的国家或兵种，已打开科技树。": "La nation ou la branche du lien est introuvable. L’arbre de recherche est affiché.",
-  "没有找到该商品。": "Objet introuvable."
+  "没有找到该商品。": "Objet introuvable.",
+  "反馈内容超过 4000 个字符，请精简后再发送。": "Le message dépasse 4 000 caractères. Raccourcissez-le avant de l’envoyer."
 }

@@ -3846,5 +3846,6 @@
   "没有找到链接里的商品，已打开商品列表。": "No se encontró el artículo del enlace. Se muestra la lista de artículos.",
   "没有找到链接里的载具，已打开科技树。": "No se encontró el vehículo del enlace. Se muestra el árbol tecnológico.",
   "没有找到链接里的国家或兵种，已打开科技树。": "No se encontró la nación o la rama del enlace. Se muestra el árbol tecnológico.",
-  "没有找到该商品。": "Artículo no encontrado."
+  "没有找到该商品。": "Artículo no encontrado.",
+  "反馈内容超过 4000 个字符，请精简后再发送。": "El mensaje supera los 4000 caracteres. Acórtalo antes de enviarlo."
 }

@@ -7,7 +7,9 @@ import { sendAnonymousForm } from '../shared/form-mail';
 import { createTabDraft } from '../shared/tab-draft';
 import './styles.css';
 
-const useFeedbackDraft = createTabDraft('wt-feedback-draft', { message: 4000 });
+// Keep the entire paste in the draft. The limit applies only when sending.
+const useFeedbackDraft = createTabDraft('wt-feedback-draft', { message: Infinity });
+const LIMIT = 4000;
 
 function FeedbackPage() {
   const [{ message }, setDraft] = useFeedbackDraft();
@@ -17,10 +19,11 @@ function FeedbackPage() {
   const field = useRef<HTMLTextAreaElement>(null);
   // Spaces and empty lines alone are no message.
   const empty = !message.trim();
+  const tooLong = message.length > LIMIT;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || tooLong) return;
     const content = message.trim();
     if (!content) {
       setError('请先填写反馈内容。');
@@ -61,13 +64,15 @@ function FeedbackPage() {
       </section> : <form className="feedback-panel" onSubmit={submit} aria-busy={state === 'sending'}>
         <label htmlFor="feedback-content">{uiText("反馈内容")}</label>
         <p id="feedback-note">{uiText("无需登录或填写邮箱。内容将通过 FormSubmit 匿名转发给网站维护者。")}</p>
-        <textarea id="feedback-content" ref={field} autoComplete="off" aria-describedby="feedback-note" required maxLength={4000}
+        <textarea id="feedback-content" ref={field} autoComplete="off" required
+          aria-invalid={tooLong || undefined} aria-describedby={tooLong ? 'feedback-note feedback-limit' : 'feedback-note'}
           placeholder={uiText("遇到了什么问题，或希望网站怎样改进？")} value={message} readOnly={state === 'sending'}
           onChange={event => { setDraft({ message: event.target.value }); setError(''); }} />
-        {uiText(error && <p role="alert">{uiText(error)}</p>)}
+        {tooLong && <p role="alert" id="feedback-limit">{uiText('反馈内容超过 4000 个字符，请精简后再发送。')}</p>}
+        {error && <p role="alert">{uiText(error)}</p>}
         <div className="feedback-actions">
-          <span>{uiText(message.length.toLocaleString())} / 4,000</span>
-          <button className="primary-button" type="submit" disabled={empty || state === 'sending'}>
+          <span>{uiText(message.length.toLocaleString())} / {uiText(LIMIT.toLocaleString())}</span>
+          <button className="primary-button" type="submit" disabled={empty || tooLong || state === 'sending'}>
             <Send size={16} aria-hidden="true" />{uiText(state === 'sending' ? '正在发送…' : '匿名发送')}
           </button>
         </div>
