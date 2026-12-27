@@ -34,7 +34,7 @@ test.describe('phone', () => {
 
   test('the market keys fit a finger', async ({ page }) => {
     await page.goto('/market/');
-    for (const keys of ['.market-tabs button', '.market-kinds button', '.market-toolbar :is(select,input,.market-colors)'])
+    for (const keys of ['.market-tabs button', '.market-kinds button', '.market-toolbar :is(select,input,.market-colors)', '.market-columns'])
       expect(await height(keys)(page), keys).toBeGreaterThanOrEqual(40);
   });
 
