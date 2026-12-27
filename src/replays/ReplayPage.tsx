@@ -344,7 +344,8 @@ export default function ReplayPage() {
             <p>{uiText("输入完整昵称，查找最近完成的战斗。")}</p>
           </div>
         </div>
-        <form className="replay-search" onSubmit={(event) => void search(event)}>
+        {/* An empty or wrong field is named below the form in the language of the page, for both buttons: no bubble of the browser. */}
+        <form className="replay-search" noValidate onSubmit={(event) => void search(event)}>
           <label className="replay-name">{uiText("玩家昵称")}<input
               ref={nameField}
               aria-invalid={(checked && !!nameProblem) || undefined}
