@@ -20,6 +20,21 @@ import {
 } from '../src/shot/game';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+
+test('APG-83 data retains the game version and the sources of its search modes', () => {
+  const aircraft = json('Data/aircraft-radar-details.json').vehicles.f_16c_block_52_aesa;
+  assert.match(aircraft.version, /^\d+\.\d+\.\d+\.\d+$/);
+  const radar = aircraft.radars.find((item: { model: string }) => item.model === 'AN/APG-83');
+  const modes = radar.modes.filter((mode: { kind: string }) => mode.kind === 'search');
+  assert.ok(modes.length > 0);
+  for (const mode of modes) {
+    const source = new URL(mode.source);
+    assert.equal(source.protocol, 'https:');
+    assert.ok(source.pathname.includes(`/${aircraft.commit}/`));
+    assert.ok(source.pathname.endsWith(`/${radar.sensorPath}`));
+  }
+});
+
 const damage: DamageModel = json('Data/shot/damage-model.json');
 // The stat card's tables as update-ground-ammunition.mjs reads them from the same game files.
 const tables = {
@@ -105,7 +120,12 @@ test('every released tree vehicle has every tab of the detail card', () => {
       released++;
       const id = vehicle.unit_id;
       if (!specifications[id]) missing.push(`${id}: specifications`);
-      if (!mods[id]?.categories?.length && !(vehicle.group_id && mods[vehicle.group_id])) missing.push(`${id}: modifications`);
+      if (mods[id]?.no_modifications === true) {
+        assert.equal(id, 'ju_88g_1_mistel');
+        assert.equal(mods[id].source, 'datamine');
+        assert.deepEqual(mods[id].categories, []);
+        assert.equal(mods[id].mod_count, 0);
+      } else if (!mods[id]?.categories?.length && !(vehicle.group_id && mods[vehicle.group_id])) missing.push(`${id}: modifications`);
       if (type === 'aviation' || type === 'helicopter') {
         if (!loadouts[id]) missing.push(`${id}: loadouts`);
       } else if (!ammunition[id] || (type === 'ground' && !ammunition[id].weapons?.length && !ammunition[id].no_weapons)) missing.push(`${id}: ammunition`);
@@ -115,6 +135,7 @@ test('every released tree vehicle has every tab of the detail card', () => {
   assert.deepEqual(missing, []);
   // The example the user gave: the FK-2000 lists its missiles next to its cannons.
   const fk2000 = ammunition.cn_fk_2000;
+  assert.equal(fk2000.source, 'datamine');
   assert.deepEqual(fk2000.weapons.map((w: { role: string }) => w.role), ['main', 'special']);
   const missile = fk2000.ammunition.find((round: { weapon_index: number }) => round.weapon_index === 1);
   assert.equal(missile.type, 'SAM');

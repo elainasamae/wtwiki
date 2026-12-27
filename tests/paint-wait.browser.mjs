@@ -44,7 +44,17 @@ try {
   assert(stroke < 12000 * loose, 'the stroke took ' + stroke);
   await page.evaluate(() => {
     /** What the stage says, and the longest time without an answer. */
-    const seen = (window.seen = { said: new Set(), longest: 0 });
+    const seen = (window.seen = { said: new Set(), longest: 0, views: 0 });
+    // facesSeen reads a single 1000-wide attachment, lookAround reads five per
+    // view (1000 on software renderers, 1400 on larger hardware displays).
+    // A background preview of a different fitting must wait outside the check.
+    const gl = document.querySelector('#stage canvas').getContext('webgl2');
+    const read = gl.readPixels;
+    gl.readPixels = function (...args) {
+      if ((args[2] === 1000 || args[2] === 1400) && document.querySelector('.paint-app').inert)
+        seen.views++;
+      return read.apply(this, args);
+    };
     let last = performance.now();
     seen.timer = setInterval(() => {
       const now = performance.now();
@@ -72,6 +82,8 @@ try {
       };
     });
   assert(check < 45000 * loose, 'the check took ' + check);
+  const reads = await page.evaluate(() => window.seen.views);
+  assert.equal(reads, 74 + 33 * 5, 'only the fitted model is read during preflight');
   assert(steps > 8, 'only ' + steps + ' steps');
   assert(longest < 8000 * loose, 'no answer for ' + longest);
   const views = notices.flatMap((s) => s.match(/对比各视角 (\d+)\/33/)?.slice(1).map(Number) ?? []);
@@ -81,7 +93,7 @@ try {
   assert.equal(await page.evaluate(() => document.querySelector('.paint-app').inert), false);
   assert.equal(await page.getAttribute('#stage', 'data-state'), 'ready');
   assert.deepEqual(errors, []);
-  console.log('Without a graphics card', { stroke, check, steps, longest });
+  console.log('Without a graphics card', { stroke, check, steps, longest, reads });
 } finally {
   await browser.close();
 }

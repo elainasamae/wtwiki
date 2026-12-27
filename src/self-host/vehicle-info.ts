@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { navalAmmunition } from '../tree/navalAmmunition';
 import {
   armamentRoles,
   armourParts,
@@ -461,7 +462,8 @@ export function createVehicleInfoHandler(options: Options) {
           ? { aircraft: true, weapons: guns.map((gun) => withChinese(gun)) }
           : null;
       } else {
-        result[section] = withChinese(clean(detail(release, section, unit)));
+        const data = clean(detail(release, section, unit));
+        result[section] = withChinese(naval && section === 'ammunition' ? navalAmmunition(data) : data);
       }
     }
     return { ...result, alternatives };

@@ -303,13 +303,17 @@ export function unwrap(homes: Homes, size: number): Atlas | undefined {
       uv[2 * n] = (uv[2 * n] * scale + p.x - p.left) / size;
       uv[2 * n + 1] = (uv[2 * n + 1] * scale + p.y - p.top) / size;
     }
-    const g = new T.BufferGeometry();
-    g.setIndex(mesh.geometry.index);
-    for (const [key, a] of Object.entries(mesh.geometry.attributes)) g.setAttribute(key, a);
-    g.setAttribute('editUV', new T.BufferAttribute(uv, 2));
-    mesh.geometry = g;
+    attachEditUV(mesh, uv);
   }
   return { patches: charts.map(({ patch }) => patch), size, scale };
+}
+/** Shared geometry, including the game's UVs, must also stay intact on a cache hit. */
+export function attachEditUV(mesh: T.Mesh, uv: Float32Array) {
+  const g = new T.BufferGeometry();
+  g.setIndex(mesh.geometry.index);
+  for (const [key, a] of Object.entries(mesh.geometry.attributes)) g.setAttribute(key, a);
+  g.setAttribute('editUV', new T.BufferAttribute(uv, 2));
+  mesh.geometry = g;
 }
 function longest(runs: number[]) {
   const order = Array.from({ length: runs.length / 3 }, (_, i) => i * 3).sort(

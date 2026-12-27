@@ -38,7 +38,7 @@ import {
   navalRoles,
   penetrationTitles,
 } from './detailNames';
-import { formatNumber, loadDetail, loadModNames, vehicleName } from './data';
+import { formatNumber, loadDetail, loadModNames, readJson, vehicleName } from './data';
 import type {
   DetailTab,
   Json,
@@ -1397,6 +1397,8 @@ function Modifications({
     return entries.map((mod) => ({ mod, column: offset + Math.max(numeric(mod.column), 1) }));
   });
   const mods = positionedMods.map(({ mod }) => mod);
+  if (!mods.length && data.no_modifications === true)
+    return <div className="empty-detail"><p>{uiText('该载具没有可研发的改装件')}</p></div>;
   if (!mods.length) return <Empty />;
   const requirements = object(data.tier_requirements) as TierRequirements;
   const planMods = mods.map((mod) => ({
@@ -1664,6 +1666,15 @@ export default function VehicleDetails({
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [copied, setCopied] = useState('');
+  // Start the two-step manifest lookup as soon as the user aims at the tab.
+  // readJson shares pending requests with the click and retries rejected requests.
+  function prepareLoadouts() {
+    if (tab !== 'loadouts') void loadDetail(country, type, vehicle, 'loadouts').catch(() => {});
+  }
+  useEffect(() => {
+    if (type === 'aviation' || type === 'helicopter')
+      void readJson('vehicle-details/index.json').catch(() => {});
+  }, [type]);
   useEffect(() => {
     const current = dialog.current;
     current?.showModal();
@@ -1810,6 +1821,8 @@ export default function VehicleDetails({
               tabIndex={tab === item.id ? 0 : -1}
               key={item.id}
               className={tab === item.id ? 'active' : ''}
+              onPointerEnter={item.id === 'loadouts' ? prepareLoadouts : undefined}
+              onFocus={item.id === 'loadouts' ? prepareLoadouts : undefined}
               onClick={() => setTab(item.id)}
               onKeyDown={(event) => {
                 if (

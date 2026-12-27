@@ -10,6 +10,7 @@ import type {
 } from './types';
 import { readVehicleDetail } from './detailData';
 import { nameRounds } from './displayNames';
+import { navalAmmunition } from './navalAmmunition';
 import { loadSales } from './sales';
 import { addSiteMessages, siteLanguage } from '../shared/site-language';
 
@@ -128,6 +129,7 @@ export async function loadDetail(
     loadoutNamesRequest,
     apsRequest,
   ]);
+  if (tab === 'ammunition' && (type === 'ship' || type === 'boat')) return navalAmmunition(detail);
   if (detail && aps) return { ...detail, aps };
   if (detail && loadoutNames && Array.isArray(detail.weapons)) {
     return {

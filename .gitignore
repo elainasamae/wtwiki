@@ -46,3 +46,7 @@ __pycache__/
 **/credentials.json
 **/cookies.txt
 **/cookies.json
+
+# Local extracted-resource work directories
+/.res-work/
+/.res-camo/

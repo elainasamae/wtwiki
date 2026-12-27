@@ -521,7 +521,7 @@ export default function MissilePage() {
                 {uiText("制导类型")}
                 <select value={kind} onChange={(e) => setKind(e.target.value)}>
                   {['全部', ...new Set(data.missiles.map(guidance))].map((k) => (
-                    <option key={k}>{uiText(k)}</option>
+                    <option key={k} value={k}>{uiText(k)}</option>
                   ))}
                 </select>
               </label>

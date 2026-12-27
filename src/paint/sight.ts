@@ -34,8 +34,13 @@ const PIECE = 0.6;
 
 /** Keeps the side of a plane (x, y, z, distance) on which the sum is positive. Corners have `size` numbers each. */
 export function cut(corners: number[], size: number, [a, b, c, d]: number[]) {
-  const out: number[] = [];
   const side = (i: number) => a * corners[i] + b * corners[i + 1] + c * corners[i + 2] + d;
+  // Most faces under a wide brush are inside all six planes. Reuse the polygon until
+  // a plane actually clips it. Neither this operation nor its callers mutate the input.
+  let first = 0;
+  while (first < corners.length && side(first) >= 0) first += size;
+  if (first === corners.length) return corners;
+  const out: number[] = [];
   for (let i = 0; i < corners.length; i += size) {
     const j = (i + size) % corners.length,
       here = side(i),

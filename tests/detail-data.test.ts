@@ -3,7 +3,23 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { readVehicleDetail } from '../src/tree/detailData';
+import { navalAmmunition } from '../src/tree/navalAmmunition';
 import type { JsonObject } from '../src/tree/types';
+
+test('naval cards group game rounds by gun and keep existing Wiki groups intact', () => {
+  const rounds = [{ weapon_index: 1, type: 'HE' }, { weapon_index: 0, type: 'AP' }];
+  const source = { weapons: [{ role: 'main', name: 'Main', ammunition: 50 }, { role: 'secondary', name: 'Aux', ammunition: 100 }], ammunition: rounds };
+  const card = navalAmmunition(source)!;
+  const weapons = card.weapons as JsonObject[];
+  assert.equal(card.naval, true);
+  assert.equal(weapons[0].role, 'primary');
+  assert.equal(weapons[0].ammunition_count, 50);
+  assert.deepEqual(weapons.map((gun) => gun.ammunition), [[rounds[1]], [rounds[0]]]);
+  assert.equal(source.weapons[0].ammunition, 50);
+  assert.equal(navalAmmunition(card), card);
+  const missingIndex = { ...source, ammunition: [{ weapon_index: 2 }] };
+  assert.equal(navalAmmunition(missingIndex), missingIndex);
+});
 
 test('each released tech tree vehicle has a usable performance record and matching detail file', () => {
   const read = (file: string) => JSON.parse(readFileSync(`Data/${file}`, 'utf8'));

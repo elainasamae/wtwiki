@@ -22,6 +22,8 @@ async function radarRoutes(page: Page, response: () => unknown = () => fixture) 
   await page.route(/https:\/\/static\.encyclopedia\.warthunder\.com\//, (route) => route.abort());
 }
 async function open(page: Page, vehicle = id) {
+  const search = page.locator('.mt-search[aria-expanded="false"]');
+  if (await search.isVisible()) await search.click();
   await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill(vehicle);
   await page.locator(`[data-vehicle-id="${vehicle}"]`).getByRole('button', { name: /查看 .* 详情/ }).click();
   await page.getByRole('tab', { name: '辅助设备', exact: true }).click();
@@ -65,7 +67,7 @@ for (const width of [1440, 390]) test(`radar modes and keyboard remain usable at
   await expect(search).toContainText('未提供');
   await expect(search).toContainText('多普勒处理');
   await expect(search).not.toContainText('脉冲多普勒');
-  await expect(search.getByRole('link', { name: '模式原始配置' })).toHaveAttribute('href', `${source}#/search`);
+  await expect(search.locator('.radar-scan')).toContainText('-60° ～ 60°');
   expect(await radar.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.keyboard.press('Space');
   await expect(search).not.toHaveAttribute('open', '');
@@ -123,7 +125,7 @@ test('a late radar response cannot leak into another aircraft', async ({ page })
   await expect(page.getByRole('region', { name: '机载雷达', exact: true })).toHaveCount(0);
 });
 
-test('actual APG-83 radar data renders without treating unknown counts as zero', async ({ page }) => {
+test('actual APG-83 radar displays tracking limits and scan patterns', async ({ page }) => {
   await page.route(/https:\/\/static\.encyclopedia\.warthunder\.com\//, (route) => route.abort());
   await page.goto('/tree/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '空军', exact: true }).click();
@@ -132,7 +134,8 @@ test('actual APG-83 radar data renders without treating unknown counts as zero',
   await expect(radar).toContainText('AN/APG-83');
   await expect(radar.locator('h4 .radar-array-badge')).toHaveText('AESA');
   await expect(radar.locator('h4 .radar-array-badge')).toHaveCSS('color', 'rgb(185, 237, 255)');
-  await expect(radar).toContainText(/游戏数据版本 \d+\.\d+\.\d+\.\d+/);
+  const apg = radar.locator('.aircraft-radar-card').filter({ hasText: 'AN/APG-83' });
+  await expect(apg.locator('.radar-overview')).toContainText('40 个');
   await expect(radar.locator('.radar-configuration')).toHaveCount(0);
   await expect(radar).not.toContainText('完整参数尚未核实');
   await radar.locator('.radar-modes details').first().locator('summary').click();
@@ -159,6 +162,7 @@ test('optional configuration annotations and unresolved modes stay hidden', asyn
 test('missing equipment data does not hide independent radar data; null RCS stays unknown', async ({ page }) => {
   const data = structuredClone(fixture);
   data.radars[0].modes[0].referenceDetection!.rcsM2 = null;
+  data.radars[0].modes[0].trackingTargetsMax = null;
   await radarRoutes(page, () => data);
   await page.route('**/vehicle-auxiliary-equipment.json', (route) => route.fulfill({ json: { vehicles: {} } }));
   await page.goto('/tree/', { waitUntil: 'domcontentloaded' });
@@ -168,6 +172,7 @@ test('missing equipment data does not hide independent radar data; null RCS stay
   await expect(radar).toBeVisible();
   await radar.locator('.radar-modes summary').first().click();
   await expect(radar).toContainText('95 km（目标 RCS 未提供）');
+  await expect(radar.locator('.radar-mode-body')).toContainText('同时跟踪上限（模式配置）未提供');
   await expect(page.locator('.equipment-grid')).toHaveCount(0);
 });
 
@@ -187,11 +192,11 @@ test('actual F-15E uses verified AN/APG-70 model naming', async ({ page }) => {
 test('actual Su-25TM Kopyo-25 model remains without configuration annotations', async ({ page }) => {
   await page.route(/https:\/\/static\.encyclopedia\.warthunder\.com\//, (route) => route.abort());
   await page.goto('/tree/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /苏联 USSR/ }).click();
+  await page.getByRole('button', { name: '苏联', exact: true }).click();
   await page.getByRole('button', { name: '空军', exact: true }).click();
   await open(page, 'su_25tm');
   const radar = page.getByRole('region', { name: '机载雷达', exact: true });
-  await expect(radar.getByRole('heading', { level: 4 })).toContainText('矛-25');
+  await expect(radar.getByRole('heading', { level: 4, name: /矛-25/ })).toBeVisible();
   await expect(radar.locator('.radar-configuration')).toHaveCount(0);
   await expect(radar.getByRole('link', { name: '型号名称来源' })).toHaveCount(0);
   await page.screenshot({ path: 'artifacts/aircraft-radar-real-su25tm.png' });

@@ -67,7 +67,7 @@ export function modificationName(mod: Modification): string {
     if (gun[2] === 'belt_pack') return turret ? `Turret ${caliber} mm belts` : `Offensive ${caliber} mm belts`;
     return `New ${caliber} mm ${cannon ? 'cannons' : 'MGs'}${turret ? ' (turret)' : ''}`;
   }
-  const shell = /^(\d+)mm_.*?_?(APDS_FS|APDS|HEAT_FS|HESH|SAPHEI|SAP|ATGM|AHEAD|HE_AB|HE_DF|HEI|HE|AP|AA|AAVT|special_common)(?:_|$)/i.exec(name);
+  const shell = /^(\d+)mm_.*?_?(APDS_FS|APDS|HEAT_FS|HESH|SAPHEI|SAP|ATGM|AHEAD|HE_AB|HE_DF|HEI|HE|APCBC|AP|AA|AAVT|special_common)(?:_|$)/i.exec(name);
   if (shell && /_ammo_pack$/i.test(name)) return `${shell[1]} mm ${/radio_fu[sz]e/i.test(name) ? 'HE-VT' : shell[2].toLowerCase() === 'special_common' ? 'SAP' : shell[2].toUpperCase().replace('_', '-')}`;
   if (/_tow_2a?_ammo_pack$/i.test(name)) return /2a_/i.test(name) ? 'TOW-2A' : 'TOW-2B';
   return name;
@@ -80,12 +80,12 @@ export const chineseModification = (name: string) => name
   .replace(/^New ([\d.,]+) mm cannons( \(turret\))?$/, (_, caliber: string, turret?: string) => `新 ${caliber} 毫米${turret ? '炮塔' : ''}机炮`)
   .replace(/^New ([\d.,]+) mm MGs( \(turret\))?$/, (_, caliber: string, turret?: string) => `新 ${caliber} 毫米${turret ? '炮塔' : ''}机枪`)
   .replace(/^(.+?)[. ]*gun pod$/, '$1 机炮吊舱')
-  .replace(/^([\d.]+) (mm|cm|inch) (?:Type (\d+) )?(shrapnel|SAP|HE-TF|HE-VT|HE|APHE|AP|APDS-FS|APDS|HEAT-FS|HESH|SAPHEI|HEI|ATGM|AHEAD|HE-AB|HE-DF)$/i, (_, caliber: string, unit: string, type: string | undefined, kind: string) =>
+  .replace(/^([\d.]+) (mm|cm|inch) (?:Type (\d+) )?(shrapnel|SAP|HE-TF|HE-VT|HE|APHE|APCBC|AP|APDS-FS|APDS|HEAT-FS|HESH|SAPHEI|HEI|ATGM|AHEAD|HE-AB|HE-DF)$/i, (_, caliber: string, unit: string, type: string | undefined, kind: string) =>
     `${caliber} ${({ mm: '毫米', cm: '厘米', inch: '英寸' } as Record<string, string>)[unit.toLowerCase()]} ${type ? `${[...type].map((digit) => '零一二三四五六七八九'[Number(digit)]).join('')}式` : ''}${shells[kind.toUpperCase()]}`)
   .replace(/^Degaussing Coils$/, '消磁线圈')
   .replace(/^(\d+) octane fuel( usage)?$/, (_, grade: string, usage?: string) => (usage ? `使用 ${grade} 号汽油` : `${grade} 号汽油`));
 const shells: Readonly<Record<string, string>> = {
-  SHRAPNEL: '榴霰弹', SAP: '半穿甲弹', 'HE-TF': '定时引信榴弹', 'HE-VT': '近炸引信榴弹', HE: '高爆弹', APHE: '穿甲榴弹', AP: '穿甲弹', 'APDS-FS': '尾翼稳定脱壳穿甲弹', APDS: '脱壳穿甲弹', 'HEAT-FS': '尾翼稳定破甲弹',
+  SHRAPNEL: '榴霰弹', SAP: '半穿甲弹', 'HE-TF': '定时引信榴弹', 'HE-VT': '近炸引信榴弹', HE: '高爆弹', APCBC: '被帽风帽穿甲弹', APHE: '穿甲榴弹', AP: '穿甲弹', 'APDS-FS': '尾翼稳定脱壳穿甲弹', APDS: '脱壳穿甲弹', 'HEAT-FS': '尾翼稳定破甲弹',
   HESH: '碎甲弹', SAPHEI: '半穿甲燃烧榴弹', HEI: '高爆燃烧弹', ATGM: '反坦克导弹', AHEAD: '可编程空爆弹', 'HE-AB': '空爆榴弹', 'HE-DF': '防空榴弹',
 };
 

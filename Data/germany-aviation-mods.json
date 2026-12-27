@@ -64698,6 +64698,15 @@
       "total_research_rp": 8410,
       "total_purchase_sl": 9490,
       "game_version": "2.63.0.32"
+    },
+    "ju_88g_1_mistel": {
+      "vehicle": "Mistel 2",
+      "source": "datamine",
+      "no_modifications": true,
+      "categories": [],
+      "mod_count": 0,
+      "total_research_rp": 0,
+      "total_purchase_sl": 0
     }
   }
 }

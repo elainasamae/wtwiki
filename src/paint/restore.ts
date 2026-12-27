@@ -122,13 +122,16 @@ export function partLooks(
           ${
             wide
               ? `
-          vec4 stroke = texture2D(ink, spot), picture = texture2D(decals, spot);
+          vec4 stroke = texture2D(ink, spot);
           if (stroke.a > .004 && !strange(inkOwner, spot, at, middle, steps, refits))
             mine = vec4(lay(mine.rgb, stroke.rgb, stroke.a), stroke.a);
+          #if ${paint.decals ? 1 : 0}
+          vec4 picture = texture2D(decals, spot);
           if (picture.a > .004 && !strange(decalOwner, spot, at, middle, steps, refits))
             mine = vec4(
               lay(mine.rgb, sRGBTransferEOTF(vec4(picture.rgb / picture.a, 1.)).rgb, picture.a),
-              max(mine.a, picture.a));`
+              max(mine.a, picture.a));
+          #endif`
               : ''
           }
           return mine;
@@ -162,7 +165,7 @@ export function partLooks(
             bool need = false;
             for (int k = 0; k < 9; k++) {
               vec2 by = vec2(float(k % 3) - 1., float(k / 3) - 1.);
-              vec4 mine = wanted(work + editRight * by.x + editUp * by.y),
+              vec4 mine = k == 4 ? here : wanted(work + editRight * by.x + editUp * by.y),
                 game = texture2D(baked, b + right * by.x + up * by.y);
               vec3 apart = abs(sqrt(mine.rgb) - sqrt(lay(usual, game.rgb, game.a)));
               need = need || (mine.a == 0. && game.a > .004) ||

@@ -18,6 +18,7 @@ import {
 import { inked, isWhole, skinZip, type Part } from './skin';
 import { partLooks, type Look } from './restore';
 import { unwrap, bake, type Atlas } from './atlas';
+import { preparationKey, readPrepared, restoreAtlas, restoreCoverage, savePrepared } from './prepared';
 let atlas: Atlas | undefined;
 import {
   BARE,
@@ -537,6 +538,9 @@ async function start() {
     ? (armorModels as Record<string, { source: string; file: string; refits: Refit[] }>)[id]
     : undefined;
   if (armor && armor.source !== vehicle.file) throw Error('防护改装模型版本不匹配');
+  const editSize = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
+  const cacheKey = preparationKey(armor?.file ?? vehicle.file, editSize, bindings);
+  const prepared = !skins ? readPrepared(cacheKey) : undefined;
   const loaded = await loadExteriorModel(
     (skins
       ? '/shot/aircraft/'
@@ -686,7 +690,16 @@ async function start() {
     return clothAt(clothOf(mesh), x, y) < BARE;
   }
   // What shares its texture goes to the layer over the whole vehicle, with any of the vehicle's fittings.
-  mark(() => true);
+  const coverage = [...masks.keys()].map(part => marksOf(part).data);
+  const saved = await prepared;
+  // The fitted armor changes masks in place. Never reuse its currently visible subset.
+  const reused = !armor && restoreCoverage(saved, coverage);
+  if (reused) {
+    for (const mask of masks.values()) mask.needsUpdate = true;
+  } else {
+    mark(() => true);
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+  }
   {
     // All faces of a material have the coordinates of the layer, or none of them is painted there.
     const wide = new Set(
@@ -731,8 +744,14 @@ async function start() {
     for (const mat of twins.values()) materials.add(mat);
   }
   if (homes.size) {
-    const width = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
-    atlas = unwrap(homes, width);
+    const width = editSize;
+    const layout = restoreAtlas(saved, homes, width);
+    atlas = layout ?? unwrap(homes, width);
+    stage.dataset.layout = layout ? 'cached' : 'computed';
+    if (!skins && atlas && (!layout || (!armor && !reused))) {
+      void savePrepared(cacheKey, armor ? [] : coverage, homes, atlas);
+    }
+    if (!layout) await new Promise<void>(resolve => setTimeout(resolve, 0));
     get('atlasInfo').textContent = atlas
       ? '独立 UV · ' +
         atlas.patches.length +
@@ -836,6 +855,14 @@ async function start() {
   grid.material.opacity = 0.13;
   grid.position.y = box.min.y - 0.02;
   scene.add(grid);
+  // Let the GPU compile without freezing loading feedback. Fall through to normal
+  // rendering for drivers that do not support parallel compilation.
+  if (renderer.extensions.has('KHR_parallel_shader_compile')) {
+    await Promise.race([
+      renderer.compileAsync(scene, camera).catch(() => undefined),
+      new Promise<void>(resolve => setTimeout(resolve, 1500)),
+    ]);
+  }
   const opposite = get<HTMLElement>('opposite'),
     preview = get<HTMLInputElement>('preview');
   const second = camera.clone();
@@ -1432,11 +1459,15 @@ async function start() {
         !off.length && lastSight?.setup === state
           ? Promise.resolve(lastSight.faces)
           : facesSeen(renderer, model, async (share) => {
-              // Background preview work must not compete with a stroke or drag.
-              while (!gone && !urgent && (active || drag !== undefined))
-                await new Promise((done) => setTimeout(done, 80));
               if (previewSight?.progress) await previewSight.progress(share);
               else await breathe();
+              // A check can be waiting for these exact faces (progress), or for a
+              // camouflage layer (urgent). Recheck after yielding to the page.
+              while (
+                !gone && !urgent &&
+                (active || drag !== undefined || (occupied && !previewSight?.progress))
+              )
+                await new Promise((done) => setTimeout(done, 80));
             });
       if (!off.length) {
         previewSight = { setup: state, faces: looking };

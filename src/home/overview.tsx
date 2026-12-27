@@ -163,7 +163,10 @@ function Spark({ values }: { values: (number | null)[] }) {
 export function GainersTile() {
   const data = useData<{ items?: Gainer[] }>('/api/market/items?top=5');
   const items = (Array.isArray(data?.items) ? data.items : [])
-    .filter((item) => Number.isFinite(item?.change24) && item.change24! > 0 && Array.isArray(item.spark))
+    .filter((item) => Number.isSafeInteger(item?.id) && item.id > 0 &&
+      typeof item.name === 'string' && item.name.trim() &&
+      Number.isFinite(item.change24) && item.change24! > 0 &&
+      Array.isArray(item.spark) && item.spark.every(value => value === null || Number.isFinite(value)))
     .sort((a, b) => b.change24! - a.change24!)
     .slice(0, 5);
   return (
@@ -198,7 +201,7 @@ const [FIRST_NATION] = Object.keys(replayCountries);
 const lastNation = () => {
   try {
     const { country } = JSON.parse(localStorage.getItem('wt-settings') || '{}');
-    if (Object.hasOwn(replayCountries, country)) return country as string;
+    if (typeof country === 'string' && Object.hasOwn(replayCountries, country)) return country;
   } catch {
     /* Private browsing can disable storage. */
   }

@@ -50,6 +50,21 @@ test('the checks of every site data step accept the published data', () => {
         assert.equal(step.measure({ images: {} }, file), 0);
         continue;
       }
+      // Nightly replay exports and CDN mesh indexes are absent on a clean checkout.
+      if (step.script === 'update-replay-tables.mjs' && !existsSync(`Data/${file}`)) {
+        const bundled = file === 'replay-tables.json'
+          ? { classes: json('src/replays/unit-classes.json').units }
+          : { names: json('src/replays/weapon-names-zh.json').names };
+        assert.equal(step.measure({}, file), 0);
+        assert.ok(step.measure(bundled, file) > 0, file);
+        continue;
+      }
+      if (['shot/rounds/index.json', 'shot/xray/index.json'].includes(file) && !existsSync(`Data/${file}`)) {
+        assert.deepEqual(step.assets, [dirname(file).replaceAll('\\', '/')]);
+        assert.equal(step.measure({}, file), 0);
+        assert.equal(step.measure({ sample: 'model.glb' }, file), 1);
+        continue;
+      }
       const data = json(`Data/${file}`);
       // The checked-in historical fixture predates game-backed parameter cards.
       // Keep the new step strict: old input measures zero, then validate actual

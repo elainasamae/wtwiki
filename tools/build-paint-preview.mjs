@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { paintPage } from './paint-shell.mjs';
+import { entryPreloads } from './entry-preloads.mjs';
 const out = process.argv[2];
 assert(out, 'Supply an empty staging directory');
 const root = join(out, 'paint');
@@ -17,12 +18,16 @@ const configs = await json('src/paint/vehicles.json'),
   armor = await json('src/paint/armor.json');
 const catalogue = await json('Data/shot/exterior/index.json');
 const files = new Set();
+let early = '';
 for (const [id, base] of Object.entries(configs)) {
   assert.equal(base.file, catalogue[id]);
   if (armor[id]) assert.equal(armor[id].source, base.file);
   const file = armor[id]?.file ?? base.file;
   const b = await readFile(join('Data/shot/exterior', file));
   const gltf = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  if (id === 'ussr_2s38') early = entryPreloads('paint', {
+    model: '/paint/models/' + file,
+  });
   for (const { uri } of gltf.images) {
     assert(/^textures\/[a-f0-9]+\.webp$/.test(uri));
     files.add(uri);
@@ -53,7 +58,7 @@ const [script, style] = ['.js', '.css'].map(
       .at(-1),
 );
 const html = await paintPage(await readFile('pages/paint/index.html', 'utf8'), { script, style });
-await writeFile(join(root, 'index.html'), html);
+await writeFile(join(root, 'index.html'), html.replace(/<meta charset="[^"]+"\s*\/?>/i, tag => tag + early));
 // The page itself has no .gz: nginx puts the assistant into it (wt-chat-map.conf), which a finished .gz would skip.
 for (const path of outputs)
   await writeFile(path + '.gz', gzipSync(await readFile(path), { level: 9 }));

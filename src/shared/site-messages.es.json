@@ -901,6 +901,7 @@
   "该载具本身不携带武器": "Este vehículo no lleva armas",
   "该载具来自开发服的游戏文件，尚未在正式服上线；上线前数值可能调整，部分资料会在上线后补充。": "Este vehículo procede de los archivos del servidor de desarrollo y aún no está en el servidor principal; sus valores pueden cambiar antes del lanzamiento y algunos datos se completarán después.",
   "该载具尚未在正式服上线": "Este vehículo aún no está en el servidor principal",
+  "该载具没有可研发的改装件": "Este vehículo no tiene modificaciones investigables.",
   "该载具暂无这类资料": "Este vehículo aún no tiene este tipo de datos",
   "该坐标已固定，请先解除坐标锁定": "Esta coordenada está fijada; desbloquéala primero",
   "改进灭火设备，提高灭火速度并增加可用次数。": "Mejora el equipo de extinción de incendios: extingue más rápido y aumenta el número de usos.",

@@ -3,6 +3,7 @@
 // from aggregateVehicles (official scoreboard, split by the replay events in multi-vehicle battles).
 import type { BattlePerformance, TargetClass, VehicleBattleStats } from './core';
 import { aggregateVehicles, killDeathRatio, supportUnit, UNASSIGNED } from './vehicle-statistics';
+import { replayTablesCommit } from './game-tables';
 import classes from './unit-classes.json';
 import countries from './unit-countries.json';
 
@@ -11,10 +12,28 @@ export type ProfileBattle = Available & { startTime: number; mode?: string; vehi
 export type VehicleKind = 'ground' | 'air' | 'helicopter' | 'naval' | 'other';
 export const kindLabels: Record<VehicleKind, string> = { ground: '陆战', air: '空战', helicopter: '直升机', naval: '海战', other: '其他' };
 
-const unitClasses = (classes as { units: Record<string, string> }).units;
-const unitCountries = (countries as { units: Record<string, string> }).units;
+// Tree IDs are lowercase, whereas replay metadata preserves suffixes such as
+// M47's "_II". Fold lookup keys only: PR and event rows use the original ID.
+function byUnit(table: Record<string, string>) {
+  // applyReplayTables updates the objects in place. Prefer exact live keys and
+  // rebuild the fallback index only on the first miss after a table update.
+  let revision: string | undefined;
+  const aliases = new Map<string, string>();
+  return (id: string) => {
+    if (Object.hasOwn(table, id)) return table[id];
+    if (revision !== replayTablesCommit()) {
+      aliases.clear();
+      for (const key of Object.keys(table)) aliases.set(key.toLowerCase(), key);
+      revision = replayTablesCommit();
+    }
+    const key = aliases.get(id.toLowerCase());
+    return key === undefined ? undefined : table[key];
+  };
+}
+const unitClasses = byUnit(classes.units);
+export const vehicleCountry = byUnit(countries.units);
 export function vehicleKind(id: string): VehicleKind {
-  const type = unitClasses[id];
+  const type = unitClasses(id);
   if (!type) return 'other';
   if (type === 'exp_helicopter') return 'helicopter';
   if (['exp_fighter', 'exp_assault', 'exp_bomber'].includes(type)) return 'air';
@@ -22,7 +41,6 @@ export function vehicleKind(id: string): VehicleKind {
   if (/^exp_(destroyer|cruiser|gun_boat|torpedo_boat|naval_ferry_barge|submarine_chaser|torpedo_gun_boat|boat|ship)/.test(type)) return 'naval';
   return 'other';
 }
-export const vehicleCountry = (id: string): string | undefined => unitCountries[id];
 
 export type ProfileRow = {
   id: string;

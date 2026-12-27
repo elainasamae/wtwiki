@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createVehicleInfoHandler, matchScore, searchKey } from '../src/self-host/vehicle-info';
 
 const handler = createVehicleInfoHandler({ dataDir: 'Data' });
@@ -99,7 +100,35 @@ test('details carry Chinese names next to the wiki labels, and aircraft their gu
   assert.deepEqual(belt.penetration_mm[0], { distance_m: 10, by_angle: { '0': 30, '30': 22, '60': 11 } });
 });
 
-test('ships are found by name and answer with specifications, shells and modifications', async () => {
+test('naval search includes both fleets even when one fills the first page', async () => {
+  const ids = (type: 'boat' | 'ship'): string[] =>
+    JSON.parse(readFileSync(`Data/germany-${type}.json`, 'utf8')).vehicles.map(
+      (v: { unit_id: string }) => v.unit_id,
+    );
+  const boats = ids('boat'), ships = ids('ship');
+  const search = async (type: string, query = '') => {
+    const { status, body } = await get(
+      `/api/vehicles/search?country=germany&type=${type}&limit=50&q=${query}`, '6.6.6.2',
+    );
+    assert.equal(status, 200);
+    return body as { total: number; results: { id: string; type: string }[] };
+  };
+  const naval = await search('naval');
+  assert.equal(naval.total, ships.length + boats.length);
+  assert.equal(naval.results.length, 50);
+  const coastal = await search('boat');
+  assert.equal(coastal.total, boats.length);
+  assert.ok(coastal.results.every(r => r.type === 'boat'));
+  assert.deepEqual(coastal.results.map(r => r.id).sort(), boats.slice(0, 50).sort());
+
+  // Both Kanonenboot and R-Boot fit on the same page with this query.
+  const mixed = await search('naval', 'boot');
+  assert.deepEqual([...new Set(mixed.results.map(r => r.type))].sort(), ['boat', 'ship']);
+  assert.ok(mixed.results.some(r => r.type === 'boat' && r.id === 'germ_rboot_r41'));
+  assert.ok(mixed.results.some(r => r.type === 'ship' && r.id === 'germ_kanonenboot_k2'));
+});
+
+test('ships are found by name', async () => {
   for (const [q, id] of [
     ['Yamato', 'jp_battleship_yamato'],
     ['Bismarck', 'germ_battleship_bismarck'],
@@ -115,16 +144,9 @@ test('ships are found by name and answer with specifications, shells and modific
     assert.equal(found.body.results[0].roleName, '战列舰');
     assert.equal(found.body.results[0].battleRating.sb, null);
   }
-  // type=naval matches both fleets; type=boat only the coastal one.
-  const naval = await get('/api/vehicles/search?country=germany&type=naval&limit=50', '6.6.6.2');
-  assert.deepEqual([...new Set(naval.body.results.map((r: { type: string }) => r.type))].sort(), [
-    'boat',
-    'ship',
-  ]);
-  const boats = await get('/api/vehicles/search?country=germany&type=boat&limit=50', '6.6.6.2');
-  assert.ok(boats.body.results.every((r: { type: string }) => r.type === 'boat'));
-  assert.equal(boats.body.total, 38);
+});
 
+test('ships answer with specifications, shells and modifications', async () => {
   const iowa = await get('/api/vehicles/info?q=USS Iowa', '6.6.6.3');
   assert.equal(iowa.status, 200);
   assert.equal(iowa.body.id, 'us_battleship_iowa_class_iowa');
@@ -132,8 +154,12 @@ test('ships are found by name and answer with specifications, shells and modific
   const spec = iowa.body.specifications;
   assert.equal(spec.naval, true);
   assert.ok(spec.displacement);
-  assert.equal(typeof spec.forward_speed.rb.maximum, 'number');
-  assert.ok(spec.armour.some((zone: { part_zh: string }) => zone.part_zh === '核心舱'));
+  assert.equal(spec.forward_speed.rb, 60);
+  assert.deepEqual(spec.forward_speed.ab, { minimum: 52, maximum: 70 });
+  assert.ok(spec.armour.some((zone: { part_zh: string }) => zone.part_zh === '舰体'));
+  // The current Iowa card lists only hull and superstructure. Check the citadel on a card that has one.
+  const mkl = await get('/api/vehicles/info?id=ussr_mkl_186&sections=specifications', '6.6.6.3');
+  assert.ok(mkl.body.specifications.armour.some((zone: { part_zh: string }) => zone.part_zh === '核心舱'));
   const main = spec.armament.find((gun: { role: string }) => gun.role === 'primary');
   assert.equal(main.role_zh, '主炮');
   assert.ok(main.name_zh);

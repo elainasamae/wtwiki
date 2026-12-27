@@ -275,8 +275,8 @@ test('naval trees cover the seven fleet nations with ratings, research costs and
   ]);
   const count = (type: string) =>
     navalTrees.filter((t) => t.vehicle_type === type).reduce((s, t) => s + t.vehicles.length, 0);
-  assert.equal(count('ship'), 350);
-  assert.equal(count('boat'), 251);
+  assert.equal(count('ship'), 351);
+  assert.equal(count('boat'), 252);
   const all = navalTrees.flatMap((tree) => tree.vehicles);
   assert.equal(new Set(all.map((v) => v.unit_id)).size, all.length);
   for (const tree of navalTrees) {

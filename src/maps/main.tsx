@@ -228,6 +228,10 @@ function MapsPage() {
     return () => controller.abort();
   }, [inAirMode, air, airAttempt]);
 
+  const replayTarget = data && tracks && !airBattle ? findReplayMission(data, tracks) : undefined;
+  const player = tracks?.players.find((p) => p.slot === playerSlot);
+  const airHere = kind === 'air-replay' && airBattle && !!player;
+  const tracksHere = airHere || (kind === 'ground' && !!player && !!replayTarget && replayTarget.map.id === map?.id && replayTarget.mission.id === mission?.id);
   useEffect(() => {
     if (!map || !mission || kind === 'air') return;
     const url = new URL(location.href);
@@ -242,8 +246,8 @@ function MapsPage() {
       if (airMapId) url.searchParams.set('map', airMapId);
       if (airMissionId) url.searchParams.set('mission', airMissionId);
     }
-    const player = (kind === 'air-replay') === airBattle ? tracks?.players.find((p) => p.slot === playerSlot) : undefined;
-    if (tracks && player) {
+    // A replay in the address overrides the selected ground map on reload. Keep hidden tracks in memory only.
+    if (tracksHere && tracks && player) {
       url.searchParams.set('replay', tracks.replayId);
       url.searchParams.set('player', player.name);
     } else {
@@ -251,7 +255,7 @@ function MapsPage() {
       url.searchParams.delete('player');
     }
     history.replaceState(null, '', url);
-  }, [map, mission, difficulty, tracks, playerSlot, kind, airMapId, airMissionId]);
+  }, [map, mission, difficulty, tracks, player, tracksHere, kind, airMapId, airMissionId]);
 
   function selectMap(next: GroundMap) {
     setMapId(next.id);
@@ -282,7 +286,6 @@ function MapsPage() {
     ? Math.min(...spawnsOf(1).flatMap((a) => spawnsOf(2).map((b) => distance(a, b))))
     : undefined;
   // Tracks belong to the replay's map; on another map they are hidden, not misplaced.
-  const replayTarget = data && tracks && !airBattle ? findReplayMission(data, tracks) : undefined;
   const replayDifficulty = replayTarget && tracks ? guessDifficulty(replayTarget.mission, tracks) : undefined;
   const showReplayView = () => {
     if (!replayTarget) return;
@@ -290,9 +293,6 @@ function MapsPage() {
     setMissionId(replayTarget.mission.id);
     if (replayDifficulty) setDifficulty(replayDifficulty);
   };
-  const player = tracks?.players.find((p) => p.slot === playerSlot);
-  const airHere = kind === 'air-replay' && airBattle && !!player;
-  const tracksHere = airHere || (kind === 'ground' && !!player && !!replayTarget && replayTarget.map.id === map?.id && replayTarget.mission.id === mission?.id);
   // While the chosen player flies, the whole level shows; back on the ground, the tank battle.
   // Only a change between flying and driving switches, so a manual choice holds until then.
   const flying = tracksHere && !!player?.lives.some((l) => l.kind && timeMs >= l.startMs && timeMs <= l.endMs);

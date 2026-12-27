@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { unwrap, bake } from '../src/paint/atlas';
 import { sightMaps } from '../src/paint/whole';
+import { preparationKey, restoreAtlas, restoreCoverage } from '../src/paint/prepared';
 function twin() {
   const g = new T.BufferGeometry();
   const coords = [0, 0, 0.25, 0, 0, 0.25];
@@ -11,6 +12,31 @@ function twin() {
   const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ map: new T.Texture() }));
   return { mesh, homes: new Map([[mesh, new Uint8Array([1, 1])]]) };
 }
+test('Prepared UVs retain the original game coordinates and reject incompatible layouts', () => {
+  const source = twin(), target = twin();
+  const original = target.mesh.geometry.attributes.uv1;
+  const atlas = unwrap(source.homes, 64)!;
+  const saved = {
+    key: preparationKey('a.glb', 64, { shell: 'hull' }),
+    atlas,
+    coords: [new Float32Array(source.mesh.geometry.attributes.editUV.array)],
+    coverage: [new Uint8Array([1, 2]), new Uint8Array([3])],
+  };
+  assert.notEqual(saved.key, preparationKey('b.glb', 64, { shell: 'hull' }));
+  assert.notEqual(saved.key, preparationKey('a.glb', 32, { shell: 'hull' }));
+  assert.notEqual(saved.key, preparationKey('a.glb', 64, { shell: 'gun' }));
+  assert.equal(restoreAtlas(saved, target.homes, 128), undefined);
+  assert.equal(restoreAtlas({ ...saved, coords: [new Float32Array(2)] }, target.homes, 64), undefined);
+  assert.equal(target.mesh.geometry.attributes.editUV, undefined);
+  assert.deepEqual(restoreAtlas(structuredClone(saved), target.homes, 64), atlas);
+  assert.equal(target.mesh.geometry.attributes.uv1, original);
+  assert.deepEqual(target.mesh.geometry.getAttribute('editUV').array, saved.coords[0]);
+  const first = new Uint8Array(2), second = new Uint8Array(1);
+  assert.equal(restoreCoverage(saved, [first, new Uint8Array(3)]), false);
+  assert.deepEqual([...first], [0, 0]);
+  assert.equal(restoreCoverage(saved, [first, second]), true);
+  assert.deepEqual([...first, ...second], [1, 2, 3]);
+});
 test('Disconnected parts get disjoint edit pixels even with identical game UVs', () => {
   const { mesh, homes } = twin(),
     original = mesh.geometry.attributes.uv1;

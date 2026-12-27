@@ -56,8 +56,13 @@ function FieldTable({ raw }: { raw: unknown }) {
   const groups = useMemo(() => fieldGroups(all), [all]);
   const needle = search.trim().toLowerCase();
   const shown = useMemo(() => !needle ? groups : groups.map(group => {
-    const name = group.key && `${group.key} ${fieldLabel(group.key)}`;
-    return { ...group, fields: group.fields.filter(field => `${field.path} ${name} ${fieldLabel(field.path)} ${valueLabel(field.path, field.value)} ${JSON.stringify(field.value)}`.toLowerCase().includes(needle)) };
+    // Keep raw keys and source labels searchable alongside the text shown in the table.
+    const label = (text: string) => `${text} ${uiText(text)}`;
+    const name = group.key ? `${group.key} ${label(fieldLabel(group.key))}` : label('基本参数');
+    return { ...group, fields: group.fields.filter(field => [
+      field.path, name, label(fieldLabel(field.path)), label(valueLabel(field.path, field.value)),
+      JSON.stringify(field.value),
+    ].join(' ').toLowerCase().includes(needle)) };
   }).filter(group => group.fields.length), [groups, needle]);
   const sizes = useMemo(() => new Map(groups.map(group => [group.key, group.fields.length])), [groups]);
   // A search opens every group with a match.

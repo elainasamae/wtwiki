@@ -901,6 +901,7 @@
   "该载具本身不携带武器": "The vehicle itself is not armed.",
   "该载具来自开发服的游戏文件，尚未在正式服上线；上线前数值可能调整，部分资料会在上线后补充。": "This vehicle comes from dev server game files and is not yet live on the main server; values may change before release, and some information will be added after release.",
   "该载具尚未在正式服上线": "This vehicle is not yet live on the main server",
+  "该载具没有可研发的改装件": "This vehicle has no researchable modifications.",
   "该载具暂无这类资料": "No such information is available for this vehicle.",
   "该坐标已固定，请先解除坐标锁定": "The coordinates are fixed. Unlock the coordinates first.",
   "改进灭火设备，提高灭火速度并增加可用次数。": "Improved fire extinguishing equipment: puts out fires faster and adds more uses.",

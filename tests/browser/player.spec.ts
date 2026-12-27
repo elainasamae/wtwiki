@@ -126,3 +126,62 @@ test.describe('time range', () => {
     await expect(data.locator('.player-range-count')).toHaveText('所选时间内 3 局');
   });
 });
+
+for (const id of ['us_m47_patton_II', 'us_m47_patton_ii']) {
+  test(`player matches class, country and rank across data sources for ${id}`, async ({ page }) => {
+    const match = battle('1', 1790000000, 'victory', [[id, 'M47']], 3, 2, 1);
+    await page.route('**/api/replays?**', route => route.fulfill({
+      json: route.request().url().includes('history=1') ? { battles: [match] } : { items: [] },
+    }));
+    await page.goto('/player/?nickname=Driver');
+    const row = page.locator('.player-table tbody tr');
+    await expect(row.locator('.player-flag')).toHaveAttribute('alt', '美国');
+    await expect(row.locator('td').nth(2)).toHaveText('5');
+    await expect(row.locator('.player-vehicle')).toHaveAttribute('title', `陆战 · ${id}`);
+    await expect(row.locator('td').nth(7)).toHaveText(String(match.pr.value));
+  });
+}
+
+test('player clears unavailable country and vehicle filters when narrowing the date range', async ({ page }) => {
+  await page.clock.setFixedTime(new Date((1790300000 + 3600) * 1000));
+  const tank = battle('1', 1790000000, 'victory', [['germ_leopard_2a6', 'Leopard 2A6']], 1, 0, 1);
+  await page.route('**/api/replays?**', route => route.fulfill({
+    json: route.request().url().includes('history=1') ? { battles: [tank, recent] } : { items: [] },
+  }));
+  await page.goto('/player/?nickname=Driver');
+  const data = page.locator('.player-data');
+  const kinds = data.getByRole('group', { name: '载具类型' });
+  await kinds.getByRole('button', { name: '陆战' }).click();
+  await data.getByLabel('国家').selectOption('germany');
+  await expect(data.locator('tbody tr')).toHaveCount(1);
+  await data.getByRole('button', { name: '近 1 天' }).click();
+  await expect(data.locator('.player-range-count')).toHaveText('所选时间内 1 局');
+  await expect(data.locator('tbody')).toContainText('AH-64D');
+  await expect(kinds.getByRole('button', { name: '全部' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(data.getByLabel('国家')).toHaveValue('');
+});
+
+test('player keeps saved totals when legacy sync returns a score for a different battle', async ({ page }) => {
+  await page.route('**/api/replays?**', route => route.fulfill({
+    json: route.request().url().includes('history=1') ? { battles: stored } : {
+      items: [{ id: '5', startTime: recent.startTime }],
+      battlePerformances: [recent],
+    },
+  }));
+  await page.goto('/player/?nickname=Driver');
+  await expect(page.locator('.replay-error')).toContainText('查询服务未返回有效回放数据');
+  await expect(page.locator('.player-data h2')).toContainText('本站保存 3 局');
+  await expect(page.locator('.player-table')).not.toContainText('AH-64D');
+});
+
+test('player and replay pages preserve nicknames that match translated interface text', async ({ page }) => {
+  await page.route('**/api/binding', route => route.fulfill({ json: { nickname: '战斗机' } }));
+  await page.route('**/api/replays?**', route => route.fulfill({
+    json: route.request().url().includes('history=1') ? { battles: stored } : { items: [] },
+  }));
+  await page.goto('/en/player/?nickname=全部');
+  await expect(page.locator('.player-data h2')).toContainText('全部');
+  await expect(page.locator('.replay-bound-name')).toContainText('战斗机');
+  await page.goto('/en/replays/?nickname=全部');
+  await expect(page.locator('.replay-bound-name')).toContainText('战斗机');
+});

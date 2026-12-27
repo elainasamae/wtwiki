@@ -66,7 +66,7 @@ function readSettings(): { country: string; type: VehicleType; mode: Mode } {
     const value = JSON.parse(localStorage.getItem('wt-settings') || '{}');
     const type = types.some((type) => type.code === value.type) ? value.type : 'ground';
     return {
-      country: Object.hasOwn(replayCountries, value.country) ? value.country : 'usa',
+      country: typeof value.country === 'string' && Object.hasOwn(replayCountries, value.country) ? value.country : 'usa',
       type,
       mode: normalizeMode(modes.some((mode) => mode.code === value.mode) ? value.mode : 'rb', type),
     };
@@ -456,6 +456,9 @@ export default function App() {
                     aria-pressed={countryCode === item.code}
                     aria-label={uiText(item.name)}
                     title={uiText(item.name)}
+                    onPointerEnter={() => {
+                      if (countryCode !== item.code) void loadTree(item.code, hasTree(item, type) ? type : 'ground').catch(() => {});
+                    }}
                     onClick={() => {
                       setCountryCode(item.code);
                       // Nations without a fleet open their ground tree instead.
@@ -485,6 +488,9 @@ export default function App() {
                         : `${country?.name ?? ''}没有${item.label}`)
                     }
                     disabled={!hasTree(country, item.code)}
+                    onPointerEnter={() => {
+                      if (type !== item.code && hasTree(country, item.code)) void loadTree(countryCode, item.code).catch(() => {});
+                    }}
                     onClick={() => {
                       setType(item.code);
                       setMode((previous) => normalizeMode(previous, item.code));

@@ -21,6 +21,8 @@ test('modifications without a name are named by what they are', () => {
   assert.equal(modificationName({ name: 'bmg50_belt_pack', ammunition: [{ weapon: '12.7 毫米 M2 勃朗宁 机枪' }] }), 'Offensive 12.7 mm belts');
   assert.equal(modificationName({ name: '105mm_usa_HEAT_FS_ammo_pack' }), '105 mm HEAT-FS');
   assert.equal(modificationName({ name: '105mm_usa_HESH_ammo_pack' }), '105 mm HESH');
+  assert.equal(modificationName({ name: '356mm_uk_45_mark1b_navy_apcbc_ammo_pack' }), '356 mm APCBC');
+  assert.equal(chineseModification('356 mm APCBC'), '356 毫米 被帽风帽穿甲弹');
   assert.equal(chineseModification('Turret 12.7 mm belts'), '12.7 毫米炮塔弹链');
   assert.equal(chineseModification('New 20 mm cannons (turret)'), '新 20 毫米炮塔机炮');
   assert.equal(chineseModification('20.3 cm Type 91 AP'), '20.3 厘米 九一式穿甲弹');

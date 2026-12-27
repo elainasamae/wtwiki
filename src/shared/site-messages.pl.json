@@ -901,6 +901,7 @@
   "该载具本身不携带武器": "Ten pojazd sam nie przenosi uzbrojenia",
   "该载具来自开发服的游戏文件，尚未在正式服上线；上线前数值可能调整，部分资料会在上线后补充。": "Ten pojazd pochodzi z plików gry serwera deweloperskiego i nie trafił jeszcze na serwer główny; wartości mogą się zmienić przed premierą, a część danych zostanie uzupełniona później.",
   "该载具尚未在正式服上线": "Ten pojazd nie trafił jeszcze na serwer główny",
+  "该载具没有可研发的改装件": "Ten pojazd nie ma modyfikacji do zbadania.",
   "该载具暂无这类资料": "Brak takich danych dla tego pojazdu",
   "该坐标已固定，请先解除坐标锁定": "Ta współrzędna jest zablokowana; najpierw ją odblokuj",
   "改进灭火设备，提高灭火速度并增加可用次数。": "Ulepszony sprzęt gaśniczy przyspiesza gaszenie i zwiększa liczbę użyć.",

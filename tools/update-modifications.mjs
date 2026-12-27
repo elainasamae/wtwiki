@@ -547,7 +547,16 @@ export async function main({ dataDirectory = 'Data', snapshotDirectory=dataDirec
       if (!game || typeof game !== 'object') continue;
       // The game's mod tree: modifications with a tier.
       const gameMods = Object.entries(game).filter(([, v]) => v && typeof v === 'object' && v.tier > 0);
-      if (!gameMods.length) continue;
+      if (!gameMods.length) {
+        // The unmanned part of Mistel 2 lists only tier-zero premium entitlements.
+        // Never infer an empty tree from a missing or incomplete wpcost record.
+        if (!data.vehicles[id] && Object.keys(game).length === 2 &&
+            game.premExpMul?.tier === 0 && game.allowPremDecals?.tier === 0) {
+          data.vehicles[id] = { vehicle: vehicle.vehicle, source: 'datamine', no_modifications: true,
+            categories: [], mod_count: 0, total_research_rp: 0, total_purchase_sl: 0 };
+        }
+        continue;
+      }
       const nameOf = (modId) => {
         const own = locale(`modification/${modId}`, `modification/${modId}/short`) ?? patternName(modId, game[modId]?.caliber ?? definitions[modId]?.caliber, locales);
         if (own) return own;

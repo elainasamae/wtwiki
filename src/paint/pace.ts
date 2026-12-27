@@ -104,6 +104,137 @@ export function fieldOf(space: T.Box3, view: Sight): Field | undefined {
   });
 }
 
+// Scissoring saves fragments but a software renderer still transforms the entire tank for every dab.
+// Cache screen bounds for short runs of triangles in the fixed view. Keep the original order and
+// vertex attributes, including the full bounding sphere used for sorting transparent surfaces.
+const RUN = 16 * 3;
+function projectRuns(
+  source: T.BufferGeometry,
+  matrix: T.Matrix4,
+  near: number,
+  bounds: Float64Array,
+) {
+  const position = source.attributes.position,
+    index = source.index!,
+    point = new T.Vector4();
+  for (let i = 0, b = 0; i < index.count; i += RUN, b += 4) {
+    let left = Infinity,
+      right = -Infinity,
+      bottom = Infinity,
+      top = -Infinity;
+    const end = Math.min(i + RUN, index.count);
+    for (let j = i; j < end; j++) {
+      const v = index.array[j];
+      point.set(position.getX(v), position.getY(v), position.getZ(v), 1).applyMatrix4(matrix);
+      // Across the eye plane, division by w cannot bound the triangle.
+      if (point.w < near) {
+        left = bottom = -Infinity;
+        right = top = Infinity;
+        break;
+      }
+      const x = point.x / point.w,
+        y = point.y / point.w;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      bottom = Math.min(bottom, y);
+      top = Math.max(top, y);
+    }
+    bounds[b] = left;
+    bounds[b + 1] = right;
+    bounds[b + 2] = bottom;
+    bounds[b + 3] = top;
+  }
+}
+
+/** Only the static workshop model, only for the duration of the main view's partial draw. */
+export function partialView() {
+  const cache = new WeakMap<T.Mesh, ReturnType<typeof prepare>>();
+  function prepare(source: T.BufferGeometry, index: T.BufferAttribute) {
+    const subset = new T.BufferGeometry();
+    subset.attributes = source.attributes;
+    if (!source.boundingSphere) source.computeBoundingSphere();
+    subset.boundingSphere = source.boundingSphere;
+    const kept = index.clone().setUsage(T.DynamicDrawUsage);
+    subset.setIndex(kept);
+    return {
+      source,
+      index,
+      subset,
+      kept,
+      matrix: new T.Matrix4().multiplyScalar(0),
+      bounds: new Float64Array(Math.ceil(index.count / RUN) * 4),
+    };
+  }
+  const matrix = new T.Matrix4();
+  return (scene: T.Scene, view: Sight, field: Field, draw: () => void) => {
+    const { camera, x, y, width, height } = view,
+      projection = new T.Matrix4().multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+      left = ((field.left - x - 2) * 2) / width - 1,
+      right = ((field.right - x + 2) * 2) / width - 1,
+      low = ((field.low - y - 2) * 2) / height - 1,
+      top = ((field.top - y + 2) * 2) / height - 1;
+    const swapped = new Map<T.Mesh, T.BufferGeometry>();
+    try {
+      scene.traverseVisible((mesh) => {
+        if (
+          !(mesh instanceof T.Mesh) ||
+          mesh.type !== 'Mesh' ||
+          mesh instanceof T.InstancedMesh ||
+          mesh.morphTargetInfluences
+        )
+          return;
+        const source = mesh.geometry as T.BufferGeometry,
+          { index } = source;
+        if (
+          !index ||
+          index.count < 3000 ||
+          source.groups.length ||
+          source.drawRange.start ||
+          source.drawRange.count !== Infinity
+        )
+          return;
+        let part = cache.get(mesh);
+        if (!part || part.source !== source || part.index !== index) {
+          part = prepare(source, index);
+          cache.set(mesh, part);
+        }
+        const { bounds, subset, kept } = part;
+        matrix.multiplyMatrices(projection, mesh.matrixWorld);
+        if (!matrix.equals(part.matrix)) {
+          part.matrix.copy(matrix);
+          projectRuns(source, matrix, camera.near, bounds);
+        }
+        let count = 0;
+        for (let b = 0, i = 0; b < bounds.length; b += 4, i += RUN) {
+          if (
+            bounds[b] > right ||
+            bounds[b + 1] < left ||
+            bounds[b + 2] > top ||
+            bounds[b + 3] < low
+          )
+            continue;
+          const end = Math.min(i + RUN, index.count);
+          for (let j = i; j < end; j++) kept.array[count++] = index.array[j];
+        }
+        kept.clearUpdateRanges();
+        if (count) {
+          kept.addUpdateRange(0, count);
+          kept.needsUpdate = true;
+        }
+        subset.setDrawRange(0, count);
+        swapped.set(mesh, source);
+        mesh.geometry = subset;
+      });
+      draw();
+    } finally {
+      for (const [mesh, source] of swapped) mesh.geometry = source;
+    }
+  };
+}
+
 /**
  * Draws the stage, at most once for each picture of the screen: the vehicle (`main`) and in a corner before it the other
  * side (`other`), if there is one, which is drawn by way of `aside`. `prepare` is called before each picture.
@@ -184,6 +315,7 @@ export function stagePainter(
     renderer.setScissorTest(false);
   }
 
+  const partial = partialView();
   function frame() {
     queued = false;
     check();
@@ -208,7 +340,8 @@ export function stagePainter(
       if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
     }
     const shown = partly ? fieldOf(area, main) : allOf(main);
-    if (shown) drawView(main, shown);
+    if (shown && partly && soft) partial(scene, main, shown, () => drawView(main, shown));
+    else if (shown) drawView(main, shown);
     if (other && !partly) parts.aside(() => drawView(other, allOf(other), turning && !both));
     else if (other) {
       const changed = slow ? undefined : fieldOf(area, other),

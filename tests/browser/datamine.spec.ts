@@ -222,3 +222,16 @@ test('name aliases find every Zuni variant and reveal matches hidden by filters'
     .click();
   await expect(page.getByRole('region', { name: '弹药详情' })).toBeVisible();
 });
+
+test('field search accepts the translated label as well as the raw key and Chinese name', async ({ page }) => {
+  await page.goto('/de/gamedata/?q=DM53');
+  await page.locator('.datamine-list tbody button').first().click();
+  const input = page.locator('.datamine-field-search');
+  const mass = page.locator('.datamine-fields tr').filter({ has: page.getByText('mass', { exact: true }) });
+  await input.fill('mass');
+  await expect(mass.locator('strong').first()).toHaveText('Masse (kg)');
+  await input.fill('质量（千克）');
+  await expect(mass.first()).toBeVisible();
+  await input.fill('Masse (kg)');
+  await expect(mass.first()).toBeVisible();
+});

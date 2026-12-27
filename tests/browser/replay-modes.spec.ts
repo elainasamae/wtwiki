@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 test('specific battle modes submit the chosen filter on mobile and desktop', async ({ page }) => {
   const modes: string[] = [];
   await page.route('**/api/replays?**', route => {
-    modes.push(new URL(route.request().url()).searchParams.get('mode') || '');
+    const params = new URL(route.request().url()).searchParams;
+    // The separate history request fetches all modes for the statistics panel.
+    if (params.get('history') !== '1') modes.push(params.get('mode') || '');
     return route.fulfill({json:{nickname:'popPower',fetchedAt:new Date().toISOString(),items:[]}});
   });
   await page.goto('/replays/');
