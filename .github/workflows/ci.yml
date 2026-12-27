@@ -10,20 +10,34 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source (sparse, skip large Data assets)
-        uses: actions/checkout@v4
+      - name: Checkout source (cone mode, skip large Data folder)
+        uses: actions/checkout@v6
         with:
-          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/Data/
-            /Data/vehicle-names-zh.json
-            /Data/shot/exterior/index.json
-            /Data/shot/exterior/loaded/index.json
-            /Data/shot/exterior/loaded/previews.json
+            .github
+            db
+            deploy
+            docs
+            extensions
+            pages
+            services
+            src
+            tests
+            tools
+
+      - name: Materialize required Data JSON stubs for tsc
+        run: |
+          mkdir -p Data/shot/exterior/loaded
+          for f in \
+            Data/vehicle-names-zh.json \
+            Data/shot/exterior/index.json \
+            Data/shot/exterior/loaded/index.json \
+            Data/shot/exterior/loaded/previews.json; do
+            git show "HEAD:$f" > "$f"
+          done
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
@@ -38,12 +52,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source (no Data)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
-          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !/Data/
+            .github
+            db
+            deploy
+            docs
+            extensions
+            pages
+            services
+            src
+            tests
+            tools
 
       - name: Check for private keys and tokens
         run: |
