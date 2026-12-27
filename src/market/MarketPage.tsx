@@ -6,7 +6,7 @@ import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, ke
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AreaSeries,
   createChart,
@@ -138,10 +138,17 @@ const storedFav = () => {
   const saved = stored<number[]>('fav', []);
   return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
 };
-const price = (v: number | null | undefined) =>
-  v === null || v === undefined
-    ? '--'
-    : v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** To write a price takes far longer than to find it again, and the list shows the same ones time after time. */
+const writtenPrices = new Map<number, string>();
+const price = (v: number | null | undefined) => {
+  if (v === null || v === undefined) return '--';
+  let text = writtenPrices.get(v);
+  if (text === undefined) {
+    text = v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    writtenPrices.set(v, text);
+  }
+  return text;
+};
 const pct = (v: number | null | undefined) =>
   v === null || v === undefined || !isFinite(v) ? '--' : `${v > 0 ? '+' : ''}${percentText(v)}%`;
 const arrow = (v: number | null | undefined) =>
@@ -235,6 +242,69 @@ function Spark({ values, change }: { values: (number | null)[]; change: number |
     </svg>
   );
 }
+
+/** An item with what the list shows of the chosen period. */
+type Quote = Item & { change: number | null; changeAmount: number | null; searchNames?: string };
+/** One line of the list. It is only drawn anew when something in it is another one: a hundred of them took most of the time of a typed letter. */
+const Row = memo(function Row({
+  item: it,
+  week,
+  selected,
+  starred,
+  onOpen,
+  onStar,
+}: {
+  item: Quote;
+  week: boolean;
+  selected: boolean;
+  starred: boolean;
+  onOpen: (id: number) => void;
+  onStar: (id: number) => void;
+}) {
+  const cls = dir(it.change);
+  return (
+    <tr className={selected ? 'selected' : ''} onClick={() => onOpen(it.id)}>
+      <td>
+        <button
+          type="button"
+          className={`market-star${starred ? ' on' : ''}`}
+          aria-label={uiText(starred ? '移出自选' : '加入自选')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onStar(it.id);
+          }}
+        >
+          {uiText(starred ? '★' : '☆')}
+        </button>
+      </td>
+      <td className="market-name" title={withoutMark(uiText(it.name))}>
+        <Thumb id={it.id} color={it.color} type={it.type} />
+        <button type="button" className="market-open">{uiText(it.name)}</button>
+      </td>
+      <td className={cls}>
+        {uiText(it.price === null ? (
+          <span className="market-soldout">{uiText("售罄")}</span>
+        ) : (
+          price(it.price)
+        ))}
+      </td>
+      <td>
+        <span className={`market-badge ${cls}`}>{uiText(arrow(it.change))}</span>
+      </td>
+      <td className={cls}>
+        {uiText(it.changeAmount === null
+          ? '--'
+          : `${it.changeAmount > 0 ? '+' : ''}${price(it.changeAmount)}`)}
+      </td>
+      <td>{uiText(price(it.buyPrice))}</td>
+      <td>{it.depth}</td>
+      <td>{it.buyDepth}</td>
+      <td>
+        <Spark values={week ? it.spark7 : it.spark} change={it.change} />
+      </td>
+    </tr>
+  );
+});
 
 function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
   const line = css('--line');
@@ -605,24 +675,53 @@ export default function MarketPage() {
     };
   }, []);
 
-  const toggleFav = (id: number) =>
-    setFav((all) => {
-      const next = new Set(all);
-      if (!next.delete(id)) next.add(id);
-      store('fav', [...next]);
-      return next;
-    });
+  const toggleFav = useCallback(
+    (id: number) =>
+      setFav((all) => {
+        const next = new Set(all);
+        if (!next.delete(id)) next.add(id);
+        store('fav', [...next]);
+        return next;
+      }),
+    [],
+  );
+  const shownFilters = useRef(filters);
+  useLayoutEffect(() => {
+    shownFilters.current = filters;
+  });
+  const open = useCallback((id: number) => {
+    openItem(id, shownFilters.current);
+    setSelected(id);
+    setUnknownItem(false);
+    requestAnimationFrame(revealMarketDetail);
+  }, []);
 
+  // The same objects while the search and the filters change, so that their lines stay as they are.
+  const quotes = useMemo(
+    () =>
+      items?.map((it): Quote => {
+        const change = it[period];
+        return {
+          ...it,
+          change,
+          changeAmount:
+            change === null || it.price === null ? null : it.price - it.price / (1 + change / 100),
+        };
+      }) ?? null,
+    [items, period],
+  );
+  // The letters show at once, the list follows as soon as it can.
+  const query = useDeferredValue(search);
   const matching = useMemo(() => {
-    const matches = searchMatcher(search, { ignoreSpaces: true });
-    return (items ?? []).filter(
+    const matches = searchMatcher(query, { ignoreSpaces: true });
+    return (quotes ?? []).filter(
       (it) =>
         matches(it.name, it.searchNames, it.hash) &&
         (tab !== 'fav' || fav.has(it.id)) &&
-        (tab !== 'gainers' || (it[period] ?? 0) > 0) &&
-        (tab !== 'losers' || (it[period] ?? 0) < 0),
+        (tab !== 'gainers' || (it.change ?? 0) > 0) &&
+        (tab !== 'losers' || (it.change ?? 0) < 0),
     );
-  }, [items, search, tab, fav, period]);
+  }, [quotes, query, tab, fav]);
   // Every choice says how many items the list would hold with it, the search and the other filters staying as they
   // are. The choices themselves, and the room for their counts, come from the whole list: the rows of buttons do not
   // move while typing.
@@ -662,21 +761,12 @@ export default function MarketPage() {
   ].filter((k) => k.id === 'all' || offered.kinds.has(k.id));
   const lost = kinds.reduce((sum, k) => sum + String(k.most ?? k.count).length - String(k.count).length, 0);
   const rows = useMemo(() => {
-    const list = filtered.map((it) => {
-      const change = it[period];
-      return {
-        ...it,
-        change,
-        changeAmount:
-          change === null || it.price === null ? null : it.price - it.price / (1 + change / 100),
-      };
-    });
     let { key, dir: order } = sort;
     if (tab === 'gainers' || tab === 'losers') {
       key = 'change';
       order = tab === 'gainers' ? -1 : 1;
     }
-    return list.sort((a, b) => {
+    return [...filtered].sort((a, b) => {
       const av = a[key];
       const bv = b[key];
       if (av === null && bv === null) return 0;
@@ -688,7 +778,7 @@ export default function MarketPage() {
           : (av as number) - (bv as number)) * order
       );
     });
-  }, [filtered, tab, period, sort]);
+  }, [filtered, tab, sort]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const tableStart = useRef<HTMLDivElement>(null);
   // Only explicit paging should move the viewport. Detail/back restores the prior row.
@@ -929,60 +1019,17 @@ export default function MarketPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((it) => {
-                    const cls = dir(it.change);
-                    return (
-                      <tr
-                        key={it.id}
-                        className={selected === it.id ? 'selected' : ''}
-                        onClick={() => {
-                          openItem(it.id, filters);
-                          setSelected(it.id);
-                          setUnknownItem(false);
-                          requestAnimationFrame(revealMarketDetail);
-                        }}
-                      >
-                        <td>
-                          <button
-                            type="button"
-                            className={`market-star${fav.has(it.id) ? ' on' : ''}`}
-                            aria-label={uiText(fav.has(it.id) ? '移出自选' : '加入自选')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFav(it.id);
-                            }}
-                          >
-                            {uiText(fav.has(it.id) ? '★' : '☆')}
-                          </button>
-                        </td>
-                        <td className="market-name" title={withoutMark(uiText(it.name))}>
-                          <Thumb id={it.id} color={it.color} type={it.type} />
-                          <button type="button" className="market-open">{uiText(it.name)}</button>
-                        </td>
-                        <td className={cls}>
-                          {uiText(it.price === null ? (
-                            <span className="market-soldout">{uiText("售罄")}</span>
-                          ) : (
-                            price(it.price)
-                          ))}
-                        </td>
-                        <td>
-                          <span className={`market-badge ${cls}`}>{uiText(arrow(it.change))}</span>
-                        </td>
-                        <td className={cls}>
-                          {uiText(it.changeAmount === null
-                            ? '--'
-                            : `${it.changeAmount > 0 ? '+' : ''}${price(it.changeAmount)}`)}
-                        </td>
-                        <td>{uiText(price(it.buyPrice))}</td>
-                        <td>{it.depth}</td>
-                        <td>{it.buyDepth}</td>
-                        <td>
-                          <Spark values={period === 'change7d' ? it.spark7 : it.spark} change={it[period]} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {shown.map((it) => (
+                    <Row
+                      key={it.id}
+                      item={it}
+                      week={period === 'change7d'}
+                      selected={selected === it.id}
+                      starred={fav.has(it.id)}
+                      onOpen={open}
+                      onStar={toggleFav}
+                    />
+                  ))}
                 </tbody>
               </table>
               {!rows.length && (
