@@ -8,6 +8,7 @@ import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import { OfficialPlayerProfile } from '../shared/OfficialPlayerProfile';
 import { StatsTabs } from '../shared/StatsTabs';
+import { CareerStats } from './CareerStats';
 import type { BattlePerformance, ReplayResult } from '../replays/core';
 import type { BattleHistory } from '../replays/battle-history';
 import { readReplayStream } from '../replays/client-response';
@@ -324,6 +325,7 @@ export default function PlayerPage() {
           </div>
         </form>
         <OfficialPlayerProfile nickname={player} />
+        <CareerStats nickname={player} />
         <div aria-live="polite">
           {uiText(error && <div className="replay-message replay-error" role="alert">{uiText(error)}</div>)}
           {loading && <div className="replay-message">{uiText("正在读取本站保存的战绩…")}</div>}
@@ -445,7 +447,7 @@ export default function PlayerPage() {
                     )}
                   </>
                 )}
-                <p className="player-note">{uiText("只统计本站读到过的对局：官网只保留约两周的回放，本站从首次查询起长期保存并定期同步；游戏内的生涯数据无法获取。空中、地面、海上击杀只计玩家，击杀 AI 单独统计。")}</p>
+                <p className="player-note">{uiText("只统计本站读到过的对局：官网只保留约两周的回放，本站从首次查询起长期保存并定期同步；生涯统计来自 ThunderSkill，在上方单独显示。空中、地面、海上击杀只计玩家，击杀 AI 单独统计。")}</p>
               </>
             )}
           </section>
