@@ -66,7 +66,7 @@ function readSettings(): { country: string; type: VehicleType; mode: Mode } {
     const value = JSON.parse(localStorage.getItem('wt-settings') || '{}');
     const type = types.some((type) => type.code === value.type) ? value.type : 'ground';
     return {
-      country: Object.hasOwn(replayCountries, value.country) ? value.country : 'usa',
+      country: typeof value.country === 'string' && Object.hasOwn(replayCountries, value.country) ? value.country : 'usa',
       type,
       mode: normalizeMode(modes.some((mode) => mode.code === value.mode) ? value.mode : 'rb', type),
     };

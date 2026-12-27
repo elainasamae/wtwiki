@@ -424,7 +424,8 @@ export default function MarketPage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(initialFilters?.tab ?? 'all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(initialFilters?.sort ?? { key: 'change', dir: -1 });
-  const [period, setPeriod] = useState<'change24' | 'change7d'>(() => initialFilters?.period ?? stored('period', 'change24'));
+  const [period, setPeriod] = useState<'change24' | 'change7d'>(() =>
+    (initialFilters?.period ?? stored<string>('period', 'change24')) === 'change7d' ? 'change7d' : 'change24');
   const [search, setSearch] = useState(initialFilters?.search ?? '');
   const [page, setPage] = useState(initialFilters?.page ?? 0);
   const [fav, setFav] = useState(() => {
@@ -433,10 +434,22 @@ export default function MarketPage() {
   });
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
   const [selected, setSelected] = useState(itemInAddress);
-  const [range, setRange] = useState(() => stored('range', 7));
-  const [kind, setKind] = useState(() => initialFilters?.kind ?? stored('kind', 'all'));
-  const [branch, setBranch] = useState(() => initialFilters?.branch ?? stored('branch', 'all'));
-  const [country, setCountry] = useState(() => initialFilters?.country ?? stored('country', 'all'));
+  const [range, setRange] = useState(() => {
+    const days = stored('range', 7);
+    return RANGES.some(r => r.days === days) ? days : 7;
+  });
+  const [kind, setKind] = useState(() => {
+    const value = initialFilters?.kind ?? stored('kind', 'all');
+    return value === 'other' || KINDS.some(k => k.id === value) ? value : 'all';
+  });
+  const [branch, setBranch] = useState(() => {
+    const value = initialFilters?.branch ?? stored('branch', 'all');
+    return BRANCHES.some(([id]) => id === value) ? value : 'all';
+  });
+  const [country, setCountry] = useState(() => {
+    const value = initialFilters?.country ?? stored('country', 'all');
+    return typeof value === 'string' && Object.hasOwn(COUNTRIES, value) ? value : 'all';
+  });
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailError, setDetailError] = useState(false);
   const [retryDetail, setRetryDetail] = useState(0);
