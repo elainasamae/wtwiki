@@ -51,3 +51,19 @@ test('the Chinese vehicle names find market skins that only have an English name
   const coupon = { name: '虎（德国）', type: 'tank', icon: 'https://static-ggc.gaijin.net/units/germ_pzkpfw_vi_ausf_h1_tiger_animal_version_improved.png' };
   assert.ok(searchMatcher('虎式')(marketVehicleName(coupon, names)?.searchNames));
 });
+
+test('replay lookups index each catalogue once and keep bilingual name collisions ambiguous', () => {
+  let reads = 0;
+  const index = {
+    get vehicles() { reads++; return { first: '同名', other: '其他', last: '同名' }; },
+    english: { first: 'First', other: '其他', last: '同名' },
+    groups: {},
+  };
+  const names = vehicleDisplayNames(index, true);
+  for (let i = 0; i < 100; i++) {
+    assert.equal(names.replayFilter('同名'), '同名');
+    assert.equal(names.replayFilter('其他'), 'other');
+    assert.equal(names.replayFilter('First'), 'first');
+  }
+  assert.equal(reads, 1);
+});

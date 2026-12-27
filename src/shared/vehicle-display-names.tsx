@@ -12,6 +12,7 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
   function lookup(table: Record<string, string> | undefined, id: string) {
     return table && Object.hasOwn(table, id) ? table[id] : '';
   }
+  let replayIds: Map<string, string | null> | undefined;
   let unitsByName: Map<string, string[]> | undefined;
   return {
     label(id: string | undefined, fallback: string) {
@@ -37,10 +38,18 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
     // Send the unit ID for an exact, unambiguous name; leave partial searches to the API.
     replayFilter(text: string) {
       if (!index || !text) return text;
-      const ids = new Set<string>();
-      for (const table of [index.vehicles, index.english ?? {}])
-        for (const [id, name] of Object.entries(table)) if (name === text) ids.add(id);
-      return ids.size === 1 ? [...ids][0] : text;
+      if (!replayIds) {
+        // Results stream in card by card. Build the exact-name index once per
+        // catalogue, keeping ambiguous labels as text for the API to resolve.
+        replayIds = new Map();
+        for (const table of [index.vehicles, index.english ?? {}]) {
+          for (const [id, name] of Object.entries(table)) {
+            const previous = replayIds.get(name);
+            replayIds.set(name, previous === undefined || previous === id ? id : null);
+          }
+        }
+      }
+      return replayIds.get(text) ?? text;
     },
   };
 }
