@@ -287,32 +287,47 @@ test('stars set in two tabs all stay', async ({ context }) => {
   expect(await one.evaluate(() => JSON.parse(localStorage.getItem('wt-market-fav')!))).toEqual([2]);
 });
 
-/** Middle brightness of what is drawn on the charts: their lines and letters are far darker on the light page. */
-const chartInk = (page: import('@playwright/test').Page) =>
-  page.evaluate(() =>
-    ['.market-index-chart', '.market-price-chart'].map((box) => {
-      let sum = 0, count = 0;
+/** For the index and the price chart: how many pixels have the colour that the page gives its grid lines, and that of `other`. */
+const gridPixels = (page: import('@playwright/test').Page, other = '') =>
+  page.evaluate((other) => {
+    const probe = document.createElement('canvas').getContext('2d')!;
+    const colour = (value: string) => {
+      probe.fillStyle = value;
+      probe.fillRect(0, 0, 1, 1);
+      return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)].join();
+    };
+    const line = getComputedStyle(document.querySelector('.market-page')!).getPropertyValue('--line').trim();
+    const count = (box: string, wanted: string) => {
+      let found = 0;
       for (const canvas of document.querySelectorAll<HTMLCanvasElement>(`${box} canvas`)) {
         if (!canvas.width || !canvas.height) continue;
         const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < data.length; i += 4)
-          if (data[i + 3] > 200) { sum += data[i] + data[i + 1] + data[i + 2]; count++; }
+          if (data[i + 3] === 255 && data.slice(i, i + 3).join() === wanted) found++;
       }
-      return Math.round(sum / count / 3);
-    }));
+      return found;
+    };
+    const boxes = ['.market-index-chart', '.market-price-chart'];
+    return {
+      line,
+      drawn: boxes.every((box) => count(box, colour(line)) > 200),
+      old: other ? boxes.some((box) => count(box, colour(other)) > 200) : false,
+    };
+  }, other);
 
 test('the charts take the colours of the theme at once, as after a reload', async ({ page }) => {
   await quotes(page);
   await page.goto('/market/?item=1');
   await expect(page.locator('.market-price-chart canvas').first()).toBeVisible();
-  await expect.poll(async () => (await chartInk(page)).every(Number.isFinite)).toBe(true);
-  const light = await chartInk(page);
+  await expect.poll(async () => (await gridPixels(page)).drawn).toBe(true);
+  const { line: light } = await gridPixels(page);
   await page.locator('.theme-control').first().click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect.poll(async () => (await chartInk(page)).every((ink, i) => Math.abs(ink - light[i]) > 25)).toBe(true);
-  const dark = await chartInk(page);
+  await expect.poll(() => gridPixels(page, light)).toMatchObject({ drawn: true, old: false });
+  const { line: dark } = await gridPixels(page);
+  expect(dark).not.toBe(light);
   await page.reload();
-  await expect.poll(async () => (await chartInk(page)).every((ink, i) => Math.abs(ink - dark[i]) <= 4)).toBe(true);
+  await expect.poll(() => gridPixels(page, light)).toEqual({ line: dark, drawn: true, old: false });
 });
 
 test('a poll without a new round leaves the index chart alone, and a hidden tab does not poll', async ({ page }) => {
