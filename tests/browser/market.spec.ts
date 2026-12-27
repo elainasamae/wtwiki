@@ -238,3 +238,61 @@ test('a shared search survives an invalid item and a quick trip through detail',
   await page.reload();
   await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
 });
+
+/** Middle brightness of what is drawn on the charts: their lines and letters are far darker on the light page. */
+const chartInk = (page: import('@playwright/test').Page) =>
+  page.evaluate(() =>
+    ['.market-index-chart', '.market-price-chart'].map((box) => {
+      let sum = 0, count = 0;
+      for (const canvas of document.querySelectorAll<HTMLCanvasElement>(`${box} canvas`)) {
+        if (!canvas.width || !canvas.height) continue;
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i + 3] > 200) { sum += data[i] + data[i + 1] + data[i + 2]; count++; }
+      }
+      return Math.round(sum / count / 3);
+    }));
+
+test('the charts take the colours of the theme at once, as after a reload', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/?item=1');
+  await expect(page.locator('.market-price-chart canvas').first()).toBeVisible();
+  await expect.poll(async () => (await chartInk(page)).every(Number.isFinite)).toBe(true);
+  const light = await chartInk(page);
+  await page.locator('.theme-control').first().click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(async () => (await chartInk(page)).every((ink, i) => Math.abs(ink - light[i]) > 25)).toBe(true);
+  const dark = await chartInk(page);
+  await page.reload();
+  await expect.poll(async () => (await chartInk(page)).every((ink, i) => Math.abs(ink - dark[i]) <= 4)).toBe(true);
+});
+
+test('a poll without a new round leaves the index chart alone, and a hidden tab does not poll', async ({ page }) => {
+  let asked = 0;
+  await quotes(page);
+  await page.route('**/api/market/overview', (route) => { asked++; return route.fulfill({ json: overview }); });
+  await page.clock.install();
+  await page.goto('/market/');
+  const chart = page.locator('.market-index-chart > div').first();
+  await expect(chart).toBeVisible();
+  await expect(page.locator('.market-name')).toHaveCount(5);
+  await chart.evaluate((element) => { element.dataset.same = 'yes'; });
+  const before = asked;
+  await page.clock.runFor(61000);
+  await expect.poll(() => asked).toBe(before + 1);
+  await expect(page.locator('.market-updated')).toContainText('更新于');
+  await expect(chart).toHaveAttribute('data-same', 'yes');
+  const hide = (hidden: boolean) => page.evaluate((hidden) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await hide(true);
+  await page.clock.runFor(300000);
+  expect(asked).toBe(before + 1);
+  // Looked at again it catches up at once, and only once.
+  await hide(false);
+  await expect.poll(() => asked).toBe(before + 2);
+  await hide(false);
+  await page.clock.runFor(1000);
+  expect(asked).toBe(before + 2);
+});

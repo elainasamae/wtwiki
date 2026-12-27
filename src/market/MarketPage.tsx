@@ -6,7 +6,7 @@ import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, ke
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AreaSeries,
   createChart,
@@ -281,6 +281,18 @@ function Sampled({ found, listed }: { found: number; listed: number }) {
   );
 }
 
+/** The charts are pictures: they take the colours of the page when they are drawn, so that a change of the theme draws them anew. */
+const watchTheme = (changed: () => void) => {
+  addEventListener('wt-theme-change', changed);
+  return () => removeEventListener('wt-theme-change', changed);
+};
+const shownTheme = () => document.documentElement.dataset.theme;
+const NO_RUNS: Run[] = [];
+/** Whether two answers have the same rounds: most polls bring nothing new. */
+const sameRuns = (a: Run[], b: Run[]) => a.length === b.length && a.at(-1)?.ts === b.at(-1)?.ts;
+/** Milliseconds between two looks for a new round. */
+const POLL = 60000;
+
 const INDEX_DAYS = 18;
 function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -463,11 +475,13 @@ export default function MarketPage() {
   const lastRun = useRef<number | null | undefined>(undefined);
   const active = useRef<AbortController | null>(null);
   const failed = useRef(false);
+  const asked = useRef(0);
 
   const load = useCallback(async () => {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
+    asked.current = Date.now();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     try {
       // Reuse the initial HTML preloads. Subsequent polls must revalidate even
@@ -499,7 +513,8 @@ export default function MarketPage() {
         setFirstRun(list.firstRun);
       }
       if (controller.signal.aborted) return;
-      setOverview(ov);
+      // The chart of the index stays as the reader has dragged it until there is a new round.
+      setOverview((shown) => (shown && sameRuns(shown.index, ov.index) ? { ...ov, index: shown.index } : ov));
       setError('');
     } catch {
       if (controller.signal.aborted) return;
@@ -512,9 +527,15 @@ export default function MarketPage() {
   }, []);
   useEffect(() => {
     void load();
-    const timer = setInterval(load, 60000);
+    // Nobody sees the prices of a tab in the background; it catches up when it is looked at again.
+    const look = () => {
+      if (!document.hidden && Date.now() - asked.current >= POLL - 1000) void load();
+    };
+    const timer = setInterval(look, POLL);
+    document.addEventListener('visibilitychange', look);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
       active.current?.abort();
       active.current = null;
     };
@@ -682,7 +703,7 @@ export default function MarketPage() {
     return chartRange(detail?.candles ?? [], from, { price: quoted, change });
   }, [detail, range, quoted, change]);
 
-  const runs = overview?.index ?? [];
+  const runs = overview?.index ?? NO_RUNS;
   const latest = runs[runs.length - 1];
   const dayBefore = latest
     ? ([...runs].reverse().find((r) => r.ts <= latest.ts - 86400) ?? runs[0])
@@ -691,7 +712,7 @@ export default function MarketPage() {
     latest && dayBefore ? ((latest.idx - dayBefore.idx) / dayBefore.idx) * 100 : null;
   const span = firstRun ? Date.now() / 1000 - firstRun : 0;
   const short = firstRun && span < (period === 'change7d' ? 7 * 86400 : 86400);
-  const colors = greenUp ? 'green' : 'red';
+  const colors = `${greenUp ? 'green' : 'red'} ${useSyncExternalStore(watchTheme, shownTheme)}`;
   const loading = !overview && !error;
   const header = (key: SortKey, label: string) => (
     <th
