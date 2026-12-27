@@ -54,7 +54,7 @@ WTWIKI 主站上的 `/shot/` 由 34 的 `/srv/model-data/wtwiki-models` 提供�
 
 挂载、弹药和车辆参数按发布版本保存在 34 的 `/srv/model-data/wtwiki-vehicle-data/snapshots/`。主站通过同源地址提供总表、车辆详情索引和这三类详情分片。发布脚本验证数据后写入 `.wtwiki-vehicle-data` 版本引用。64 上的发布文件供构建、校验和备份使用。
 
-使用 [Nginx 配置](../deploy/nginx/nginx.conf)，将它放入实际生效的 HTTP include 目录。该配置匹配服务器 IP，数据文件使用重新验证缓存，带哈希的构建资源使用长期缓存。检查配置后重载：
+使用 [Nginx 配置](../deploy/nginx/legacy/nginx.conf)，将它放入实际生效的 HTTP include 目录。该配置匹配服务器 IP，数据文件使用重新验证缓存，带哈希的构建资源使用长期缓存。检查配置后重载：
 
 ```sh
 nginx -t

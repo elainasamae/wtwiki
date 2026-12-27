@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source (sparse, skip large Data assets)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/Data/
+            /Data/vehicle-names-zh.json
+            /Data/shot/exterior/index.json
+            /Data/shot/exterior/loaded/index.json
+            /Data/shot/exterior/loaded/previews.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source (no Data)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/Data/
+
+      - name: Check for private keys and tokens
+        run: |
+          if git grep -nIE '(BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|cfat_[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})' -- ':!package-lock.json' ':!*.svg' ':!*.png' ':!*.webp' ':!*.woff2' ':!*.glb'; then
+            echo "Potential secret detected!"
+            exit 1
+          fi
+          echo "No secrets detected."
