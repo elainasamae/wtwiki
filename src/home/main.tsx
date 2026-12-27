@@ -48,7 +48,7 @@ function HomePage() {
           <h1>{uiText("战雷中文工具站")}</h1>
           <a
             className="home-source"
-            href="https://github.com/elainasamae/War-Thunder-Tech-Tree-CSharp"
+            href="https://github.com/elainasamae/wtwiki"
             target="_blank"
             rel="noopener noreferrer"
           >{uiText("GitHub 开源代码")}<ArrowUpRight size={15} aria-hidden="true" /></a>
