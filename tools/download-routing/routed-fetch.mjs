@@ -169,8 +169,9 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
         counters.primary++;
         try {
           response=await attempt(primaryDispatcher,true);responsePrimary=true;
-          // A public-profile access challenge must not be retried from a different egress.
-          const profileDenied=response.status===403 && url.hostname==='warthunder.com' && /^\/zh\/community\/userinfo\/?$/.test(url.pathname);
+          // An access challenge of a public profile or of the player statistics must not be retried from a different egress.
+          const profileDenied=response.status===403 && (url.hostname==='thunderskill.com' ||
+            url.hostname==='warthunder.com' && /^\/zh\/community\/userinfo\/?$/.test(url.pathname));
           if(replayable && !profileDenied && (RETRY.has(response.status)||response.status>=500)){
             await response.body?.cancel();response=undefined;responsePrimary=false;throw Error('PRIMARY_STATUS');
           }

@@ -18,6 +18,7 @@ export const SOURCE_HOSTS = new SourceHosts([
   'market-proxy.gaijin.net','static-ggc.gaijin.net','wt-ugc.cdn.gaijin.net',
   'cdn-live.warthunder.com','static.encyclopedia.warthunder.com','companion-app.warthunder.com',
   'api.github.com','raw.githubusercontent.com','wiki.warthunder.com',
+  'thunderskill.com', // Career statistics of players (src/self-host/player-stats.ts).
 ]);
 export function isPublicIPv4(ip) {
   if (net.isIP(ip) !== 4) return false; // IPv6 deliberately disabled, including mapped/transition addresses.

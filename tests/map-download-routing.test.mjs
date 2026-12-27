@@ -3,3 +3,8 @@ test('official YUP inventory redirect remains routable without allowing hostname
 assert.equal(classify(new URL('https://aws-yup-distr-04.gaijinent.com/b74aa92e57eaa6a5ad6d0447405ca466b81c56d4.yup')),'source');
 for(const url of ['http://aws-yup-distr-04.gaijinent.com/file.yup','https://aws-yup-distr-04.gaijinent.com.evil.test/file.yup','https://evil-gaijinent.com/file.yup','https://aws-yup-distr-04.gaijinent.com:8443/file.yup'])assert.throws(()=>classify(new URL(url)));
 });
+test('the player statistics host is routable, hostname lookalikes are not', () => {
+  assert.equal(classify(new URL('https://thunderskill.com/en/stat/Pilot/export/json')), 'source');
+  for (const url of ['http://thunderskill.com/', 'https://thunderskill.com.evil.test/', 'https://evil-thunderskill.com/'])
+    assert.throws(() => classify(new URL(url)));
+});

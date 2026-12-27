@@ -387,14 +387,14 @@ test('preload wiring persists cooldown and restores it in a fresh offline proces
  run(true);
 });
 
-test('public userinfo 403 is returned without switching egress', async () => {
-  for (const path of ['/zh/community/userinfo/', '/zh/community/userinfo']) {
+test('public userinfo and player statistics 403 is returned without switching egress', async () => {
+  for (const address of ['https://warthunder.com/zh/community/userinfo/', 'https://warthunder.com/zh/community/userinfo', 'https://thunderskill.com/en/stat/Pilot/export/json']) {
     const calls = [];
     const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
       calls.push(options.dispatcher);
       return new Response('Access challenge', { status: 403 });
     }});
-    const response = await router.fetch(`https://warthunder.com${path}?nick=Pilot`, { redirect: 'error' });
+    const response = await router.fetch(`${address}?nick=Pilot`, { redirect: 'error' });
     assert.equal(response.status, 403);
     assert.equal(await response.text(), 'Access challenge');
     assert.deepEqual(calls, ['p']);
