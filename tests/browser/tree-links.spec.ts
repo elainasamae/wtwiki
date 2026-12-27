@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test('a tree link to an unknown vehicle says so, one without its tree finds the vehicle', async ({ page }) => {
   const notice = page.getByRole('status').filter({ hasText: '没有找到链接里的载具，已打开科技树。' });
-  for (const query of ['vehicle=nonexistent_xyz_999', 'country=germany&type=ground&vehicle=nonexistent_xyz_999']) {
+  for (const query of ['vehicle=', 'vehicle=nonexistent_xyz_999', 'country=germany&type=ground&vehicle=nonexistent_xyz_999']) {
     await page.goto(`/tree/?${query}`);
     await expect(notice).toBeVisible();
     await expect(page.locator('.vehicle-card').first()).toBeVisible();
@@ -17,11 +17,29 @@ test('a tree link to an unknown vehicle says so, one without its tree finds the 
   await expect(notice).toHaveCount(0);
   await page.goto('/tree/?country=atlantis&type=ground');
   await expect(page.getByRole('status').filter({ hasText: '没有找到链接里的国家或兵种' })).toBeVisible();
+  await page.goto('/tree/?country=sweden&type=boat');
+  await expect(page.locator('.tree-notice')).toContainText('没有找到链接里的国家或兵种');
+  await expect(page).toHaveURL(/type=ground/);
+  const saved = await page.evaluate(() => localStorage.getItem('wt-settings'));
   // The vehicle exists: no country, or the wrong one, is no reason to turn the visitor away.
   for (const query of ['vehicle=germ_leopard_2a6', 'country=usa&type=ground&vehicle=germ_leopard_2a6']) {
     await page.goto(`/tree/?${query}`);
     await expect(page.getByRole('dialog').getByRole('heading', { name: '豹 2A6' })).toBeVisible();
-    await expect(page).toHaveURL(/country=germany&type=ground.*vehicle=germ_leopard_2a6/);
+    await expect(page).toHaveURL(url => url.searchParams.get('country') === 'germany' &&
+      url.searchParams.get('type') === 'ground' && url.searchParams.get('vehicle') === 'germ_leopard_2a6');
+    expect(await page.evaluate(() => localStorage.getItem('wt-settings'))).toBe(saved);
     await expect(notice).toHaveCount(0);
   }
+});
+
+test('a vehicle lookup can recover when the matching branch was unavailable', async ({ page }) => {
+  let offline = true;
+  await page.route('**/germany-ground.json', route => offline ? route.fulfill({ status: 503 }) : route.continue());
+  await page.goto('/tree/?vehicle=germ_leopard_2a6');
+  await expect(page.locator('.tree-viewport [role=alert]')).toContainText('数据读取失败');
+  await expect(page).toHaveURL(/vehicle=germ_leopard_2a6/);
+  await expect(page.locator('.tree-notice')).toHaveCount(0);
+  offline = false;
+  await page.getByRole('button', { name: '重新加载' }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '豹 2A6' })).toBeVisible();
 });

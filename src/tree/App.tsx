@@ -77,6 +77,7 @@ function readSettings(): { country: string; type: VehicleType; mode: Mode } {
 }
 const entryParams = new URLSearchParams(location.search);
 const entryCountry = entryParams.get('country');
+const entryVehicle = entryParams.get('vehicle')?.trim();
 const entryType = types.find(t => t.code === entryParams.get('type'))?.code;
 const linkedTree = entryCountry && Object.hasOwn(replayCountries, entryCountry) && entryType;
 const entryMode = modes.find((mode) => mode.code === entryParams.get('mode'))?.code ?? 'rb';
@@ -111,10 +112,19 @@ export default function App() {
   const [rank, setRank] = useState('all');
   const [zoom, setZoom] = useState(1);
   const [detail, setDetail] = useState<Vehicle | null>(null);
-  const linkedVehicle = useRef(linkedTree ? entryParams.get('vehicle') : null);
+  const linkedVehicle = useRef(linkedTree && entryVehicle ? entryVehicle : null);
   /** The vehicle of a link that is not in the opened tree, or came without one: looked for in all the others. */
-  const [strayVehicle, setStrayVehicle] = useState(linkedTree ? null : entryParams.get('vehicle'));
-  const [notice, setNotice] = useState(unknownTree ? UNKNOWN_TREE : '');
+  const [strayVehicle, setStrayVehicle] = useState(linkedTree ? null : entryVehicle || null);
+  const [goal, setGoal] = useState<FoundVehicle | null>(null);
+  const [notice, setNotice] = useState(entryVehicle === '' ? UNKNOWN_VEHICLE : unknownTree ? UNKNOWN_TREE : '');
+  // Resolving a link is not a change to the visitor's preferred branch. A manual choice supersedes pending lookups.
+  const preserveSettings = useRef(!!linkedTree || !!entryVehicle);
+  function chooseTree() {
+    preserveSettings.current = false;
+    linkedVehicle.current = null;
+    setStrayVehicle(null);
+    setGoal(null);
+  }
   const [quickPlanOpen, setQuickPlanOpen] = useState(false);
   const [targetId, setTargetId] = useState('');
   const [targetQuery, setTargetQuery] = useState('');
@@ -235,19 +245,9 @@ export default function App() {
       alive = false;
     };
   }, [countryCode, type, retry]);
-  const moved = useRef(false);
   useEffect(() => {
+    if (preserveSettings.current) return;
     try {
-      // Opening a link leaves the last own choice as it is.
-      if (
-        linkedTree &&
-        !moved.current &&
-        countryCode === initial.country &&
-        type === initial.type &&
-        mode === initial.mode
-      )
-        return;
-      moved.current = true;
       localStorage.setItem(
         'wt-settings',
         JSON.stringify({ country: countryCode, type, mode }),
@@ -259,13 +259,15 @@ export default function App() {
   useEffect(() => followTreeAddress(countryCode, type, activeTree?.vehicles, linkedVehicle,
     setDetail, setCountryCode, setType, setMode), [countryCode, type, activeTree]);
   useEffect(() => {
+    if (strayVehicle || (goal && preserveSettings.current)) return;
     writeTreeAddress({ country: countryCode, type, mode }, detail?.unit_id ?? linkedVehicle.current);
-  }, [countryCode, type, mode, detail, activeTree]);
+  }, [countryCode, type, mode, detail, activeTree, strayVehicle, goal]);
 
   const country = index?.countries.find((country) => country.code === countryCode);
   // A saved fleet tree for a nation that has none falls back to its ground tree.
   useEffect(() => {
     if (country && !hasTree(country, type)) {
+      if (linkedTree && preserveSettings.current) setNotice(UNKNOWN_TREE);
       setType('ground');
       setMode((previous) => normalizeMode(previous, 'ground'));
     }
@@ -325,7 +327,6 @@ export default function App() {
     if (query.trim() && filteredTree?.vehicles.length && !loading) revealMatch(viewport.current);
   }, [filteredTree, loading, query]);
   /** A vehicle of another tree, chosen among the matches: its tree opens first. */
-  const [goal, setGoal] = useState<FoundVehicle | null>(null);
   const openFound = (found: FoundVehicle) => {
     setGoal(found);
     setQuery('');
@@ -343,11 +344,13 @@ export default function App() {
       setStrayVehicle(null);
       if (found) openFound(found);
       else setNotice(UNKNOWN_VEHICLE);
+    }).catch(() => {
+      if (alive) setTreeError(true);
     });
     return () => {
       alive = false;
     };
-  }, [strayVehicle, index, names]);
+  }, [strayVehicle, index, names, retry]);
   useEffect(() => {
     if (detail) setNotice('');
   }, [detail]);
@@ -453,10 +456,11 @@ export default function App() {
             branches={types.map(item => ({code:item.code, label:item.label, disabled:!hasTree(country,item.code)}))}
             icon={types.map(item => item.code === type ? <item.icon key={item.code} size={17} /> : null)}
             onCountry={item => {
+              chooseTree();
               setCountryCode(item.code);
               if (!hasTree(item,type)) { setType('ground'); setMode(previous => normalizeMode(previous,'ground')); }
             }}
-            onType={next => { setType(next); setMode(previous => normalizeMode(previous,next)); }}
+            onType={next => { chooseTree(); setType(next); setMode(previous => normalizeMode(previous,next)); }}
             searching={!!query} filtered={rank !== 'all' || mode !== 'rb'} />
           <div className="header-controls">
             <div className="mode-control">
@@ -467,7 +471,7 @@ export default function App() {
                     key={item.code}
                     className={mode === item.code ? 'active' : ''}
                     aria-pressed={mode === item.code}
-                    onClick={() => setMode(item.code)}
+                    onClick={() => { chooseTree(); setMode(item.code); }}
                   >
                     {uiText(item.label)} <small>{uiText(item.code.toUpperCase())}</small>
                   </button>
@@ -491,6 +495,7 @@ export default function App() {
                       if (countryCode !== item.code) void loadTree(item.code, hasTree(item, type) ? type : 'ground').catch(() => {});
                     }}
                     onClick={() => {
+                      chooseTree();
                       setCountryCode(item.code);
                       // Nations without a fleet open their ground tree instead.
                       if (!hasTree(item, type)) {
@@ -524,6 +529,7 @@ export default function App() {
                       if (type !== item.code && hasTree(country, item.code)) void loadTree(countryCode, item.code).catch(() => {});
                     }}
                     onClick={() => {
+                      chooseTree();
                       setType(item.code);
                       setMode((previous) => normalizeMode(previous, item.code));
                     }}
@@ -592,7 +598,7 @@ export default function App() {
                 mode={mode}
                 names={names}
                 chinese={chinese}
-                onOpen={openFound}
+                onOpen={(found) => { chooseTree(); openFound(found); }}
               >
                 <div className="empty-state">
                   <Search size={32} />
@@ -619,7 +625,7 @@ export default function App() {
                   ...(activeTree?.vehicles.map((vehicle) => vehicle.rank_number) ?? [0]),
                 )}
                 onSelect={toggleSelection}
-                onDetails={setDetail}
+                onDetails={(vehicle) => { setStrayVehicle(null); setDetail(vehicle); }}
                 onGroup={(id) =>
                   setExpanded((previous) => {
                     return previous.has(id) ? new Set() : new Set([id]);
