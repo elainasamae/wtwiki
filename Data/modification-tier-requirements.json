@@ -1,10 +1,10 @@
 {
-  "source": "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/b25b9c9d0532a8ebd95bdc891fac4b81439c524c/char.vromfs.bin_u/config/wpcost.blkx",
-  "revision": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c",
-  "game_data_version": "2.63.0.32",
-  "generated_at": "2026-12-22T14:16:22.350Z",
-  "rule_source": "https://github.com/gszabi99/War-Thunder-Datamine/blob/b25b9c9d0532a8ebd95bdc891fac4b81439c524c/gui.vromfs.bin_u/scripts/weaponry/modstree.nut",
-  "vehicle_count": 3321,
+  "source": "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/3acfb7c4b6c7b0ca2b7b62928819c5145e095081/char.vromfs.bin_u/config/wpcost.blkx",
+  "revision": "3acfb7c4b6c7b0ca2b7b62928819c5145e095081",
+  "game_data_version": "2.63.0.47",
+  "generated_at": "2026-12-25T13:47:36.682Z",
+  "rule_source": "https://github.com/gszabi99/War-Thunder-Datamine/blob/3acfb7c4b6c7b0ca2b7b62928819c5145e095081/gui.vromfs.bin_u/scripts/weaponry/modstree.nut",
+  "vehicle_count": 3324,
   "vehicles": {
     "a_109_eoa2": {
       "game_unit_id": "a_109_eoa2",
@@ -4641,6 +4641,15 @@
         "4": 2
       }
     },
+    "f2a-1_nvidia": {
+      "game_unit_id": "f2a-1_nvidia",
+      "required_to_unlock_next": {
+        "1": 1,
+        "2": 1,
+        "3": 2,
+        "4": 2
+      }
+    },
     "f2a-1_thach": {
       "game_unit_id": "f2a-1_thach",
       "required_to_unlock_next": {
@@ -5060,7 +5069,7 @@
       "required_to_unlock_next": {
         "1": 1,
         "2": 3,
-        "3": 3,
+        "3": 4,
         "4": 3
       }
     },
@@ -5069,7 +5078,7 @@
       "required_to_unlock_next": {
         "1": 1,
         "2": 3,
-        "3": 3,
+        "3": 4,
         "4": 3
       }
     },
@@ -5349,6 +5358,15 @@
         "1": 1,
         "2": 1,
         "3": 3,
+        "4": 1
+      }
+    },
+    "fokker_d7": {
+      "game_unit_id": "fokker_d7",
+      "required_to_unlock_next": {
+        "1": 1,
+        "2": 1,
+        "3": 2,
         "4": 1
       }
     },
@@ -19957,6 +19975,15 @@
         "2": 1,
         "3": 2,
         "4": 2
+      }
+    },
+    "spad_13": {
+      "game_unit_id": "spad_13",
+      "required_to_unlock_next": {
+        "1": 1,
+        "2": 1,
+        "3": 2,
+        "4": 1
       }
     },
     "spitfire_f22": {

@@ -1,8 +1,8 @@
 {
-  "source": "https://github.com/gszabi99/War-Thunder-Datamine/blob/b25b9c9d0532a8ebd95bdc891fac4b81439c524c/char.vromfs.bin_u/config/wpcost.blkx",
-  "commit": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c",
-  "version": "2.63.0.32",
-  "generated_at": "2026-12-22T14:04:00.462Z",
+  "source": "https://github.com/gszabi99/War-Thunder-Datamine/blob/3acfb7c4b6c7b0ca2b7b62928819c5145e095081/char.vromfs.bin_u/config/wpcost.blkx",
+  "commit": "3acfb7c4b6c7b0ca2b7b62928819c5145e095081",
+  "version": "2.63.0.47",
+  "generated_at": "2026-12-25T13:34:08.892Z",
   "vehicles": {
     "p-26a_34_m2": {
       "battle_rating_trb": "1.0",
@@ -43,10 +43,6 @@
     "p-36c": {
       "battle_rating_trb": "1.7",
       "battle_rating_tsb": "2.3"
-    },
-    "p_35a": {
-      "battle_rating_trb": "2.3",
-      "battle_rating_tsb": "2.0"
     },
     "f3f-2": {
       "battle_rating_trb": "1.3",
@@ -108,13 +104,17 @@
       "battle_rating_trb": "1.3",
       "battle_rating_tsb": "1.7"
     },
+    "f2a-1_nvidia": {
+      "battle_rating_trb": "2.3",
+      "battle_rating_tsb": "2.3"
+    },
     "p-400": {
       "battle_rating_trb": "2.0",
       "battle_rating_tsb": "2.0"
     },
-    "p-36g": {
-      "battle_rating_trb": "2.7",
-      "battle_rating_tsb": "2.7"
+    "p_35a": {
+      "battle_rating_trb": "2.3",
+      "battle_rating_tsb": "2.0"
     },
     "f2a-3": {
       "battle_rating_trb": "2.3",
@@ -136,11 +136,7 @@
       "battle_rating_trb": "3.3",
       "battle_rating_tsb": "3.7"
     },
-    "p-40e": {
-      "battle_rating_trb": "2.7",
-      "battle_rating_tsb": "2.3"
-    },
-    "p-40f_10": {
+    "p-36g": {
       "battle_rating_trb": "2.7",
       "battle_rating_tsb": "2.7"
     },
@@ -172,9 +168,13 @@
       "battle_rating_trb": "2.7",
       "battle_rating_tsb": "3.3"
     },
-    "p-51c-10-nt": {
-      "battle_rating_trb": "3.7",
-      "battle_rating_tsb": "4.0"
+    "p-40e": {
+      "battle_rating_trb": "2.7",
+      "battle_rating_tsb": "2.3"
+    },
+    "p-40f_10": {
+      "battle_rating_trb": "2.7",
+      "battle_rating_tsb": "2.7"
     },
     "f4u-1a": {
       "battle_rating_trb": "2.7",
@@ -199,6 +199,10 @@
     "b_25j_20": {
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "4.3"
+    },
+    "p-51c-10-nt": {
+      "battle_rating_trb": "3.7",
+      "battle_rating_tsb": "4.0"
     },
     "p-40e_td": {
       "battle_rating_trb": "2.7",
@@ -568,9 +572,9 @@
       "battle_rating_trb": "8.3",
       "battle_rating_tsb": "9.0"
     },
-    "f_101c": {
+    "f_102a_late": {
       "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "9.0"
+      "battle_rating_tsb": "8.7"
     },
     "f-86f-2": {
       "battle_rating_trb": "8.7",
@@ -592,13 +596,9 @@
       "battle_rating_trb": "8.3",
       "battle_rating_tsb": "8.3"
     },
-    "f-104a": {
-      "battle_rating_trb": "9.0",
+    "f_101c": {
+      "battle_rating_trb": "8.7",
       "battle_rating_tsb": "9.0"
-    },
-    "f-104c": {
-      "battle_rating_trb": "9.0",
-      "battle_rating_tsb": "9.3"
     },
     "f-100d": {
       "battle_rating_trb": "9.0",
@@ -610,6 +610,14 @@
     },
     "av_8c": {
       "battle_rating_trb": "9.3",
+      "battle_rating_tsb": "9.3"
+    },
+    "f-104a": {
+      "battle_rating_trb": "9.0",
+      "battle_rating_tsb": "9.0"
+    },
+    "f-104c": {
+      "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.3"
     },
     "a_4e_early": {
@@ -748,10 +756,6 @@
       "battle_rating_trb": "14.0",
       "battle_rating_tsb": "12.7"
     },
-    "f_15ex": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "f_16c_block_50": {
       "battle_rating_trb": "13.7",
       "battle_rating_tsb": "12.7"
@@ -768,57 +772,57 @@
       "battle_rating_trb": "12.3",
       "battle_rating_tsb": "11.7"
     },
+    "f_14d_vf_11": {
+      "battle_rating_trb": "12.3",
+      "battle_rating_tsb": "11.7"
+    },
     "f_20a": {
       "battle_rating_trb": "12.0",
       "battle_rating_tsb": "11.7"
     },
+    "f_16xl": {
+      "battle_rating_trb": "13.0",
+      "battle_rating_tsb": "12.3"
+    },
+    "fa_18c_early": {
+      "battle_rating_trb": "12.3",
+      "battle_rating_tsb": "12.0"
+    },
     "f_14a_iriaf": {
       "battle_rating_trb": "11.7",
+      "battle_rating_tsb": "11.7"
+    },
+    "f_14d": {
+      "battle_rating_trb": "12.3",
       "battle_rating_tsb": "11.7"
     },
     "fa_18d_late": {
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
     },
-    "f_16xl": {
-      "battle_rating_trb": "13.0",
-      "battle_rating_tsb": "12.3"
-    },
-    "f_14d": {
-      "battle_rating_trb": "12.3",
-      "battle_rating_tsb": "11.7"
-    },
-    "fa_18c_early": {
-      "battle_rating_trb": "12.3",
-      "battle_rating_tsb": "12.0"
-    },
     "f_16c_block_52_aesa": {
       "battle_rating_trb": "14.0",
       "battle_rating_tsb": "13.0"
-    },
-    "f_35a": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
     },
     "f_15c_golden_eagle": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
     },
     "fa_18e_block_2": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
-    "f_102a_late": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
+    "f_15ex": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
-    "f_14d_vf_11": {
-      "battle_rating_trb": "12.3",
-      "battle_rating_tsb": "11.7"
+    "f_35a": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
-    "bf-109b_2": {
-      "battle_rating_trb": "1.3",
-      "battle_rating_tsb": "1.3"
+    "fokker_d7": {
+      "battle_rating_trb": "1.0",
+      "battle_rating_tsb": "1.0"
     },
     "he51a1": {
       "battle_rating_trb": "1.0",
@@ -852,9 +856,9 @@
       "battle_rating_trb": "1.7",
       "battle_rating_tsb": "1.7"
     },
-    "bf-109c_1": {
-      "battle_rating_trb": "2.0",
-      "battle_rating_tsb": "1.7"
+    "bf-109b_2": {
+      "battle_rating_trb": "1.3",
+      "battle_rating_tsb": "1.3"
     },
     "he_112v_5": {
       "battle_rating_trb": "1.3",
@@ -886,6 +890,10 @@
     },
     "bv-138c-1": {
       "battle_rating_trb": "1.7",
+      "battle_rating_tsb": "1.7"
+    },
+    "bf-109c_1": {
+      "battle_rating_trb": "2.0",
       "battle_rating_tsb": "1.7"
     },
     "he_100d_1": {
@@ -1060,45 +1068,45 @@
       "battle_rating_trb": "2.3",
       "battle_rating_tsb": "2.3"
     },
-    "bf-109e-3_tl": {
-      "battle_rating_trb": "2.3",
-      "battle_rating_tsb": "2.7"
-    },
     "fw_189c_0": {
       "battle_rating_trb": "3.0",
       "battle_rating_tsb": "2.3"
     },
-    "il_2_1942_luftwaffe": {
-      "battle_rating_trb": "3.0",
+    "bf-109e-3_tl": {
+      "battle_rating_trb": "2.3",
       "battle_rating_tsb": "2.7"
     },
     "wellington_mk1c_luftwaffe": {
       "battle_rating_trb": "2.3",
       "battle_rating_tsb": "3.0"
     },
+    "il_2_1942_luftwaffe": {
+      "battle_rating_trb": "3.0",
+      "battle_rating_tsb": "2.7"
+    },
+    "he_112b_2": {
+      "battle_rating_trb": "2.3",
+      "battle_rating_tsb": "2.3"
+    },
     "bf_109t_2": {
       "battle_rating_trb": "3.0",
       "battle_rating_tsb": "3.0"
     },
-    "he_112b_2": {
-      "battle_rating_trb": "2.3",
+    "h-75a-2_finland": {
+      "battle_rating_trb": "2.7",
       "battle_rating_tsb": "2.3"
     },
     "yak-1b_luftwaffe": {
       "battle_rating_trb": "3.0",
       "battle_rating_tsb": "3.3"
     },
-    "h-75a-2_finland": {
-      "battle_rating_trb": "2.7",
-      "battle_rating_tsb": "2.3"
+    "bf-109e-7": {
+      "battle_rating_trb": "3.0",
+      "battle_rating_tsb": "3.0"
     },
     "bv-238": {
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "4.0"
-    },
-    "bf-109e-7": {
-      "battle_rating_trb": "3.0",
-      "battle_rating_tsb": "3.0"
     },
     "bf-110c-6": {
       "battle_rating_trb": "3.0",
@@ -1200,41 +1208,41 @@
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "3.7"
     },
-    "fw_190a_8_mistel": {
-      "battle_rating_trb": "4.0",
-      "battle_rating_tsb": "4.0"
-    },
-    "ju_88g_1_mistel": {
-      "battle_rating_trb": "4.0",
-      "battle_rating_tsb": "4.0"
-    },
     "hs-129b-2_romania": {
       "battle_rating_trb": "2.3",
       "battle_rating_tsb": "2.7"
     },
-    "ta_154a_1": {
-      "battle_rating_trb": "4.3",
+    "fw_190a_8_mistel": {
+      "battle_rating_trb": "4.0",
       "battle_rating_tsb": "4.0"
     },
     "p-47d_luftwaffe": {
       "battle_rating_trb": "4.3",
       "battle_rating_tsb": "3.7"
     },
-    "fw_190a_5_u14": {
+    "ju_88g_1_mistel": {
       "battle_rating_trb": "4.0",
-      "battle_rating_tsb": "4.7"
+      "battle_rating_tsb": "4.0"
     },
     "la-5fn_luftwaffe": {
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "4.0"
     },
-    "bf-109g-2_romania": {
-      "battle_rating_trb": "4.7",
-      "battle_rating_tsb": "4.7"
+    "ta_154a_1": {
+      "battle_rating_trb": "4.3",
+      "battle_rating_tsb": "4.0"
     },
     "bv-155b-1": {
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "4.0"
+    },
+    "fw_190a_5_u14": {
+      "battle_rating_trb": "4.0",
+      "battle_rating_tsb": "4.7"
+    },
+    "bf-109g-2_romania": {
+      "battle_rating_trb": "4.7",
+      "battle_rating_tsb": "4.7"
     },
     "bf-109g-2": {
       "battle_rating_trb": "4.7",
@@ -1408,13 +1416,17 @@
       "battle_rating_trb": "8.0",
       "battle_rating_tsb": "8.0"
     },
-    "me-262a-2a": {
+    "arado_234b_2_mt": {
       "battle_rating_trb": "6.7",
       "battle_rating_tsb": "6.7"
     },
     "fiat_g91_r4_german": {
       "battle_rating_trb": "8.7",
       "battle_rating_tsb": "9.0"
+    },
+    "me-262a-2a": {
+      "battle_rating_trb": "6.7",
+      "battle_rating_tsb": "6.7"
     },
     "f-86_canadair_german": {
       "battle_rating_trb": "8.7",
@@ -1528,10 +1540,6 @@
       "battle_rating_trb": "10.0",
       "battle_rating_tsb": "10.3"
     },
-    "f_4f_kws_lv_wtd61": {
-      "battle_rating_trb": "12.3",
-      "battle_rating_tsb": "12.0"
-    },
     "su_22m4_de_wtd61": {
       "battle_rating_trb": "11.3",
       "battle_rating_tsb": "11.0"
@@ -1548,10 +1556,6 @@
       "battle_rating_trb": "12.7",
       "battle_rating_tsb": "12.3"
     },
-    "f_35a_germany": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "fa_18c_late_switzerland": {
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
@@ -1564,21 +1568,25 @@
       "battle_rating_trb": "9.7",
       "battle_rating_tsb": "9.7"
     },
+    "f_4f_kws_lv_wtd61": {
+      "battle_rating_trb": "12.3",
+      "battle_rating_tsb": "12.0"
+    },
     "fa_18c_switzerland": {
       "battle_rating_trb": "12.3",
       "battle_rating_tsb": "12.0"
     },
     "ef_2000_block_10": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
+    },
+    "f_35a_germany": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "ef_2000_aesa": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
-    },
-    "arado_234b_2_mt": {
-      "battle_rating_trb": "6.7",
-      "battle_rating_tsb": "6.7"
     },
     "i-16_type5": {
       "battle_rating_trb": "1.3",
@@ -2196,10 +2204,6 @@
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.0"
     },
-    "su_15tm": {
-      "battle_rating_trb": "9.0",
-      "battle_rating_tsb": "9.0"
-    },
     "yak_130_early": {
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.0"
@@ -2217,6 +2221,10 @@
       "battle_rating_tsb": "9.0"
     },
     "mig-21_f13": {
+      "battle_rating_trb": "9.0",
+      "battle_rating_tsb": "9.0"
+    },
+    "su_15tm": {
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.0"
     },
@@ -2312,17 +2320,13 @@
       "battle_rating_trb": "11.7",
       "battle_rating_tsb": "11.7"
     },
-    "su_22m4_iriaf": {
-      "battle_rating_trb": "11.7",
-      "battle_rating_tsb": "11.7"
-    },
-    "mig_29m2_egypt": {
-      "battle_rating_trb": "13.3",
-      "battle_rating_tsb": "13.3"
-    },
     "mig_23ml": {
       "battle_rating_trb": "10.7",
       "battle_rating_tsb": "10.7"
+    },
+    "su_22m4_iriaf": {
+      "battle_rating_trb": "11.7",
+      "battle_rating_tsb": "11.7"
     },
     "yak_141": {
       "battle_rating_trb": "11.7",
@@ -2364,6 +2368,10 @@
       "battle_rating_trb": "11.7",
       "battle_rating_tsb": "11.7"
     },
+    "mig_29m2_egypt": {
+      "battle_rating_trb": "13.3",
+      "battle_rating_tsb": "13.3"
+    },
     "su_30mk2v_venezuela": {
       "battle_rating_trb": "13.0",
       "battle_rating_tsb": "12.3"
@@ -2372,9 +2380,13 @@
       "battle_rating_trb": "13.0",
       "battle_rating_tsb": "12.3"
     },
-    "su_30sm": {
+    "mig_35": {
       "battle_rating_trb": "14.0",
       "battle_rating_tsb": "13.0"
+    },
+    "su_30sm": {
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
     "su_30sm2": {
       "battle_rating_trb": "14.3",
@@ -2383,10 +2395,6 @@
     "su_35s": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "14.0"
-    },
-    "mig_35": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
     },
     "fury_mk1": {
       "battle_rating_trb": "1.0",
@@ -2428,10 +2436,6 @@
       "battle_rating_trb": "1.7",
       "battle_rating_tsb": "2.0"
     },
-    "fulmar_mk2": {
-      "battle_rating_trb": "1.7",
-      "battle_rating_tsb": "1.7"
-    },
     "swordfish_mk1": {
       "battle_rating_trb": "1.0",
       "battle_rating_tsb": "1.0"
@@ -2443,6 +2447,10 @@
     "gladiator_mk2_navy": {
       "battle_rating_trb": "1.0",
       "battle_rating_tsb": "1.0"
+    },
+    "fulmar_mk2": {
+      "battle_rating_trb": "1.7",
+      "battle_rating_tsb": "1.7"
     },
     "hp52_hampden_mk1_late": {
       "battle_rating_trb": "1.7",
@@ -2824,9 +2832,9 @@
       "battle_rating_trb": "7.0",
       "battle_rating_tsb": "7.3"
     },
-    "swift_f1": {
-      "battle_rating_trb": "8.3",
-      "battle_rating_tsb": "8.3"
+    "hawk_t1a_early": {
+      "battle_rating_trb": "7.0",
+      "battle_rating_tsb": "7.0"
     },
     "washington_b1": {
       "battle_rating_trb": "6.7",
@@ -2856,9 +2864,9 @@
       "battle_rating_trb": "7.7",
       "battle_rating_tsb": "8.0"
     },
-    "swift_f7": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
+    "swift_f1": {
+      "battle_rating_trb": "8.3",
+      "battle_rating_tsb": "8.3"
     },
     "canberra_bmk2": {
       "battle_rating_trb": "7.3",
@@ -2867,6 +2875,10 @@
     "canberra_bimk6": {
       "battle_rating_trb": "7.3",
       "battle_rating_tsb": "7.3"
+    },
+    "swift_f7": {
+      "battle_rating_trb": "8.7",
+      "battle_rating_tsb": "8.7"
     },
     "meteor_fmk8_reaper": {
       "battle_rating_trb": "8.0",
@@ -2879,6 +2891,10 @@
     "dh_110_sea_vixen": {
       "battle_rating_trb": "8.7",
       "battle_rating_tsb": "8.7"
+    },
+    "hawk_t1a": {
+      "battle_rating_trb": "7.0",
+      "battle_rating_tsb": "7.0"
     },
     "marut_mk1": {
       "battle_rating_trb": "8.7",
@@ -2911,6 +2927,10 @@
     "lightning_f6": {
       "battle_rating_trb": "8.7",
       "battle_rating_tsb": "9.0"
+    },
+    "ca_27_mk32_raaf": {
+      "battle_rating_trb": "8.7",
+      "battle_rating_tsb": "8.7"
     },
     "harrier_gr3": {
       "battle_rating_trb": "9.3",
@@ -3029,32 +3049,20 @@
       "battle_rating_tsb": "13.3"
     },
     "ef_2000_fgr4": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
     "fa_18f_block_2_raaf": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
-    },
-    "f_35a_raaf": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
     "ef_2000_typhoon_aesa": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
     },
-    "ca_27_mk32_raaf": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
-    },
-    "hawk_t1a_early": {
-      "battle_rating_trb": "7.0",
-      "battle_rating_tsb": "7.0"
-    },
-    "hawk_t1a": {
-      "battle_rating_trb": "7.0",
-      "battle_rating_tsb": "7.0"
+    "f_35a_raaf": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "f1m2": {
       "battle_rating_trb": "1.0",
@@ -3212,10 +3220,6 @@
       "battle_rating_trb": "3.0",
       "battle_rating_tsb": "3.0"
     },
-    "firefly_mk1_thailand": {
-      "battle_rating_trb": "3.3",
-      "battle_rating_tsb": "4.0"
-    },
     "ki-49_1": {
       "battle_rating_trb": "3.0",
       "battle_rating_tsb": "3.7"
@@ -3280,6 +3284,10 @@
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "3.3"
     },
+    "firefly_mk1_thailand": {
+      "battle_rating_trb": "3.3",
+      "battle_rating_tsb": "4.0"
+    },
     "p1y1_mod11": {
       "battle_rating_trb": "3.3",
       "battle_rating_tsb": "4.0"
@@ -3324,6 +3332,10 @@
       "battle_rating_trb": "5.7",
       "battle_rating_tsb": "5.3"
     },
+    "ki_93_1_ko": {
+      "battle_rating_trb": "4.3",
+      "battle_rating_tsb": "4.3"
+    },
     "ki_67_1_ko": {
       "battle_rating_trb": "4.3",
       "battle_rating_tsb": "4.7"
@@ -3352,6 +3364,10 @@
       "battle_rating_trb": "3.7",
       "battle_rating_tsb": "4.0"
     },
+    "b_26b_indonesia_kalong": {
+      "battle_rating_trb": "3.7",
+      "battle_rating_tsb": "3.7"
+    },
     "a6m5otsu": {
       "battle_rating_trb": "6.0",
       "battle_rating_tsb": "6.0"
@@ -3367,6 +3383,10 @@
     "j7w1": {
       "battle_rating_trb": "6.0",
       "battle_rating_tsb": "5.7"
+    },
+    "b_33_indonesia": {
+      "battle_rating_trb": "5.0",
+      "battle_rating_tsb": "5.3"
     },
     "g8n1": {
       "battle_rating_trb": "6.3",
@@ -3468,18 +3488,6 @@
       "battle_rating_trb": "7.7",
       "battle_rating_tsb": "7.7"
     },
-    "r2y2_v1": {
-      "battle_rating_trb": "8.0",
-      "battle_rating_tsb": "7.0"
-    },
-    "r2y2_v2": {
-      "battle_rating_trb": "8.0",
-      "battle_rating_tsb": "7.3"
-    },
-    "r2y2_kai": {
-      "battle_rating_trb": "8.0",
-      "battle_rating_tsb": "7.7"
-    },
     "f-86f-30_japan": {
       "battle_rating_trb": "8.3",
       "battle_rating_tsb": "8.7"
@@ -3496,6 +3504,18 @@
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.3"
     },
+    "r2y2_v1": {
+      "battle_rating_trb": "8.0",
+      "battle_rating_tsb": "7.0"
+    },
+    "r2y2_v2": {
+      "battle_rating_trb": "8.0",
+      "battle_rating_tsb": "7.3"
+    },
+    "r2y2_kai": {
+      "battle_rating_trb": "8.0",
+      "battle_rating_tsb": "7.7"
+    },
     "f-104j": {
       "battle_rating_trb": "9.3",
       "battle_rating_tsb": "9.7"
@@ -3508,6 +3528,10 @@
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.0"
     },
+    "ca_27_mk32_malaysia": {
+      "battle_rating_trb": "8.7",
+      "battle_rating_tsb": "8.7"
+    },
     "f1": {
       "battle_rating_trb": "9.7",
       "battle_rating_tsb": "9.7"
@@ -3515,6 +3539,10 @@
     "alpha_jet_th_phase_1": {
       "battle_rating_trb": "9.7",
       "battle_rating_tsb": "9.7"
+    },
+    "a_4ptm_malaysia": {
+      "battle_rating_trb": "9.3",
+      "battle_rating_tsb": "9.3"
     },
     "t2_early": {
       "battle_rating_trb": "9.3",
@@ -3584,10 +3612,6 @@
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
     },
-    "f_35a_japan": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "f_2a": {
       "battle_rating_trb": "13.0",
       "battle_rating_tsb": "12.7"
@@ -3608,29 +3632,13 @@
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "13.3"
     },
+    "f_35a_japan": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
+    },
     "su_30mkm": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
-    },
-    "ki_93_1_ko": {
-      "battle_rating_trb": "4.3",
-      "battle_rating_tsb": "4.3"
-    },
-    "b_33_indonesia": {
-      "battle_rating_trb": "5.0",
-      "battle_rating_tsb": "5.3"
-    },
-    "ca_27_mk32_malaysia": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
-    },
-    "a_4ptm_malaysia": {
-      "battle_rating_trb": "9.3",
-      "battle_rating_tsb": "9.3"
-    },
-    "b_26b_indonesia_kalong": {
-      "battle_rating_trb": "3.7",
-      "battle_rating_tsb": "3.7"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
     "gladiator_mk1_china": {
       "battle_rating_trb": "1.0",
@@ -3884,13 +3892,13 @@
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.0"
     },
-    "q_5d": {
-      "battle_rating_trb": "9.0",
-      "battle_rating_tsb": "9.0"
-    },
     "f_6c_pakistan": {
       "battle_rating_trb": "9.0",
       "battle_rating_tsb": "9.3"
+    },
+    "q_5d": {
+      "battle_rating_trb": "9.0",
+      "battle_rating_tsb": "9.0"
     },
     "f-104g_china": {
       "battle_rating_trb": "9.3",
@@ -3972,20 +3980,24 @@
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.3"
     },
-    "j_15": {
-      "battle_rating_trb": "13.3",
-      "battle_rating_tsb": "13.3"
-    },
     "jf_17": {
       "battle_rating_trb": "13.0",
       "battle_rating_tsb": "12.3"
+    },
+    "j_15": {
+      "battle_rating_trb": "13.3",
+      "battle_rating_tsb": "13.3"
     },
     "f_16a_block_72v_china": {
       "battle_rating_trb": "14.0",
       "battle_rating_tsb": "13.0"
     },
     "j_10c": {
-      "battle_rating_trb": "14.0",
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
+    },
+    "j_16": {
+      "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
     },
     "j_15t": {
@@ -3995,10 +4007,6 @@
     "j_35": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "14.0"
-    },
-    "j_16": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "13.0"
     },
     "ro_44": {
       "battle_rating_trb": "1.0",
@@ -4420,10 +4428,6 @@
       "battle_rating_trb": "13.0",
       "battle_rating_tsb": "12.3"
     },
-    "f_35a_italy": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "av_8b_plus_italy": {
       "battle_rating_trb": "12.7",
       "battle_rating_tsb": "12.0"
@@ -4441,8 +4445,12 @@
       "battle_rating_tsb": "11.3"
     },
     "ef_2000a": {
-      "battle_rating_trb": "14.0",
-      "battle_rating_tsb": "13.0"
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
+    },
+    "f_35a_italy": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "ef_2000a_aesa": {
       "battle_rating_trb": "14.3",
@@ -4456,13 +4464,9 @@
       "battle_rating_trb": "1.0",
       "battle_rating_tsb": "1.0"
     },
-    "d_500": {
+    "spad_13": {
       "battle_rating_trb": "1.0",
       "battle_rating_tsb": "1.0"
-    },
-    "d_501": {
-      "battle_rating_trb": "1.3",
-      "battle_rating_tsb": "1.3"
     },
     "v_156_f": {
       "battle_rating_trb": "1.0",
@@ -4480,13 +4484,13 @@
       "battle_rating_trb": "1.3",
       "battle_rating_tsb": "1.3"
     },
-    "h-75a-1_france": {
-      "battle_rating_trb": "1.7",
-      "battle_rating_tsb": "1.7"
+    "d_500": {
+      "battle_rating_trb": "1.0",
+      "battle_rating_tsb": "1.0"
     },
-    "h-75a-4_france": {
-      "battle_rating_trb": "2.3",
-      "battle_rating_tsb": "2.3"
+    "d_501": {
+      "battle_rating_trb": "1.3",
+      "battle_rating_tsb": "1.3"
     },
     "br_693_ab2": {
       "battle_rating_trb": "2.0",
@@ -4507,6 +4511,14 @@
     "ms_406c1": {
       "battle_rating_trb": "2.0",
       "battle_rating_tsb": "2.0"
+    },
+    "h-75a-1_france": {
+      "battle_rating_trb": "1.7",
+      "battle_rating_tsb": "1.7"
+    },
+    "h-75a-4_france": {
+      "battle_rating_trb": "2.3",
+      "battle_rating_tsb": "2.3"
     },
     "maryland_mk1_france": {
       "battle_rating_trb": "2.0",
@@ -4535,10 +4547,6 @@
     "mb_151c1": {
       "battle_rating_trb": "1.7",
       "battle_rating_tsb": "1.7"
-    },
-    "r_38_belgium": {
-      "battle_rating_trb": "2.3",
-      "battle_rating_tsb": "2.3"
     },
     "ms_410c1": {
       "battle_rating_trb": "2.3",
@@ -4595,6 +4603,10 @@
     "p-40f-5_france_ep": {
       "battle_rating_trb": "2.7",
       "battle_rating_tsb": "2.7"
+    },
+    "r_38_belgium": {
+      "battle_rating_trb": "2.3",
+      "battle_rating_tsb": "2.3"
     },
     "mb_152c1": {
       "battle_rating_trb": "2.3",
@@ -4731,6 +4743,10 @@
     "md_452_mystere_2c_preproduction": {
       "battle_rating_trb": "8.3",
       "battle_rating_tsb": "8.7"
+    },
+    "se_203": {
+      "battle_rating_trb": "8.3",
+      "battle_rating_tsb": "8.3"
     },
     "sea_hawk_fga50_netherlands": {
       "battle_rating_trb": "8.0",
@@ -4876,10 +4892,6 @@
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
     },
-    "f_35a_netherlands": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "f_16a_block_5_netherlands": {
       "battle_rating_trb": "12.3",
       "battle_rating_tsb": "12.0"
@@ -4908,9 +4920,9 @@
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
     },
-    "se_203": {
-      "battle_rating_trb": "8.3",
-      "battle_rating_tsb": "8.3"
+    "f_35a_netherlands": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "gladiator_j8a": {
       "battle_rating_trb": "1.0",
@@ -5132,6 +5144,10 @@
       "battle_rating_trb": "10.0",
       "battle_rating_tsb": "10.0"
     },
+    "saab_j35j": {
+      "battle_rating_trb": "10.0",
+      "battle_rating_tsb": "10.0"
+    },
     "saab_aj37": {
       "battle_rating_trb": "10.7",
       "battle_rating_tsb": "10.3"
@@ -5196,10 +5212,6 @@
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
     },
-    "f_35a_finland": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
-    },
     "saab_ja37di_f21": {
       "battle_rating_trb": "12.3",
       "battle_rating_tsb": "11.7"
@@ -5216,9 +5228,9 @@
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
     },
-    "saab_j35j": {
-      "battle_rating_trb": "10.0",
-      "battle_rating_tsb": "10.0"
+    "f_35a_finland": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "spitfire_mk9c_iaf": {
       "battle_rating_trb": "5.0",
@@ -5231,6 +5243,10 @@
     "b-17g_iaf": {
       "battle_rating_trb": "5.3",
       "battle_rating_tsb": "5.3"
+    },
+    "sb2c_5_greece": {
+      "battle_rating_trb": "3.7",
+      "battle_rating_tsb": "4.0"
     },
     "spitfire_lf_mk9e_iaf": {
       "battle_rating_trb": "5.7",
@@ -5255,6 +5271,10 @@
     "md_450b_ouragan_iaf": {
       "battle_rating_trb": "7.7",
       "battle_rating_tsb": "7.7"
+    },
+    "f-84g_greece": {
+      "battle_rating_trb": "7.7",
+      "battle_rating_tsb": "8.0"
     },
     "meteor_fmk8_iaf": {
       "battle_rating_trb": "8.0",
@@ -5288,6 +5308,10 @@
       "battle_rating_trb": "8.0",
       "battle_rating_tsb": "8.0"
     },
+    "f_102a_greece": {
+      "battle_rating_trb": "8.7",
+      "battle_rating_tsb": "8.7"
+    },
     "md_460_sambad": {
       "battle_rating_trb": "8.7",
       "battle_rating_tsb": "8.7"
@@ -5299,6 +5323,10 @@
     "a_4n": {
       "battle_rating_trb": "10.7",
       "battle_rating_tsb": "10.0"
+    },
+    "f_86em_greece": {
+      "battle_rating_trb": "8.7",
+      "battle_rating_tsb": "8.7"
     },
     "f-84f_israel_iaf": {
       "battle_rating_trb": "8.0",
@@ -5320,17 +5348,29 @@
       "battle_rating_trb": "9.3",
       "battle_rating_tsb": "9.7"
     },
+    "a_7h_greece": {
+      "battle_rating_trb": "10.0",
+      "battle_rating_tsb": "10.0"
+    },
     "kfir_c7": {
       "battle_rating_trb": "11.3",
       "battle_rating_tsb": "11.3"
     },
-    "kfir_canard": {
-      "battle_rating_trb": "10.0",
-      "battle_rating_tsb": "10.3"
+    "mirage_f1cg_greece": {
+      "battle_rating_trb": "11.0",
+      "battle_rating_tsb": "11.0"
+    },
+    "a_7e_greece": {
+      "battle_rating_trb": "11.3",
+      "battle_rating_tsb": "10.7"
     },
     "kfir_c2": {
       "battle_rating_trb": "10.7",
       "battle_rating_tsb": "10.7"
+    },
+    "kfir_canard": {
+      "battle_rating_trb": "10.0",
+      "battle_rating_tsb": "10.3"
     },
     "mig_21_2000_iaf": {
       "battle_rating_trb": "11.7",
@@ -5356,13 +5396,13 @@
       "battle_rating_trb": "13.7",
       "battle_rating_tsb": "13.0"
     },
+    "f_4e_aup_greece": {
+      "battle_rating_trb": "13.3",
+      "battle_rating_tsb": "12.3"
+    },
     "f_16c_block_40_barak_2": {
       "battle_rating_trb": "13.3",
       "battle_rating_tsb": "12.7"
-    },
-    "f_35i_adir": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
     },
     "f_15c_baz_msip": {
       "battle_rating_trb": "13.7",
@@ -5372,9 +5412,9 @@
       "battle_rating_trb": "14.0",
       "battle_rating_tsb": "13.0"
     },
-    "f_15ia": {
-      "battle_rating_trb": "14.3",
-      "battle_rating_tsb": "14.0"
+    "mirage_2000_5eg_mk2_greece": {
+      "battle_rating_trb": "13.7",
+      "battle_rating_tsb": "12.7"
     },
     "f_16a_block_10_netz_mod": {
       "battle_rating_trb": "12.3",
@@ -5384,45 +5424,17 @@
       "battle_rating_trb": "12.7",
       "battle_rating_tsb": "12.0"
     },
-    "sb2c_5_greece": {
-      "battle_rating_trb": "3.7",
-      "battle_rating_tsb": "4.0"
+    "f_35i_adir": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
-    "f-84g_greece": {
-      "battle_rating_trb": "7.7",
-      "battle_rating_tsb": "8.0"
-    },
-    "f_102a_greece": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
-    },
-    "f_86em_greece": {
-      "battle_rating_trb": "8.7",
-      "battle_rating_tsb": "8.7"
-    },
-    "a_7h_greece": {
-      "battle_rating_trb": "10.0",
-      "battle_rating_tsb": "10.0"
-    },
-    "mirage_f1cg_greece": {
-      "battle_rating_trb": "11.0",
-      "battle_rating_tsb": "11.0"
-    },
-    "f_4e_aup_greece": {
-      "battle_rating_trb": "13.3",
-      "battle_rating_tsb": "12.3"
-    },
-    "mirage_2000_5eg_mk2_greece": {
-      "battle_rating_trb": "13.7",
-      "battle_rating_tsb": "12.7"
+    "f_15ia": {
+      "battle_rating_trb": "14.3",
+      "battle_rating_tsb": "14.0"
     },
     "rafale_eg_greece": {
       "battle_rating_trb": "14.3",
       "battle_rating_tsb": "13.0"
-    },
-    "a_7e_greece": {
-      "battle_rating_trb": "11.3",
-      "battle_rating_tsb": "10.7"
     }
   }
 }

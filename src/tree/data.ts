@@ -132,10 +132,16 @@ export async function loadDetail(
   if (tab === 'ammunition' && (type === 'ship' || type === 'boat')) return navalAmmunition(detail);
   if (detail && aps) return { ...detail, aps };
   if (detail && loadoutNames && Array.isArray(detail.weapons)) {
+    // External shards can predate the local PNG cache.
+    const icons = (detail.weapons as JsonObject[]).some(w => String(w.icon_url).startsWith('https://'))
+      ? await readJson<{ icons: Record<string, string> }>('weapon-icons/cache/index.json')
+          .then(index => index.icons).catch(() => undefined)
+      : undefined;
     return {
       ...detail,
       weapons: (detail.weapons as JsonObject[]).map((weapon) => ({
         ...weapon,
+        ...(icons?.[String(weapon.icon_url)] ? { icon_url: icons[String(weapon.icon_url)] } : {}),
         name_zh: loadoutNames.names[String(weapon.name)] ?? weapon.name,
       })),
     };

@@ -70,7 +70,7 @@
       "image_url": "https://static.encyclopedia.warthunder.com/slots/p_108_group.png"
     },
     "me_210ca_1_hungary_group": {
-      "name": "Me 210 Ca",
+      "name": "◔Me 210 Ca",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/me_210ca_1_hungary_group.png"
     },
     "g_55_serie_group": {
@@ -86,7 +86,7 @@
       "image_url": "https://static.encyclopedia.warthunder.com/slots/fiat_g91y_group.png"
     },
     "mig-21_hungary_group": {
-      "name": "MiG-21",
+      "name": "◔MiG-21",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/mig-21_group.png"
     },
     "tornado_ids_it_group": {
@@ -1776,7 +1776,7 @@
       "tree_row": 1,
       "tree_column": 5,
       "group_id": "me_210ca_1_hungary_group",
-      "group_name": "Me 210 Ca",
+      "group_name": "◔Me 210 Ca",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/me_210ca_1_hungary_group.png",
       "group_position": 1,
       "premium_kind": null,
@@ -1810,7 +1810,7 @@
       "tree_row": 1,
       "tree_column": 5,
       "group_id": "me_210ca_1_hungary_group",
-      "group_name": "Me 210 Ca",
+      "group_name": "◔Me 210 Ca",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/me_210ca_1_hungary_group.png",
       "group_position": 2,
       "premium_kind": null,
@@ -2262,7 +2262,7 @@
       "group_position": null,
       "premium_kind": null,
       "unit_id": "tu-2_postwar_late_hungary",
-      "vehicle": "◔Tu-2S-59",
+      "vehicle": "◔Tu-2S (8)",
       "requirement_id": "p_108_group",
       "requirement_name": "P.108B",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/tu-2_postwar_late_hungary.png",
@@ -2298,7 +2298,7 @@
       "unit_id": "yak-9p_hungary",
       "vehicle": "◔Yak-9P",
       "requirement_id": "me_210ca_1_hungary_group",
-      "requirement_name": "Me 210 Ca",
+      "requirement_name": "◔Me 210 Ca",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/yak-9p_hungary.png",
       "url": "https://wiki.warthunder.com/unit/yak-9p_hungary",
       "tree_order": 65,
@@ -2675,7 +2675,7 @@
       "unit_id": "il_28_hungary",
       "vehicle": "◔IL-28",
       "requirement_id": "tu-2_postwar_late_hungary",
-      "requirement_name": "◔Tu-2S-59",
+      "requirement_name": "◔Tu-2S (8)",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/il_28_hungary.png",
       "url": "https://wiki.warthunder.com/unit/il_28_hungary",
       "tree_order": 76,
@@ -3317,7 +3317,7 @@
       "tree_row": 1,
       "tree_column": 5,
       "group_id": "mig-21_hungary_group",
-      "group_name": "MiG-21",
+      "group_name": "◔MiG-21",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/mig-21_group.png",
       "group_position": 1,
       "premium_kind": null,
@@ -3351,7 +3351,7 @@
       "tree_row": 1,
       "tree_column": 5,
       "group_id": "mig-21_hungary_group",
-      "group_name": "MiG-21",
+      "group_name": "◔MiG-21",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/mig-21_group.png",
       "group_position": 2,
       "premium_kind": null,
@@ -3528,7 +3528,7 @@
       "unit_id": "mig_23mf_hungary",
       "vehicle": "◔MiG-23MF",
       "requirement_id": "mig-21_hungary_group",
-      "requirement_name": "MiG-21",
+      "requirement_name": "◔MiG-21",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/mig_23mf_hungary.png",
       "url": "https://wiki.warthunder.com/unit/mig_23mf_hungary",
       "tree_order": 101,
@@ -3687,41 +3687,6 @@
       }
     },
     {
-      "rank": "IX",
-      "rank_number": 9,
-      "tree_section": "researchable",
-      "tree_row": 1,
-      "tree_column": 2,
-      "group_id": null,
-      "group_name": null,
-      "group_image_url": null,
-      "group_position": null,
-      "unit_id": "f_35a_italy",
-      "vehicle": "▄F-35A",
-      "requirement_id": "m_346fa",
-      "requirement_name": "M-346FA",
-      "image_url": "https://static.encyclopedia.warthunder.com/slots/f_35a_italy.png",
-      "url": "https://wiki.warthunder.com/unit/f_35a_italy",
-      "premium_kind": null,
-      "research_rp": 410000,
-      "research_display": "410,000",
-      "purchase_sl": 1100000,
-      "purchase_display": "1,100,000",
-      "battle_rating_ab": "15.3",
-      "battle_rating_rb": "15.3",
-      "battle_rating_sb": "15.3",
-      "fetch_status": "OK",
-      "tree_order": 106,
-      "added_from_game": "2.63.0.9",
-      "classification": {
-        "code": "type_fighter",
-        "name": "Fighter",
-        "name_zh": "战斗机",
-        "icon": "fighter",
-        "color": "#ffac6f"
-      }
-    },
-    {
       "rank": "VIII",
       "rank_number": 8,
       "tree_section": "researchable",
@@ -3738,7 +3703,7 @@
       "requirement_name": "Tornado IDS",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/av_8b_plus_italy.png",
       "url": "https://wiki.warthunder.com/unit/av_8b_plus_italy",
-      "tree_order": 107,
+      "tree_order": 106,
       "research_display": "320,000",
       "research_rp": 320000,
       "purchase_display": "860,000",
@@ -3772,7 +3737,7 @@
       "requirement_name": "◔MiG-23MF",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/mig_29_9_12b_hungary.png",
       "url": "https://wiki.warthunder.com/unit/mig_29_9_12b_hungary",
-      "tree_order": 108,
+      "tree_order": 107,
       "research_display": "290,000",
       "research_rp": 290000,
       "purchase_display": "780,000",
@@ -3818,7 +3783,7 @@
       "requirement_name": "◔MiG-29 (9-12B)",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/saab_jas39c_hungary.png",
       "url": "https://wiki.warthunder.com/unit/saab_jas39c_hungary",
-      "tree_order": 109,
+      "tree_order": 108,
       "research_display": "350,000",
       "research_rp": 350000,
       "purchase_display": "940,000",
@@ -3857,7 +3822,7 @@
       "battle_rating_ab": "12.3",
       "battle_rating_rb": "12.3",
       "battle_rating_sb": "12.0",
-      "tree_order": 110,
+      "tree_order": 109,
       "purchase_display": null,
       "purchase_sl": null,
       "fetch_status": "Non-researchable vehicle; stored as 0",
@@ -3900,14 +3865,14 @@
       "requirement_name": "▄F-16A ADF",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/ef_2000a.png",
       "url": "https://wiki.warthunder.com/unit/ef_2000a",
-      "tree_order": 111,
+      "tree_order": 110,
       "research_display": "400,000",
       "research_rp": 400000,
       "purchase_display": "1,080,000",
       "purchase_sl": 1080000,
-      "battle_rating_ab": "15.0",
-      "battle_rating_rb": "15.0",
-      "battle_rating_sb": "15.0",
+      "battle_rating_ab": "14.7",
+      "battle_rating_rb": "14.7",
+      "battle_rating_sb": "14.7",
       "fetch_status": "OK",
       "classification": {
         "code": "type_fighter",
@@ -3918,15 +3883,53 @@
       },
       "dynamic_battle_rating": {
         "base_ranks": {
-          "ab": 42,
-          "rb": 42,
-          "sb": 42,
-          "trb": 39,
-          "tsb": 36
+          "ab": 41,
+          "rb": 41,
+          "sb": 41,
+          "trb": 38,
+          "tsb": 35
         },
         "modifications": {
-          "de_aim2000": 1
+          "us_arm": 1,
+          "uk_brimstone_dm": 1,
+          "us_aim_120c": 1,
+          "de_aim2000": 2
         }
+      }
+    },
+    {
+      "rank": "IX",
+      "rank_number": 9,
+      "tree_section": "researchable",
+      "tree_row": 1,
+      "tree_column": 2,
+      "group_id": null,
+      "group_name": null,
+      "group_image_url": null,
+      "group_position": null,
+      "unit_id": "f_35a_italy",
+      "vehicle": "▄F-35A",
+      "requirement_id": "m_346fa",
+      "requirement_name": "M-346FA",
+      "image_url": "https://static.encyclopedia.warthunder.com/slots/f_35a_italy.png",
+      "url": "https://wiki.warthunder.com/unit/f_35a_italy",
+      "premium_kind": null,
+      "research_rp": 410000,
+      "research_display": "410,000",
+      "purchase_sl": 1100000,
+      "purchase_display": "1,100,000",
+      "battle_rating_ab": "15.3",
+      "battle_rating_rb": "15.3",
+      "battle_rating_sb": "15.3",
+      "fetch_status": "OK",
+      "tree_order": 111,
+      "added_from_game": "2.63.0.9",
+      "classification": {
+        "code": "type_fighter",
+        "name": "Fighter",
+        "name_zh": "战斗机",
+        "icon": "fighter",
+        "color": "#ffac6f"
       }
     },
     {
@@ -3964,9 +3967,9 @@
       }
     }
   ],
-  "game_data_version": "2.63.0.32",
-  "game_data_source": "War Thunder shop.blkx / wpcost.blkx",
-  "game_data_synced_at": "2026-12-22T14:03:56.026Z",
+  "game_data_version": "2.63.0.47",
+  "game_data_source": "War Thunder shop.blkx / wpcost.blkx / rank.blkx / units.csv",
+  "game_data_synced_at": "2026-12-25T13:34:03.409Z",
   "unlock_requirements": {
     "1": 6,
     "2": 6,
@@ -3977,5 +3980,5 @@
     "7": 5,
     "8": 3
   },
-  "game_data_commit": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c"
+  "game_data_commit": "3acfb7c4b6c7b0ca2b7b62928819c5145e095081"
 }

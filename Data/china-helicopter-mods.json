@@ -415,7 +415,7 @@
       "mod_count": 20,
       "total_research_rp": 293000,
       "total_purchase_sl": 433000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_64e_china": {
       "vehicle": "AH-64E",
@@ -728,10 +728,10 @@
       "mod_count": 17,
       "total_research_rp": 303000,
       "total_purchase_sl": 447000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_35m_pakistan": {
-      "vehicle": "Mi-35M",
+      "vehicle": "▄Mi-35M",
       "source_url": "https://wiki.warthunder.com/unit/mi_35m_pakistan",
       "categories": [
         {
@@ -1121,10 +1121,10 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "oh_58d_china": {
-      "vehicle": "OH-58D",
+      "vehicle": "␗OH-58D",
       "source_url": "https://wiki.warthunder.com/unit/oh_58d_china",
       "categories": [
         {
@@ -1419,7 +1419,7 @@
       "mod_count": 15,
       "total_research_rp": 293000,
       "total_purchase_sl": 431000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "sa_342l_china": {
       "vehicle": "SA.342L Gazelle",
@@ -1659,7 +1659,7 @@
       "mod_count": 11,
       "total_research_rp": 264000,
       "total_purchase_sl": 413000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_10": {
       "vehicle": "Z-10",
@@ -2034,7 +2034,7 @@
       "mod_count": 17,
       "total_research_rp": 304000,
       "total_purchase_sl": 450000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_10a": {
       "vehicle": "Z-10A",
@@ -2409,7 +2409,7 @@
       "mod_count": 17,
       "total_research_rp": 304000,
       "total_purchase_sl": 450000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_10me": {
       "vehicle": "Z-10ME",
@@ -2578,7 +2578,7 @@
             {
               "mod_id": "MAW_system_heli_false_thermal_targets_large_dircm",
               "name": "MAWS/DIRCM",
-              "name_zh": "MAWS/DIRCM",
+              "name_zh": "导弹告警/定向红外对抗",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/heli_false_thermal_targets.png",
               "tier": 1,
               "research_display": "10,000",
@@ -2743,12 +2743,12 @@
               "name_zh": "CM-502KG (MITL)",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/atgm_heli_preset.png",
               "tier": 3,
-              "research_display": "13,000",
-              "research_rp": 13000,
-              "purchase_display": "19,000",
-              "purchase_sl": 19000,
-              "ge_display": "or 400",
-              "ge_cost": 400,
+              "research_display": null,
+              "research_rp": null,
+              "purchase_display": null,
+              "purchase_sl": null,
+              "ge_display": null,
+              "ge_cost": null,
               "column": 3,
               "stores": {
                 "options": [
@@ -2838,9 +2838,9 @@
         }
       ],
       "mod_count": 20,
-      "total_research_rp": 316000,
-      "total_purchase_sl": 467000,
-      "game_version": "2.63.0.32"
+      "total_research_rp": 303000,
+      "total_purchase_sl": 448000,
+      "game_version": "2.63.0.47"
     },
     "z_11wa": {
       "vehicle": "Z-11WA",
@@ -3088,7 +3088,7 @@
       "mod_count": 12,
       "total_research_rp": 114300,
       "total_purchase_sl": 215000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_19": {
       "vehicle": "Z-19",
@@ -3367,7 +3367,7 @@
       "mod_count": 13,
       "total_research_rp": 297000,
       "total_purchase_sl": 436000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_19e": {
       "vehicle": "Z-19E",
@@ -3646,7 +3646,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_9w": {
       "vehicle": "Z-9W",
@@ -3988,7 +3988,7 @@
       "mod_count": 15,
       "total_research_rp": 281000,
       "total_purchase_sl": 429000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "z_9wa": {
       "vehicle": "Z-9WA",
@@ -4387,7 +4387,7 @@
       "mod_count": 18,
       "total_research_rp": 299000,
       "total_purchase_sl": 440000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

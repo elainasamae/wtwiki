@@ -292,7 +292,7 @@
       "mod_count": 18,
       "total_research_rp": 3700,
       "total_purchase_sl": 164,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_vifor_class_aquila": {
       "vehicle": "RN Aquila",
@@ -616,7 +616,7 @@
       "mod_count": 19,
       "total_research_rp": 2970,
       "total_purchase_sl": 930,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_dardo": {
       "vehicle": "RN Dardo",
@@ -901,7 +901,7 @@
       "mod_count": 18,
       "total_research_rp": 3950,
       "total_purchase_sl": 2115,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_maestrale_class_grecale": {
       "vehicle": "Grecale",
@@ -1205,7 +1205,7 @@
       "mod_count": 19,
       "total_research_rp": 5270,
       "total_purchase_sl": 3730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_oriani_class_gioberti": {
       "vehicle": "RN Vincenzo Gioberti",
@@ -1554,7 +1554,7 @@
       "mod_count": 20,
       "total_research_rp": 5240,
       "total_purchase_sl": 3720,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_aquilone": {
       "vehicle": "RN Aquilone",
@@ -1845,7 +1845,7 @@
       "mod_count": 18,
       "total_research_rp": 5100,
       "total_purchase_sl": 510,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_saetta": {
       "vehicle": "RN Saetta",
@@ -2175,7 +2175,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_leone_class": {
       "vehicle": "RN Leone",
@@ -2460,7 +2460,7 @@
       "mod_count": 18,
       "total_research_rp": 8530,
       "total_purchase_sl": 9500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_comandanti_medaglie_doro": {
       "vehicle": "RN Comandante Margottini",
@@ -2751,7 +2751,7 @@
       "mod_count": 18,
       "total_research_rp": 6750,
       "total_purchase_sl": 6750,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_soldati_serie1_camicianera": {
       "vehicle": "RN Corazziere",
@@ -3100,7 +3100,7 @@
       "mod_count": 20,
       "total_research_rp": 9580,
       "total_purchase_sl": 13470,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_impetuoso_class_impetuoso": {
       "vehicle": "Impetuoso",
@@ -3503,7 +3503,7 @@
       "mod_count": 21,
       "total_research_rp": 10870,
       "total_purchase_sl": 16580,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_fletcher_geniere": {
       "vehicle": "Geniere",
@@ -3663,7 +3663,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -3834,7 +3834,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_navigatori_class_verazzano": {
       "vehicle": "RN Da Verazzano",
@@ -4119,7 +4119,7 @@
       "mod_count": 18,
       "total_research_rp": 13740,
       "total_purchase_sl": 23840,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_etna_class": {
       "vehicle": "RN Etna",
@@ -4417,7 +4417,7 @@
       "mod_count": 18,
       "total_research_rp": 15770,
       "total_purchase_sl": 30200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_bartolomeocolleoni_1940": {
       "vehicle": "RN Bartolomeo Colleoni",
@@ -4767,7 +4767,7 @@
       "mod_count": 21,
       "total_research_rp": 18840,
       "total_purchase_sl": 37800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_capitani_romani_class_attilio_regolo": {
       "vehicle": "RN Attilio Regolo",
@@ -5071,7 +5071,7 @@
       "mod_count": 19,
       "total_research_rp": 24400,
       "total_purchase_sl": 48800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_cadorna_class_diaz": {
       "vehicle": "RN Armando Diaz",
@@ -5441,7 +5441,7 @@
       "mod_count": 22,
       "total_research_rp": 24380,
       "total_purchase_sl": 49000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_leone_class_tigre": {
       "vehicle": "RN Tigre",
@@ -5778,7 +5778,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_soldati_serie1": {
       "vehicle": "RN Aviere",
@@ -6127,7 +6127,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_soldati_serie1_geniere": {
       "vehicle": "RN Geniere",
@@ -6476,7 +6476,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_cadorna_class_cadorna": {
       "vehicle": "RN Luigi Cadorna",
@@ -6819,7 +6819,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_montecuccoli": {
       "vehicle": "RN Raimondo Montecuccoli",
@@ -7188,7 +7188,7 @@
       "mod_count": 22,
       "total_research_rp": 45300,
       "total_purchase_sl": 81800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_trento": {
       "vehicle": "RN Trento",
@@ -7538,7 +7538,7 @@
       "mod_count": 21,
       "total_research_rp": 34500,
       "total_purchase_sl": 64500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_eugenio_di_savoia": {
       "vehicle": "RN Eugenio di Savoia",
@@ -7907,7 +7907,7 @@
       "mod_count": 22,
       "total_research_rp": 54100,
       "total_purchase_sl": 99400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_bolzano": {
       "vehicle": "RN Bolzano",
@@ -8257,7 +8257,7 @@
       "mod_count": 21,
       "total_research_rp": 66900,
       "total_purchase_sl": 119400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_zara_class_pola": {
       "vehicle": "RN Pola",
@@ -8594,7 +8594,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_garibaldi_class_abruzzi": {
       "vehicle": "RN Duca degli Abruzzi",
@@ -8950,7 +8950,7 @@
       "mod_count": 21,
       "total_research_rp": 84600,
       "total_purchase_sl": 145200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_cruiser_zara_class": {
       "vehicle": "RN Zara",
@@ -9287,7 +9287,7 @@
       "mod_count": 20,
       "total_research_rp": 109000,
       "total_purchase_sl": 187800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_dante_alighieri": {
       "vehicle": "RN Dante Alighieri",
@@ -9520,7 +9520,7 @@
       "mod_count": 15,
       "total_research_rp": 137100,
       "total_purchase_sl": 235000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_andrea_doria": {
       "vehicle": "RN Andrea Doria",
@@ -9818,7 +9818,7 @@
       "mod_count": 18,
       "total_research_rp": 136800,
       "total_purchase_sl": 230200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_francesco_caracciolo": {
       "vehicle": "RN Francesco Caracciolo",
@@ -10051,7 +10051,7 @@
       "mod_count": 15,
       "total_research_rp": 164400,
       "total_purchase_sl": 282000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_leonardo_da_vinci": {
       "vehicle": "RN Leonardo da Vinci",
@@ -10297,7 +10297,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_conte_di_cavour": {
       "vehicle": "RN Conte di Cavour",
@@ -10582,7 +10582,7 @@
       "mod_count": 17,
       "total_research_rp": 265000,
       "total_purchase_sl": 456000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_caio_duilio": {
       "vehicle": "RN Duilio",
@@ -10867,7 +10867,7 @@
       "mod_count": 17,
       "total_research_rp": 194800,
       "total_purchase_sl": 336000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_giulio_cesare": {
       "vehicle": "RN Giulio Cesare",
@@ -11152,7 +11152,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_littorio_class_roma": {
       "vehicle": "RN Roma",
@@ -11450,7 +11450,7 @@
       "mod_count": 18,
       "total_research_rp": 303000,
       "total_purchase_sl": 502000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_battleship_littorio_class_littorio": {
       "vehicle": "RN Italia",
@@ -11748,7 +11748,7 @@
       "mod_count": 18,
       "total_research_rp": 316000,
       "total_purchase_sl": 528000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "it_destroyer_audace": {
       "vehicle": "Audace",
@@ -11908,7 +11908,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "5,500",
@@ -12034,7 +12034,7 @@
       "mod_count": 18,
       "total_research_rp": 67600,
       "total_purchase_sl": 120600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

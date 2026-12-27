@@ -47,14 +47,14 @@ test('every surface missile launches from a stationary platform with finite traj
   for (const missile of surface.missiles) {
     assert.equal(missile.category, 'surface-to-air');
     assert.ok(missile.source.includes(surface.commit));
-    assert.ok(missile.source.includes('groundmodels_weapons'));
+    assert.ok(/\/(ground|naval)models_weapons\//.test(missile.source));
     const flight = simulate(missile, SURFACE_DEFAULTS);
     assert.ok(flight.samples.length > 1, missile.id);
     assert.ok(
       flight.samples.every((s) => Object.values(s).every(Number.isFinite)),
       missile.id,
     );
-    assert.equal(flight.samples[0].speed, (missile.rocket.startSpeed ?? 0) * 3.6);
+    assert.ok(Math.abs(flight.samples[0].speed - (missile.rocket.startSpeed ?? 0) * 3.6) < 1e-9);
     assert.equal(flight.samples[0].y, 0);
     assert.ok(
       flight.samples.some((s) => s.y > 0),

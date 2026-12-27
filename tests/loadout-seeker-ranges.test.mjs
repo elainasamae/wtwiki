@@ -15,6 +15,8 @@ const index = JSON.parse(readFileSync('Data/datamine/ammunition/index.json', 'ut
 const loadouts = JSON.parse(readFileSync('Data/aircraft-loadouts.json', 'utf8'));
 function projectile(name) {
   const entry = index.entries.find(item => item.nameEn === name);
+  // Removed from the current index. Keep the original 2.59.0.46 sample as a regression fixture.
+  if (!entry && name === 'GBU-8') return JSON.parse(readFileSync('tests/fixtures/gbu8.json', 'utf8'))["bomb"];
   assert.ok(entry, name);
   let raw = JSON.parse(readFileSync(`Data${entry.detailUrl}`, 'utf8'));
   for (const key of entry.path) raw = raw[key];

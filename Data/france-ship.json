@@ -27,7 +27,7 @@
   },
   "groups": {
     "fr_destroyer_kleber_duchaffault_group": {
-      "name": "Kleber/Jurien de la Gravière",
+      "name": "Kleber/Jurien",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/fr_destroyer_kleber_duchaffault_group.png"
     }
   },
@@ -321,7 +321,7 @@
       "tree_row": 1,
       "tree_column": 2,
       "group_id": "fr_destroyer_kleber_duchaffault_group",
-      "group_name": "Kleber/Jurien de la Gravière",
+      "group_name": "Kleber/Jurien",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/fr_destroyer_kleber_duchaffault_group.png",
       "group_position": 1,
       "premium_kind": null,
@@ -356,7 +356,7 @@
       "tree_row": 1,
       "tree_column": 2,
       "group_id": "fr_destroyer_kleber_duchaffault_group",
-      "group_name": "Kleber/Jurien de la Gravière",
+      "group_name": "Kleber/Jurien",
       "group_image_url": "https://static.encyclopedia.warthunder.com/slots/fr_destroyer_kleber_duchaffault_group.png",
       "group_position": 2,
       "unit_id": "fr_destroyer_jurien_de_la_graviere_class_duchaffault",
@@ -433,7 +433,7 @@
       "unit_id": "fr_destroyer_aigle_class_milan",
       "vehicle": "Milan",
       "requirement_id": "fr_destroyer_kleber_duchaffault_group",
-      "requirement_name": "Kleber/Jurien de la Gravière",
+      "requirement_name": "Kleber/Jurien",
       "role": "Destroyer",
       "image_url": "https://static.encyclopedia.warthunder.com/slots/fr_destroyer_aigle_class_milan.png",
       "url": "https://wiki.warthunder.com/unit/fr_destroyer_aigle_class_milan",
@@ -669,6 +669,41 @@
       "rank": "III",
       "rank_number": 3,
       "tree_section": "researchable",
+      "tree_row": 2,
+      "tree_column": 2,
+      "group_id": null,
+      "group_name": null,
+      "group_image_url": null,
+      "group_position": null,
+      "premium_kind": null,
+      "unit_id": "fr_cruiser_dugauy_class_primaguet",
+      "vehicle": "Primauguet",
+      "requirement_id": "fr_cruiser_jeanne_darc",
+      "requirement_name": "Jeanne d'Arc",
+      "role": "Light cruiser",
+      "image_url": "https://static.encyclopedia.warthunder.com/slots/fr_cruiser_dugauy_class_primaguet.png",
+      "url": "https://wiki.warthunder.com/unit/fr_cruiser_dugauy_class_primaguet",
+      "tree_order": 19,
+      "research_display": "25,000",
+      "research_rp": 25000,
+      "purchase_display": "87,000",
+      "purchase_sl": 87000,
+      "battle_rating_ab": "5.0",
+      "battle_rating_rb": "5.0",
+      "battle_rating_sb": null,
+      "fetch_status": "OK",
+      "classification": {
+        "code": "type_light_cruiser",
+        "name": "Light Cruiser",
+        "name_zh": "轻巡洋舰",
+        "icon": "light_cruiser",
+        "color": "#ffaaaa"
+      }
+    },
+    {
+      "rank": "III",
+      "rank_number": 3,
+      "tree_section": "researchable",
       "tree_row": 3,
       "tree_column": 1,
       "group_id": null,
@@ -690,7 +725,7 @@
       "battle_rating_rb": "5.0",
       "battle_rating_sb": null,
       "fetch_status": "OK",
-      "tree_order": 19,
+      "tree_order": 20,
       "added_from_game": "2.60.0.21",
       "classification": {
         "code": "type_destroyer",
@@ -698,41 +733,6 @@
         "name_zh": "驱逐舰",
         "icon": "destroyer",
         "color": "#ffac6f"
-      }
-    },
-    {
-      "rank": "III",
-      "rank_number": 3,
-      "tree_section": "researchable",
-      "tree_row": 2,
-      "tree_column": 2,
-      "group_id": null,
-      "group_name": null,
-      "group_image_url": null,
-      "group_position": null,
-      "premium_kind": null,
-      "unit_id": "fr_cruiser_dugauy_class_primaguet",
-      "vehicle": "Primauguet",
-      "requirement_id": "fr_cruiser_jeanne_darc",
-      "requirement_name": "Jeanne d'Arc",
-      "role": "Light cruiser",
-      "image_url": "https://static.encyclopedia.warthunder.com/slots/fr_cruiser_dugauy_class_primaguet.png",
-      "url": "https://wiki.warthunder.com/unit/fr_cruiser_dugauy_class_primaguet",
-      "tree_order": 20,
-      "research_display": "25,000",
-      "research_rp": 25000,
-      "purchase_display": "87,000",
-      "purchase_sl": 87000,
-      "battle_rating_ab": "5.0",
-      "battle_rating_rb": "5.0",
-      "battle_rating_sb": null,
-      "fetch_status": "OK",
-      "classification": {
-        "code": "type_light_cruiser",
-        "name": "Light Cruiser",
-        "name_zh": "轻巡洋舰",
-        "icon": "light_cruiser",
-        "color": "#ffaaaa"
       }
     },
     {
@@ -1371,8 +1371,8 @@
       "purchase_ge": null
     }
   ],
-  "game_data_version": "2.63.0.32",
-  "game_data_source": "War Thunder shop.blkx / wpcost.blkx",
-  "game_data_synced_at": "2026-12-22T14:03:56.026Z",
-  "game_data_commit": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c"
+  "game_data_version": "2.63.0.47",
+  "game_data_source": "War Thunder shop.blkx / wpcost.blkx / rank.blkx / units.csv",
+  "game_data_synced_at": "2026-12-25T13:34:03.409Z",
+  "game_data_commit": "3acfb7c4b6c7b0ca2b7b62928819c5145e095081"
 }

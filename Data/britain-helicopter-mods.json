@@ -257,7 +257,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_64e_britain": {
       "vehicle": "AH Mk.2 Apache",
@@ -565,7 +565,7 @@
       "mod_count": 17,
       "total_research_rp": 303000,
       "total_purchase_sl": 447000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_mk1": {
       "vehicle": "AH Mk.1 Apache",
@@ -829,7 +829,7 @@
       "mod_count": 14,
       "total_research_rp": 302000,
       "total_purchase_sl": 443000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "g_lynx": {
       "vehicle": "G-LYNX",
@@ -1101,7 +1101,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "lynx_ah_mk1": {
       "vehicle": "Lynx AH.Mk.1",
@@ -1391,7 +1391,7 @@
       "mod_count": 15,
       "total_research_rp": 299000,
       "total_purchase_sl": 440000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "scout_ah_mk1": {
       "vehicle": "Scout AH.Mk.1",
@@ -1522,7 +1522,7 @@
       "mod_count": 7,
       "total_research_rp": 113800,
       "total_purchase_sl": 210000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "super_hind_mk3": {
       "vehicle": "Superhind",
@@ -1859,7 +1859,7 @@
       "mod_count": 18,
       "total_research_rp": 281200,
       "total_purchase_sl": 430000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "wasp_has_mk1": {
       "vehicle": "Wasp HAS.Mk.1",
@@ -1957,7 +1957,7 @@
       "mod_count": 6,
       "total_research_rp": 268000,
       "total_purchase_sl": 418000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "wessex_mk5": {
       "vehicle": "Wessex HU Mk.5",
@@ -2154,7 +2154,7 @@
       "mod_count": 9,
       "total_research_rp": 277000,
       "total_purchase_sl": 428000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "aw_159": {
       "vehicle": "Wildcat HMA2",
@@ -2363,7 +2363,7 @@
       "mod_count": 12,
       "total_research_rp": 301000,
       "total_purchase_sl": 443000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

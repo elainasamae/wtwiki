@@ -246,7 +246,7 @@
       "mod_count": 14,
       "total_research_rp": 2970,
       "total_purchase_sl": 905,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_mtb_vosper_1series": {
       "vehicle": "MTB Vosper",
@@ -472,7 +472,7 @@
       "mod_count": 13,
       "total_research_rp": 2960,
       "total_purchase_sl": 900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_mtb35_vosper": {
       "vehicle": "MTB-35",
@@ -717,7 +717,7 @@
       "mod_count": 14,
       "total_research_rp": 3240,
       "total_purchase_sl": 147,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_mtb_vosper_2series": {
       "vehicle": "MTB Vosper(2)",
@@ -1033,7 +1033,7 @@
       "mod_count": 17,
       "total_research_rp": 4420,
       "total_purchase_sl": 2680,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_a_ml100": {
       "vehicle": "Fairmile A (ML100)",
@@ -1308,7 +1308,7 @@
       "mod_count": 16,
       "total_research_rp": 2975,
       "total_purchase_sl": 900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_hdml_ml1383": {
       "vehicle": "ML 1383",
@@ -1552,7 +1552,7 @@
       "mod_count": 14,
       "total_research_rp": 5970,
       "total_purchase_sl": 4480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_70ft_mgb": {
       "vehicle": "MGB-61",
@@ -1867,7 +1867,7 @@
       "mod_count": 17,
       "total_research_rp": 5920,
       "total_purchase_sl": 4470,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_mtb_2series": {
       "vehicle": "MTB-1(2)",
@@ -2112,7 +2112,7 @@
       "mod_count": 14,
       "total_research_rp": 4390,
       "total_purchase_sl": 445,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_73ft_vosper_type1": {
       "vehicle": "MTB-379",
@@ -2351,7 +2351,7 @@
       "mod_count": 14,
       "total_research_rp": 6910,
       "total_purchase_sl": 6750,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_isles_class_trawler": {
       "vehicle": "HMS Liscomb",
@@ -2485,7 +2485,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "750",
@@ -2687,7 +2687,7 @@
       "mod_count": 19,
       "total_research_rp": 6960,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_b_ml345": {
       "vehicle": "Fairmile B (ML345)",
@@ -3022,7 +3022,7 @@
       "mod_count": 18,
       "total_research_rp": 8450,
       "total_purchase_sl": 9530,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_flower_class": {
       "vehicle": "HMCS Brantford",
@@ -3156,7 +3156,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "840",
@@ -3377,7 +3377,7 @@
       "mod_count": 20,
       "total_research_rp": 10400,
       "total_purchase_sl": 13770,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_dark_class": {
       "vehicle": "Dark Adventurer",
@@ -3634,7 +3634,7 @@
       "mod_count": 15,
       "total_research_rp": 13840,
       "total_purchase_sl": 20150,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_73ft_vosper_type2": {
       "vehicle": "MTB-523",
@@ -3912,7 +3912,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_71ft_mgb": {
       "vehicle": "MGB-75",
@@ -4240,7 +4240,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_71ft_mtb460": {
       "vehicle": "MTB-460",
@@ -4569,7 +4569,7 @@
       "mod_count": 18,
       "total_research_rp": 19890,
       "total_purchase_sl": 32500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_c": {
       "vehicle": "Fairmile C (312)",
@@ -4925,7 +4925,7 @@
       "mod_count": 18,
       "total_research_rp": 27000,
       "total_purchase_sl": 50900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_dark_class_mtb": {
       "vehicle": "Dark Aggressor",
@@ -5183,7 +5183,7 @@
       "mod_count": 15,
       "total_research_rp": 27000,
       "total_purchase_sl": 50600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_lcs_l_h_mk2": {
       "vehicle": "Fairmile H LCS(L)(2)",
@@ -5461,7 +5461,7 @@
       "mod_count": 16,
       "total_research_rp": 35700,
       "total_purchase_sl": 77400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_d_617_632": {
       "vehicle": "Fairmile D (617)",
@@ -5745,7 +5745,7 @@
       "mod_count": 17,
       "total_research_rp": 35600,
       "total_purchase_sl": 77500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_d_601_616": {
       "vehicle": "Fairmile D (601)",
@@ -6073,7 +6073,7 @@
       "mod_count": 18,
       "total_research_rp": 45100,
       "total_purchase_sl": 95100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_gay_class_archer": {
       "vehicle": "HMS Gay Archer",
@@ -6331,7 +6331,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_higgins_78ft_mtb422": {
       "vehicle": "MTB-422",
@@ -6628,7 +6628,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_d_5001_5029": {
       "vehicle": "Fairmile D (5001)",
@@ -6912,7 +6912,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_dark_class_mtb_td": {
       "vehicle": "Dark Aggressor TD",
@@ -7170,7 +7170,7 @@
       "mod_count": 15,
       "total_research_rp": 19500,
       "total_purchase_sl": 31900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_sgb_309": {
       "vehicle": "SGB Grey Goose",
@@ -7480,7 +7480,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_d_697_800": {
       "vehicle": "Fairmile D (697)",
@@ -7764,7 +7764,7 @@
       "mod_count": 17,
       "total_research_rp": 66600,
       "total_purchase_sl": 127400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_attack_class_arrow": {
       "vehicle": "HMAS Arrow",
@@ -8048,7 +8048,7 @@
       "mod_count": 15,
       "total_research_rp": 66600,
       "total_purchase_sl": 129000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_sgb_304": {
       "vehicle": "SGB Grey Fox",
@@ -8358,7 +8358,7 @@
       "mod_count": 18,
       "total_research_rp": 167400,
       "total_purchase_sl": 275000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fremantle_class": {
       "vehicle": "HMAS Fremantle",
@@ -8655,7 +8655,7 @@
       "mod_count": 16,
       "total_research_rp": 90300,
       "total_purchase_sl": 155600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_fairmile_c_332": {
       "vehicle": "Fairmile C (332)",
@@ -9011,7 +9011,7 @@
       "mod_count": 18,
       "total_research_rp": 164200,
       "total_purchase_sl": 273000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_corvette_orla": {
       "vehicle": "LÉ Orla",
@@ -9145,7 +9145,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -9357,7 +9357,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_frigate_river": {
       "vehicle": "HMS Spey",
@@ -9517,7 +9517,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -9767,7 +9767,7 @@
       "mod_count": 23,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_frigate_whitby": {
       "vehicle": "HMS Whitby",
@@ -9914,7 +9914,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -10129,7 +10129,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_brave_borderer": {
       "vehicle": "Brave Borderer",
@@ -10387,7 +10387,7 @@
       "mod_count": 15,
       "total_research_rp": 188000,
       "total_purchase_sl": 301000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_frigate_whitby_blackpool": {
       "vehicle": "HMS Blackpool",
@@ -10534,7 +10534,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "14,000",
@@ -10750,7 +10750,7 @@
       "mod_count": 20,
       "total_research_rp": 207400,
       "total_purchase_sl": 332000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_destroyer_restigouche_class_terranova": {
       "vehicle": "HMCS Terra Nova",
@@ -10910,7 +10910,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "16,000",
@@ -10989,7 +10989,7 @@
       "mod_count": 16,
       "total_research_rp": 240000,
       "total_purchase_sl": 374000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_corvette_peacock": {
       "vehicle": "HMS Peacock",
@@ -11123,7 +11123,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "26,000",
@@ -11223,7 +11223,7 @@
       "mod_count": 14,
       "total_research_rp": 240000,
       "total_purchase_sl": 374000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uk_frigate_leopard": {
       "vehicle": "HMS Leopard",
@@ -11370,7 +11370,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "23,000",
@@ -11567,7 +11567,7 @@
       "mod_count": 19,
       "total_research_rp": 284000,
       "total_purchase_sl": 421000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

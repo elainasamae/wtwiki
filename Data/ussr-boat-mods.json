@@ -227,7 +227,7 @@
       "mod_count": 13,
       "total_research_rp": 2960,
       "total_purchase_sl": 900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mo_4": {
       "vehicle": "MO-4",
@@ -581,7 +581,7 @@
       "mod_count": 19,
       "total_research_rp": 2975,
       "total_purchase_sl": 910,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_d3_tk126": {
       "vehicle": "TK-126",
@@ -897,7 +897,7 @@
       "mod_count": 17,
       "total_research_rp": 2970,
       "total_purchase_sl": 915,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_d3": {
       "vehicle": "D-3",
@@ -1142,7 +1142,7 @@
       "mod_count": 14,
       "total_research_rp": 3240,
       "total_purchase_sl": 147,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_od_200": {
       "vehicle": "OD-200",
@@ -1459,7 +1459,7 @@
       "mod_count": 17,
       "total_research_rp": 5920,
       "total_purchase_sl": 4470,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_103_sm4": {
       "vehicle": "SM-4",
@@ -1704,7 +1704,7 @@
       "mod_count": 14,
       "total_research_rp": 2970,
       "total_purchase_sl": 905,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_g5_mtb_shvak": {
       "vehicle": "G-5 (ShVAK)",
@@ -1930,7 +1930,7 @@
       "mod_count": 13,
       "total_research_rp": 4740,
       "total_purchase_sl": 480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_g5_rct": {
       "vehicle": "TKA-412",
@@ -2161,7 +2161,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_ya_5m": {
       "vehicle": "Ya-5M",
@@ -2374,7 +2374,7 @@
       "mod_count": 12,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_163": {
       "vehicle": "MPK-163",
@@ -2703,7 +2703,7 @@
       "mod_count": 18,
       "total_research_rp": 6930,
       "total_purchase_sl": 6720,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_122a": {
       "vehicle": "MPK pr.122A",
@@ -3018,7 +3018,7 @@
       "mod_count": 17,
       "total_research_rp": 8450,
       "total_purchase_sl": 9440,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr253l": {
       "vehicle": "Pr.253L",
@@ -3358,7 +3358,7 @@
       "mod_count": 18,
       "total_research_rp": 8440,
       "total_purchase_sl": 9520,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_123bis": {
       "vehicle": "Pr.123-bis",
@@ -3603,7 +3603,7 @@
       "mod_count": 14,
       "total_research_rp": 13880,
       "total_purchase_sl": 19800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_1124_art": {
       "vehicle": "Pr.1124 early",
@@ -3855,7 +3855,7 @@
       "mod_count": 14,
       "total_research_rp": 10420,
       "total_purchase_sl": 13850,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_123k": {
       "vehicle": "Pr.123K",
@@ -4100,7 +4100,7 @@
       "mod_count": 14,
       "total_research_rp": 26800,
       "total_purchase_sl": 50100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_123k_hydrofoils": {
       "vehicle": "Pr.123K (A-10bis)",
@@ -4345,7 +4345,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_1124_rct": {
       "vehicle": "Pr.1124 MLRS",
@@ -4597,7 +4597,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_1204": {
       "vehicle": "Pr.1204",
@@ -4880,7 +4880,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_122bis": {
       "vehicle": "MPK Pr.122bis",
@@ -5209,7 +5209,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_1204_late": {
       "vehicle": "Pr.1204 late",
@@ -5512,7 +5512,7 @@
       "mod_count": 17,
       "total_research_rp": 35500,
       "total_purchase_sl": 77100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_1124_ack": {
       "vehicle": "Pr.1124 late",
@@ -5779,7 +5779,7 @@
       "mod_count": 15,
       "total_research_rp": 19900,
       "total_purchase_sl": 32600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_191": {
       "vehicle": "Pr.191",
@@ -6049,7 +6049,7 @@
       "mod_count": 15,
       "total_research_rp": 26500,
       "total_purchase_sl": 49100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_fugas_t1_strela": {
       "vehicle": "Strela",
@@ -6342,7 +6342,7 @@
       "mod_count": 16,
       "total_research_rp": 26700,
       "total_purchase_sl": 50200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_191m": {
       "vehicle": "Pr.191M",
@@ -6612,7 +6612,7 @@
       "mod_count": 15,
       "total_research_rp": 45300,
       "total_purchase_sl": 95400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_183_egypt_bm_21": {
       "vehicle": "Pr.183 BM-21",
@@ -6838,7 +6838,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mbk_161_1943": {
       "vehicle": "MBK-161 early",
@@ -7123,7 +7123,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_bmo": {
       "vehicle": "BMO",
@@ -7478,7 +7478,7 @@
       "mod_count": 19,
       "total_research_rp": 55600,
       "total_purchase_sl": 107600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_skr_groza_1943": {
       "vehicle": "Groza",
@@ -7816,7 +7816,7 @@
       "mod_count": 20,
       "total_research_rp": 66200,
       "total_purchase_sl": 128500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mkl_186": {
       "vehicle": "MBK pr.186",
@@ -8083,7 +8083,7 @@
       "mod_count": 15,
       "total_research_rp": 67300,
       "total_purchase_sl": 130000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_183": {
       "vehicle": "Pr.183",
@@ -8341,7 +8341,7 @@
       "mod_count": 15,
       "total_research_rp": 162200,
       "total_purchase_sl": 270000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_201m": {
       "vehicle": "MPK Pr.201M",
@@ -8591,7 +8591,7 @@
       "mod_count": 14,
       "total_research_rp": 90100,
       "total_purchase_sl": 155800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mbk_161_1944": {
       "vehicle": "MBK-161 late",
@@ -8876,7 +8876,7 @@
       "mod_count": 16,
       "total_research_rp": 166400,
       "total_purchase_sl": 275000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_204": {
       "vehicle": "MPK Pr.204",
@@ -9076,7 +9076,7 @@
       "mod_count": 12,
       "total_research_rp": 165000,
       "total_purchase_sl": 273000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mkl_186_mk85": {
       "vehicle": "MBK pr.186 (MK 85)",
@@ -9343,7 +9343,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_201k": {
       "vehicle": "MPK Pr.201K",
@@ -9606,7 +9606,7 @@
       "mod_count": 15,
       "total_research_rp": 164000,
       "total_purchase_sl": 271000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_skr_pr50plo_rosomacha": {
       "vehicle": "Rosomacha",
@@ -9740,7 +9740,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -9958,7 +9958,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_pr12412p": {
       "vehicle": "MPK Pr.12412P",
@@ -10192,7 +10192,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_206": {
       "vehicle": "Pr. 206",
@@ -10408,7 +10408,7 @@
       "mod_count": 13,
       "total_research_rp": 211000,
       "total_purchase_sl": 339000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_skr_pr50_jenot": {
       "vehicle": "Yenot",
@@ -10542,7 +10542,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "12,000",
@@ -10747,7 +10747,7 @@
       "mod_count": 19,
       "total_research_rp": 187600,
       "total_purchase_sl": 297000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_pr12412": {
       "vehicle": "MPK Pr.12412",
@@ -10981,7 +10981,7 @@
       "mod_count": 14,
       "total_research_rp": 210000,
       "total_purchase_sl": 338000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_206m": {
       "vehicle": "Pr.206-M",
@@ -11246,7 +11246,7 @@
       "mod_count": 15,
       "total_research_rp": 241000,
       "total_purchase_sl": 374000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_pr1331m": {
       "vehicle": "MPK Pr.1331M",
@@ -11380,7 +11380,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "19,000",
@@ -11507,7 +11507,7 @@
       "mod_count": 16,
       "total_research_rp": 239000,
       "total_purchase_sl": 370000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_pr11451": {
       "vehicle": "MPK Pr.11451",
@@ -11701,7 +11701,7 @@
       "mod_count": 12,
       "total_research_rp": 241000,
       "total_purchase_sl": 372000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_skr_pr159": {
       "vehicle": "SKR-1",
@@ -11835,7 +11835,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "31,000",
@@ -11928,7 +11928,7 @@
       "mod_count": 14,
       "total_research_rp": 285000,
       "total_purchase_sl": 425000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_mpk_pr_1124": {
       "vehicle": "MPK-33",
@@ -12062,7 +12062,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "23,000",
@@ -12168,7 +12168,7 @@
       "mod_count": 15,
       "total_research_rp": 285000,
       "total_purchase_sl": 424000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_skr_pr35": {
       "vehicle": "SKR-7",
@@ -12302,7 +12302,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "23,000",
@@ -12395,7 +12395,7 @@
       "mod_count": 14,
       "total_research_rp": 209000,
       "total_purchase_sl": 335000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_pr_205pe_k225": {
       "vehicle": "AK-225",
@@ -12589,12 +12589,11 @@
       "mod_count": 12,
       "total_research_rp": 209000,
       "total_purchase_sl": 331000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_tk_1003": {
       "vehicle": "TK-1003",
       "source_url": "https://wiki.warthunder.com/unit/ussr_tk_1003",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -12602,58 +12601,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             }
           ]
         },
@@ -12663,58 +12658,54 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "ship_smoke_screen_system_mod",
               "name": "Smokescreen",
-              "name_zh": "烟雾系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/engine_smoke_screen_system.png",
               "tier": 2,
+              "column": 2,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 2
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             }
           ]
         },
@@ -12724,16 +12715,15 @@
             {
               "mod_id": "20mm_ger_c38_navy_he_ammo_pack",
               "name": "20 mm HE-T",
-              "name_zh": "HE-T",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "20 毫米 C/30 机炮",
@@ -12768,16 +12758,15 @@
             {
               "mod_id": "20mm_ger_c38_navy_ap_ammo_pack",
               "name": "20 mm AP-T",
-              "name_zh": "AP-T",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 2,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "20 毫米 C/30 机炮",
@@ -12812,30 +12801,28 @@
             {
               "mod_id": "new_main_caliber_turrets",
               "name": "Primary Armament Targeting",
-              "name_zh": "主炮火控系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_main_caliber_turrets.png",
               "tier": 3,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "ship_depth_charge",
               "name": "Depth Charges",
-              "name_zh": "深水炸弹",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/depth_charge.png",
               "tier": 3,
+              "column": 2,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 2,
               "stores": {
                 "presets": [
                   "BB-1 大型深水炸弹 (抛射)",
@@ -12846,30 +12833,28 @@
             {
               "mod_id": "ship_main_caliber_support",
               "name": "Artillery Support",
-              "name_zh": "火炮支援",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_art_support.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "torpedoes_movement_mode",
               "name": "Torpedo Mode",
-              "name_zh": "鱼雷模式调节",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/torpedo.png",
               "tier": 4,
+              "column": 2,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 2
+              "ge_cost": null
             }
           ]
         }
@@ -12877,7 +12862,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

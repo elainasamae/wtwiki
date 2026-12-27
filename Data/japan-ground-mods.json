@@ -361,10 +361,10 @@
       "mod_count": 22,
       "total_research_rp": 134000,
       "total_purchase_sl": 221400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_halftrack_m16": {
-      "vehicle": "M16 MGMC",
+      "vehicle": "▅M16 MGMC",
       "source_url": "https://wiki.warthunder.com/unit/jp_halftrack_m16",
       "categories": [
         {
@@ -637,7 +637,7 @@
       "mod_count": 16,
       "total_research_rp": 8430,
       "total_purchase_sl": 9430,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_hiro_sha": {
       "vehicle": "Ro-Go Exp.",
@@ -818,7 +818,7 @@
       "mod_count": 12,
       "total_research_rp": 4450,
       "total_purchase_sl": 2680,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_icv_ifv_prototype": {
       "vehicle": "Type 24 ICV (P)",
@@ -1168,7 +1168,7 @@
       "mod_count": 22,
       "total_research_rp": 213700,
       "total_purchase_sl": 350000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_icv_prototype": {
       "vehicle": "Type 25 RCV (P)",
@@ -1518,7 +1518,7 @@
       "mod_count": 22,
       "total_research_rp": 213700,
       "total_purchase_sl": 350000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_leopard_2ri": {
       "vehicle": "Leopard 2RI",
@@ -1803,10 +1803,10 @@
       "mod_count": 18,
       "total_research_rp": 281200,
       "total_purchase_sl": 473000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m163_vulcan": {
-      "vehicle": "M163",
+      "vehicle": "▄M163",
       "source_url": "https://wiki.warthunder.com/unit/jp_m163_vulcan",
       "categories": [
         {
@@ -2055,10 +2055,10 @@
       "mod_count": 15,
       "total_research_rp": 77500,
       "total_purchase_sl": 130000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m19": {
-      "vehicle": "M19A1",
+      "vehicle": "▅M19A1",
       "source_url": "https://wiki.warthunder.com/unit/jp_m19",
       "categories": [
         {
@@ -2301,10 +2301,10 @@
       "mod_count": 15,
       "total_research_rp": 19810,
       "total_purchase_sl": 32500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m24_chaffee": {
-      "vehicle": "M24",
+      "vehicle": "▅M24",
       "source_url": "https://wiki.warthunder.com/unit/jp_m24_chaffee",
       "categories": [
         {
@@ -2573,10 +2573,10 @@
       "mod_count": 17,
       "total_research_rp": 19940,
       "total_purchase_sl": 32400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m36b2_jgsdf": {
-      "vehicle": "M36",
+      "vehicle": "▅M36",
       "source_url": "https://wiki.warthunder.com/unit/jp_m36b2_jgsdf",
       "categories": [
         {
@@ -2884,10 +2884,10 @@
       "mod_count": 17,
       "total_research_rp": 40200,
       "total_purchase_sl": 77900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m41_walker_bulldog": {
-      "vehicle": "M41A1",
+      "vehicle": "▅M41A1",
       "source_url": "https://wiki.warthunder.com/unit/jp_m41_walker_bulldog",
       "categories": [
         {
@@ -3182,10 +3182,10 @@
       "mod_count": 18,
       "total_research_rp": 47200,
       "total_purchase_sl": 85800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m42_duster": {
-      "vehicle": "M42",
+      "vehicle": "▅M42",
       "source_url": "https://wiki.warthunder.com/unit/jp_m42_duster",
       "categories": [
         {
@@ -3428,10 +3428,10 @@
       "mod_count": 15,
       "total_research_rp": 24700,
       "total_purchase_sl": 44900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m44": {
-      "vehicle": "M44",
+      "vehicle": "▅M44",
       "source_url": "https://wiki.warthunder.com/unit/jp_m44",
       "categories": [
         {
@@ -3635,10 +3635,10 @@
       "mod_count": 13,
       "total_research_rp": 24700,
       "total_purchase_sl": 44800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m47_patton_ii": {
-      "vehicle": "M47",
+      "vehicle": "▅M47",
       "source_url": "https://wiki.warthunder.com/unit/jp_m47_patton_ii",
       "categories": [
         {
@@ -3972,10 +3972,10 @@
       "mod_count": 19,
       "total_research_rp": 77300,
       "total_purchase_sl": 129500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m4a3e8_76w_sherman": {
-      "vehicle": "M4A3 (76) W",
+      "vehicle": "▅M4A3 (76) W",
       "source_url": "https://wiki.warthunder.com/unit/jp_m4a3e8_76w_sherman",
       "categories": [
         {
@@ -4244,10 +4244,10 @@
       "mod_count": 16,
       "total_research_rp": 40300,
       "total_purchase_sl": 77900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_m60a3_tts": {
-      "vehicle": "M60A3 TTS",
+      "vehicle": "▄M60A3 TTS",
       "source_url": "https://wiki.warthunder.com/unit/jp_m60a3_tts",
       "categories": [
         {
@@ -4594,7 +4594,7 @@
       "mod_count": 21,
       "total_research_rp": 160800,
       "total_purchase_sl": 266400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_navy_120mm_spg": {
       "vehicle": "Chi-Ha LG",
@@ -4775,7 +4775,7 @@
       "mod_count": 12,
       "total_research_rp": 8460,
       "total_purchase_sl": 9580,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_oplot_t": {
       "vehicle": "BM Oplot-T",
@@ -5086,10 +5086,10 @@
       "mod_count": 20,
       "total_research_rp": 288100,
       "total_purchase_sl": 470000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_pzkpfw_vi_ausf_e_tiger": {
-      "vehicle": "Heavy Tank No.6",
+      "vehicle": "▅Heavy Tank No.6",
       "source_url": "https://wiki.warthunder.com/unit/jp_pzkpfw_vi_ausf_e_tiger",
       "categories": [
         {
@@ -5319,7 +5319,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_st_a1": {
       "vehicle": "ST-A1",
@@ -5643,7 +5643,7 @@
       "mod_count": 18,
       "total_research_rp": 47200,
       "total_purchase_sl": 85800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_st_a2": {
       "vehicle": "ST-A2",
@@ -5967,7 +5967,7 @@
       "mod_count": 18,
       "total_research_rp": 52600,
       "total_purchase_sl": 90800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_st_a3": {
       "vehicle": "ST-A3",
@@ -6252,7 +6252,7 @@
       "mod_count": 17,
       "total_research_rp": 61600,
       "total_purchase_sl": 102700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_st_b1": {
       "vehicle": "STB-2",
@@ -6498,10 +6498,10 @@
       "mod_count": 16,
       "total_research_rp": 87800,
       "total_purchase_sl": 147200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_stingray": {
-      "vehicle": "Stingray",
+      "vehicle": "▄Stingray",
       "source_url": "https://wiki.warthunder.com/unit/jp_stingray",
       "categories": [
         {
@@ -6835,7 +6835,7 @@
       "mod_count": 21,
       "total_research_rp": 184900,
       "total_purchase_sl": 308000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_sub_i_ii_20mm": {
       "vehicle": "SUB-I-II",
@@ -7100,7 +7100,7 @@
       "mod_count": 16,
       "total_research_rp": 40400,
       "total_purchase_sl": 78000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_tkx_prot": {
       "vehicle": "TKX",
@@ -7372,7 +7372,7 @@
       "mod_count": 18,
       "total_research_rp": 293000,
       "total_purchase_sl": 480000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_03_chusam_fcs": {
       "vehicle": "Type 03 (TADS)",
@@ -7553,7 +7553,7 @@
       "mod_count": 12,
       "total_research_rp": 281700,
       "total_purchase_sl": 486000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_1_chi_he": {
       "vehicle": "Chi-He",
@@ -7747,7 +7747,7 @@
       "mod_count": 13,
       "total_research_rp": 8390,
       "total_purchase_sl": 9380,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_1_chi_he_5th_regiment": {
       "vehicle": "Chi-He (5th Regiment)",
@@ -7941,7 +7941,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_10": {
       "vehicle": "Type 10",
@@ -8200,7 +8200,7 @@
       "mod_count": 17,
       "total_research_rp": 282200,
       "total_purchase_sl": 474000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_10_prototype": {
       "vehicle": "TKX (P)",
@@ -8472,7 +8472,7 @@
       "mod_count": 18,
       "total_research_rp": 243500,
       "total_purchase_sl": 407000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_16": {
       "vehicle": "Type 16",
@@ -8822,7 +8822,7 @@
       "mod_count": 22,
       "total_research_rp": 211200,
       "total_purchase_sl": 347000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_16_mcv_prot": {
       "vehicle": "Type 16 (P)",
@@ -9172,7 +9172,7 @@
       "mod_count": 22,
       "total_research_rp": 160800,
       "total_purchase_sl": 266400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_16_mod": {
       "vehicle": "Type 16 (FPS)",
@@ -9522,7 +9522,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_2_ho_i": {
       "vehicle": "Ho-I",
@@ -9768,7 +9768,7 @@
       "mod_count": 15,
       "total_research_rp": 5940,
       "total_purchase_sl": 4500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_2_ho_ni_2": {
       "vehicle": "Ho-Ni II",
@@ -9975,7 +9975,7 @@
       "mod_count": 13,
       "total_research_rp": 5940,
       "total_purchase_sl": 4480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_2_ka_mi": {
       "vehicle": "Ka-Mi",
@@ -10195,7 +10195,7 @@
       "mod_count": 14,
       "total_research_rp": 2985,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_3_chi_nu": {
       "vehicle": "Chi-Nu",
@@ -10415,7 +10415,7 @@
       "mod_count": 14,
       "total_research_rp": 19800,
       "total_purchase_sl": 32300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_3_chi_nu_75cm_type_5": {
       "vehicle": "Chi-Nu II",
@@ -10635,7 +10635,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_3_ho_ni_i": {
       "vehicle": "Ho-Ni I",
@@ -10842,7 +10842,7 @@
       "mod_count": 13,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_3_ho_ni_iii": {
       "vehicle": "Ho-Ni III",
@@ -11049,7 +11049,7 @@
       "mod_count": 13,
       "total_research_rp": 8390,
       "total_purchase_sl": 9380,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_3_ka_chi": {
       "vehicle": "Ka-Chi",
@@ -11256,7 +11256,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_4_chi_to": {
       "vehicle": "Chi-To",
@@ -11476,7 +11476,7 @@
       "mod_count": 14,
       "total_research_rp": 29600,
       "total_purchase_sl": 57800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_4_chi_to_late": {
       "vehicle": "Chi-To Late",
@@ -11696,7 +11696,7 @@
       "mod_count": 14,
       "total_research_rp": 35000,
       "total_purchase_sl": 68000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_4_ho_ro": {
       "vehicle": "Ho-Ro",
@@ -11877,7 +11877,7 @@
       "mod_count": 12,
       "total_research_rp": 2970,
       "total_purchase_sl": 895,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_5_chi_ri": {
       "vehicle": "Chi-Ri",
@@ -12097,7 +12097,7 @@
       "mod_count": 14,
       "total_research_rp": 40500,
       "total_purchase_sl": 78400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_5_ho_ri_production": {
       "vehicle": "Ho-Ri Production",
@@ -12278,7 +12278,7 @@
       "mod_count": 12,
       "total_research_rp": 76500,
       "total_purchase_sl": 130000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_5_ho_ri_prototype": {
       "vehicle": "Ho-Ri Prototype",
@@ -12459,7 +12459,7 @@
       "mod_count": 12,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_5_na_to": {
       "vehicle": "Na-To",
@@ -12666,7 +12666,7 @@
       "mod_count": 13,
       "total_research_rp": 19850,
       "total_purchase_sl": 32800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_60_atm": {
       "vehicle": "Type 60 ATM",
@@ -12834,7 +12834,7 @@
       "mod_count": 11,
       "total_research_rp": 61400,
       "total_purchase_sl": 102200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_60_sprg": {
       "vehicle": "Type 60 SPRG (C)",
@@ -13041,7 +13041,7 @@
       "mod_count": 14,
       "total_research_rp": 52800,
       "total_purchase_sl": 90700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_61": {
       "vehicle": "Type 61",
@@ -13339,7 +13339,7 @@
       "mod_count": 18,
       "total_research_rp": 52600,
       "total_purchase_sl": 90800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_61_mod": {
       "vehicle": "Type 61 (B)",
@@ -13637,7 +13637,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_74": {
       "vehicle": "Type 74 (E)",
@@ -13948,7 +13948,7 @@
       "mod_count": 19,
       "total_research_rp": 157400,
       "total_purchase_sl": 262000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_74_c": {
       "vehicle": "Type 74 (C)",
@@ -14220,7 +14220,7 @@
       "mod_count": 17,
       "total_research_rp": 98500,
       "total_purchase_sl": 164800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_74_f": {
       "vehicle": "Type 74 (F)",
@@ -14518,7 +14518,7 @@
       "mod_count": 18,
       "total_research_rp": 183100,
       "total_purchase_sl": 306000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_74_mod_g_kai": {
       "vehicle": "Type 74 (G)",
@@ -14829,7 +14829,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_74_red_star": {
       "vehicle": "Type 74 Red Star",
@@ -15101,7 +15101,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_75": {
       "vehicle": "Type 75 SPH",
@@ -15360,7 +15360,7 @@
       "mod_count": 15,
       "total_research_rp": 52800,
       "total_purchase_sl": 91300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_75_mlrs": {
       "vehicle": "Type 75 MLRS",
@@ -15541,7 +15541,7 @@
       "mod_count": 12,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_81_tansam": {
       "vehicle": "Type 81 (C)",
@@ -15774,7 +15774,7 @@
       "mod_count": 16,
       "total_research_rp": 244000,
       "total_purchase_sl": 411000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_81_tansam_fcs": {
       "vehicle": "Tan-SAM Kai (TADS)",
@@ -16007,7 +16007,7 @@
       "mod_count": 16,
       "total_research_rp": 284200,
       "total_purchase_sl": 478000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_87": {
       "vehicle": "Type 87",
@@ -16311,7 +16311,7 @@
       "mod_count": 18,
       "total_research_rp": 113200,
       "total_purchase_sl": 194600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_87_rcv": {
       "vehicle": "Type 87 RCV",
@@ -16639,7 +16639,7 @@
       "mod_count": 20,
       "total_research_rp": 132600,
       "total_purchase_sl": 221000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_87_rcv_prot": {
       "vehicle": "Type 87 RCV (P)",
@@ -16930,7 +16930,7 @@
       "mod_count": 18,
       "total_research_rp": 88100,
       "total_purchase_sl": 146000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_89": {
       "vehicle": "Type 89",
@@ -17228,7 +17228,7 @@
       "mod_count": 20,
       "total_research_rp": 155300,
       "total_purchase_sl": 259400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_89b_i_go_otsu": {
       "vehicle": "I-Go Ko",
@@ -17422,7 +17422,7 @@
       "mod_count": 13,
       "total_research_rp": 3620,
       "total_purchase_sl": 167,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_90": {
       "vehicle": "Type 90",
@@ -17694,7 +17694,7 @@
       "mod_count": 18,
       "total_research_rp": 243500,
       "total_purchase_sl": 407000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_90b": {
       "vehicle": "Type 90 (B)",
@@ -17953,7 +17953,7 @@
       "mod_count": 17,
       "total_research_rp": 272900,
       "total_purchase_sl": 456000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_90b_camo": {
       "vehicle": "Type 90 (B) \"Fuji\"",
@@ -18225,10 +18225,10 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_90b_sm": {
-      "vehicle": "Type 90 (B)",
+      "vehicle": "◍Type 90 (B)",
       "source_url": "https://wiki.warthunder.com/unit/jp_type_90b_sm",
       "categories": [
         {
@@ -18484,7 +18484,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_93": {
       "vehicle": "Type 93",
@@ -18717,7 +18717,7 @@
       "mod_count": 16,
       "total_research_rp": 211200,
       "total_purchase_sl": 353000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_94": {
       "vehicle": "Type 94",
@@ -18963,7 +18963,7 @@
       "mod_count": 15,
       "total_research_rp": 2985,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_95_ha_go": {
       "vehicle": "Ha-Go",
@@ -19157,7 +19157,7 @@
       "mod_count": 13,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_95_ha_go_commander": {
       "vehicle": "Ha-Go Commander",
@@ -19364,7 +19364,7 @@
       "mod_count": 14,
       "total_research_rp": 5240,
       "total_purchase_sl": 520,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_95_heavy": {
       "vehicle": "Ro-Go",
@@ -19545,7 +19545,7 @@
       "mod_count": 12,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_95_so_ki": {
       "vehicle": "So-Ki",
@@ -19791,7 +19791,7 @@
       "mod_count": 15,
       "total_research_rp": 13960,
       "total_purchase_sl": 20150,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_97_chi_ha": {
       "vehicle": "Chi-Ha",
@@ -19985,7 +19985,7 @@
       "mod_count": 13,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_97_chi_ha_12cm": {
       "vehicle": "Chi-Ha Short Gun",
@@ -20179,7 +20179,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_97_kai": {
       "vehicle": "Chi-Ha Kai",
@@ -20373,7 +20373,7 @@
       "mod_count": 13,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_97_kai_td": {
       "vehicle": "Chi-Ha Kai TD",
@@ -20567,7 +20567,7 @@
       "mod_count": 13,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_98_ke_ni": {
       "vehicle": "Ke-Ni",
@@ -20761,7 +20761,7 @@
       "mod_count": 13,
       "total_research_rp": 3620,
       "total_purchase_sl": 167,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_98_ta_se": {
       "vehicle": "Ta-Se",
@@ -21007,7 +21007,7 @@
       "mod_count": 15,
       "total_research_rp": 4430,
       "total_purchase_sl": 2670,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_99": {
       "vehicle": "Type 99",
@@ -21266,7 +21266,7 @@
       "mod_count": 15,
       "total_research_rp": 70000,
       "total_purchase_sl": 118800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_harimau": {
       "vehicle": "Harimau",
@@ -21616,7 +21616,7 @@
       "mod_count": 22,
       "total_research_rp": 248900,
       "total_purchase_sl": 414000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_bmp_3f": {
       "vehicle": "BMP-3F",
@@ -21944,7 +21944,7 @@
       "mod_count": 21,
       "total_research_rp": 157000,
       "total_purchase_sl": 261000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_81_tansam_launcher": {
       "vehicle": "Tan-SAM Kai (TADS)",
@@ -22177,7 +22177,7 @@
       "mod_count": 16,
       "total_research_rp": 284200,
       "total_purchase_sl": 478000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_type_03_chusam_launcher": {
       "vehicle": "Type 03 (TADS)",
@@ -22358,7 +22358,7 @@
       "mod_count": 12,
       "total_research_rp": 281700,
       "total_purchase_sl": 486000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "jp_mmpm": {
       "vehicle": "MMPM",
@@ -22580,7 +22580,7 @@
       "mod_count": 14,
       "total_research_rp": 271100,
       "total_purchase_sl": 456000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

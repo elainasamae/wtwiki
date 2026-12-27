@@ -338,7 +338,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_1s_early": {
       "vehicle": "AH-1E",
@@ -631,7 +631,7 @@
       "mod_count": 12,
       "total_research_rp": 278000,
       "total_purchase_sl": 423000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_1s_late": {
       "vehicle": "AH-1S",
@@ -968,7 +968,7 @@
       "mod_count": 15,
       "total_research_rp": 296000,
       "total_purchase_sl": 435000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_64d_japan": {
       "vehicle": "AH-64DJP",
@@ -1203,7 +1203,7 @@
       "mod_count": 13,
       "total_research_rp": 303000,
       "total_purchase_sl": 446000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_64d_lightweight_japan": {
       "vehicle": "AH-64DJP (AT)",
@@ -1438,7 +1438,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ah_64e_indonesia": {
       "vehicle": "AH-64E",
@@ -1746,10 +1746,10 @@
       "mod_count": 17,
       "total_research_rp": 303000,
       "total_purchase_sl": 447000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_35p_indonesia": {
-      "vehicle": "Mi-35",
+      "vehicle": "◥Mi-35",
       "source_url": "https://wiki.warthunder.com/unit/mi_35p_indonesia",
       "categories": [
         {
@@ -1913,16 +1913,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 2,
               "research_display": "9,600",
               "research_rp": 9600,
               "purchase_display": "14,000",
               "purchase_sl": 14000,
               "ge_display": "or 310",
               "ge_cost": 310,
-              "column": 2,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -2309,7 +2308,7 @@
       "mod_count": 24,
       "total_research_rp": 284000,
       "total_purchase_sl": 423000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "uh_1b_japan": {
       "vehicle": "UH-1B",
@@ -2420,7 +2419,7 @@
       "mod_count": 7,
       "total_research_rp": 113000,
       "total_purchase_sl": 208000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

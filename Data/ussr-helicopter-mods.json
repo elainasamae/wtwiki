@@ -114,16 +114,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 1,
               "research_display": "9,800",
               "research_rp": 9800,
               "purchase_display": "14,000",
               "purchase_sl": 14000,
               "ge_display": "or 230",
               "ge_cost": 230,
-              "column": 1,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -394,7 +393,7 @@
       "mod_count": 17,
       "total_research_rp": 297800,
       "total_purchase_sl": 436000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ka_50": {
       "vehicle": "Ka-50",
@@ -759,7 +758,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ka_52": {
       "vehicle": "Ka-52",
@@ -1028,16 +1027,15 @@
             {
               "mod_id": "MAW_system_heli_false_thermal_targets_large_dircm",
               "name": "MAWS/DIRCM",
-              "name_zh": "MAWS/DIRCM",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/heli_false_thermal_targets.png",
               "tier": 2,
+              "column": 4,
               "research_display": "11,000",
               "research_rp": 11000,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 340",
               "ge_cost": 340,
-              "column": 4,
               "ammunition": [
                 {
                   "weapon": "干扰弹",
@@ -1187,7 +1185,7 @@
       "mod_count": 20,
       "total_research_rp": 302000,
       "total_purchase_sl": 446000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24a": {
       "vehicle": "Mi-24A",
@@ -1494,10 +1492,10 @@
       "mod_count": 13,
       "total_research_rp": 268000,
       "total_purchase_sl": 424000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24d": {
-      "vehicle": "Mi-24D",
+      "vehicle": "▂Mi-24D",
       "source_url": "https://wiki.warthunder.com/unit/mi_24d",
       "categories": [
         {
@@ -1880,7 +1878,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24p": {
       "vehicle": "Mi-24P",
@@ -2047,16 +2045,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 2,
               "research_display": "9,600",
               "research_rp": 9600,
               "purchase_display": "14,000",
               "purchase_sl": 14000,
               "ge_display": "or 310",
               "ge_cost": 310,
-              "column": 2,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -2443,7 +2440,7 @@
       "mod_count": 24,
       "total_research_rp": 284000,
       "total_purchase_sl": 423000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24v": {
       "vehicle": "Mi-24V",
@@ -2609,16 +2606,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 2,
               "research_display": "9,200",
               "research_rp": 9200,
               "purchase_display": "14,000",
               "purchase_sl": 14000,
               "ge_display": "or 290",
               "ge_cost": 290,
-              "column": 2,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -3027,7 +3023,7 @@
       "mod_count": 24,
       "total_research_rp": 278800,
       "total_purchase_sl": 427000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_28n": {
       "vehicle": "Mi-28N",
@@ -3405,7 +3401,7 @@
       "mod_count": 17,
       "total_research_rp": 304000,
       "total_purchase_sl": 450000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_28nm": {
       "vehicle": "Mi-28NM",
@@ -3598,16 +3594,15 @@
             {
               "mod_id": "MAW_system_heli_false_thermal_targets_large_dircm",
               "name": "MAWS/DIRCM",
-              "name_zh": "MAWS/DIRCM",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/heli_false_thermal_targets.png",
               "tier": 1,
+              "column": 5,
               "research_display": "10,000",
               "research_rp": 10000,
               "purchase_display": "15,000",
               "purchase_sl": 15000,
               "ge_display": "or 320",
               "ge_cost": 320,
-              "column": 5,
               "ammunition": [
                 {
                   "weapon": "干扰弹",
@@ -3835,16 +3830,15 @@
             {
               "mod_id": "su_lmur_mitl",
               "name": "LMUR (MITL)",
-              "name_zh": "LMUR (MITL)",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/atgm_heli_preset.png",
               "tier": 4,
-              "research_display": "20,000",
-              "research_rp": 20000,
-              "purchase_display": "29,000",
-              "purchase_sl": 29000,
-              "ge_display": "or 680",
-              "ge_cost": 680,
               "column": 4,
+              "research_display": null,
+              "research_rp": null,
+              "purchase_display": null,
+              "purchase_sl": null,
+              "ge_display": null,
+              "ge_cost": null,
               "stores": {
                 "options": [
                   "LMUR“产品 305”(MITL) 空对地导弹"
@@ -3873,9 +3867,9 @@
         }
       ],
       "mod_count": 22,
-      "total_research_rp": 328000,
-      "total_purchase_sl": 486000,
-      "game_version": "2.63.0.32"
+      "total_research_rp": 308000,
+      "total_purchase_sl": 457000,
+      "game_version": "2.63.0.47"
     },
     "mi_35m": {
       "vehicle": "Mi-35M",
@@ -4268,7 +4262,7 @@
       "mod_count": 18,
       "total_research_rp": 297000,
       "total_purchase_sl": 437000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_35p": {
       "vehicle": "Mi-35P",
@@ -4648,7 +4642,7 @@
       "mod_count": 17,
       "total_research_rp": 305000,
       "total_purchase_sl": 454000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_4av": {
       "vehicle": "Mi-4AV",
@@ -4875,7 +4869,7 @@
       "mod_count": 11,
       "total_research_rp": 115300,
       "total_purchase_sl": 216000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_8amtsh": {
       "vehicle": "Mi-8AMTSh",
@@ -5356,7 +5350,7 @@
       "mod_count": 20,
       "total_research_rp": 277000,
       "total_purchase_sl": 420000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_8amtsh_vn": {
       "vehicle": "Mi-8AMTSh-VN",
@@ -5451,16 +5445,15 @@
             {
               "mod_id": "MAW_system_heli_false_thermal_targets_large_dircm",
               "name": "MAWS/DIRCM",
-              "name_zh": "MAWS/DIRCM",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/heli_false_thermal_targets.png",
               "tier": 2,
+              "column": 1,
               "research_display": "14,000",
               "research_rp": 14000,
               "purchase_display": "21,000",
               "purchase_sl": 21000,
               "ge_display": "or 400",
               "ge_cost": 400,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "干扰弹",
@@ -5786,7 +5779,7 @@
       "mod_count": 19,
       "total_research_rp": 305000,
       "total_purchase_sl": 448000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_8tv": {
       "vehicle": "Mi-8TV",
@@ -6051,7 +6044,7 @@
       "mod_count": 13,
       "total_research_rp": 265000,
       "total_purchase_sl": 416000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

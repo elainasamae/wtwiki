@@ -338,7 +338,7 @@
       "mod_count": 20,
       "total_research_rp": 3630,
       "total_purchase_sl": 165,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr45": {
       "vehicle": "Opytny",
@@ -649,7 +649,7 @@
       "mod_count": 19,
       "total_research_rp": 2985,
       "total_purchase_sl": 920,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_7_besposhchadny": {
       "vehicle": "Besposhchadny",
@@ -986,7 +986,7 @@
       "mod_count": 20,
       "total_research_rp": 5290,
       "total_purchase_sl": 3770,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_regele_ferdinand_class_letuchiy": {
       "vehicle": "Letuchiy",
@@ -1323,7 +1323,7 @@
       "mod_count": 20,
       "total_research_rp": 3960,
       "total_purchase_sl": 2100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_kerch": {
       "vehicle": "Kerch",
@@ -1627,7 +1627,7 @@
       "mod_count": 18,
       "total_research_rp": 5160,
       "total_purchase_sl": 520,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_moskva": {
       "vehicle": "Moskva",
@@ -1964,7 +1964,7 @@
       "mod_count": 20,
       "total_research_rp": 6730,
       "total_purchase_sl": 6730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr30_ognevoy": {
       "vehicle": "Ognevoy",
@@ -2320,7 +2320,7 @@
       "mod_count": 21,
       "total_research_rp": 8450,
       "total_purchase_sl": 9390,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_7y": {
       "vehicle": "Soobrazitelny",
@@ -2676,7 +2676,7 @@
       "mod_count": 21,
       "total_research_rp": 10900,
       "total_purchase_sl": 16630,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr30bis_bezuprechnyi": {
       "vehicle": "Bezuprechny",
@@ -3051,7 +3051,7 @@
       "mod_count": 22,
       "total_research_rp": 9570,
       "total_purchase_sl": 13390,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_7_ryany": {
       "vehicle": "Ryany",
@@ -3388,7 +3388,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr30bis_smelyi": {
       "vehicle": "Smelyi",
@@ -3763,7 +3763,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_krasnyi_kavkaz": {
       "vehicle": "Krasny Kavkaz",
@@ -4100,7 +4100,7 @@
       "mod_count": 20,
       "total_research_rp": 15860,
       "total_purchase_sl": 30400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr20_tashkent": {
       "vehicle": "Tashkent",
@@ -4437,7 +4437,7 @@
       "mod_count": 20,
       "total_research_rp": 13730,
       "total_purchase_sl": 23740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_krasnyi_krim": {
       "vehicle": "Krasny Krym",
@@ -4748,7 +4748,7 @@
       "mod_count": 19,
       "total_research_rp": 18690,
       "total_purchase_sl": 37700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr48k_erevan": {
       "vehicle": "Erevan",
@@ -4908,7 +4908,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "860",
@@ -5113,7 +5113,7 @@
       "mod_count": 21,
       "total_research_rp": 15830,
       "total_purchase_sl": 29900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_chervona_ukraina": {
       "vehicle": "Chervona Ukraina",
@@ -5424,7 +5424,7 @@
       "mod_count": 19,
       "total_research_rp": 24300,
       "total_purchase_sl": 48600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr56_spokoinyy": {
       "vehicle": "Spokoinyy",
@@ -5715,7 +5715,7 @@
       "mod_count": 18,
       "total_research_rp": 18980,
       "total_purchase_sl": 38200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_leningrad": {
       "vehicle": "Leningrad",
@@ -6052,7 +6052,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_7y_stroyny": {
       "vehicle": "Stroyny",
@@ -6408,7 +6408,7 @@
       "mod_count": 21,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr56_blagorodny": {
       "vehicle": "Blagorodnyy",
@@ -6568,7 +6568,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -6700,7 +6700,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_omaha_class_murmansk": {
       "vehicle": "Murmansk",
@@ -7024,7 +7024,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr41_neustrashimy": {
       "vehicle": "Neustrashimy",
@@ -7315,7 +7315,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_kirov": {
       "vehicle": "Kirov",
@@ -7691,7 +7691,7 @@
       "mod_count": 22,
       "total_research_rp": 34700,
       "total_purchase_sl": 64500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_pr56_bravy": {
       "vehicle": "Bravy",
@@ -7851,7 +7851,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "1,900",
@@ -7996,7 +7996,7 @@
       "mod_count": 19,
       "total_research_rp": 34300,
       "total_purchase_sl": 64800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_chapayev": {
       "vehicle": "Chapayev",
@@ -8372,7 +8372,7 @@
       "mod_count": 21,
       "total_research_rp": 45000,
       "total_purchase_sl": 81000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_sverdlov": {
       "vehicle": "Sverdlov",
@@ -8761,7 +8761,7 @@
       "mod_count": 22,
       "total_research_rp": 54300,
       "total_purchase_sl": 99400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_mikhail_kutuzov": {
       "vehicle": "Mikhail Kutuzov",
@@ -8921,7 +8921,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "4,400",
@@ -9151,7 +9151,7 @@
       "mod_count": 22,
       "total_research_rp": 67300,
       "total_purchase_sl": 120000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_kerch": {
       "vehicle": "Kerch",
@@ -9462,7 +9462,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_voroshilov": {
       "vehicle": "Voroshilov",
@@ -9838,7 +9838,7 @@
       "mod_count": 22,
       "total_research_rp": 67300,
       "total_purchase_sl": 120000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_zheleznyakov": {
       "vehicle": "Zheleznyakov",
@@ -10214,7 +10214,7 @@
       "mod_count": 21,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_poltava": {
       "vehicle": "Poltava",
@@ -10512,7 +10512,7 @@
       "mod_count": 18,
       "total_research_rp": 84000,
       "total_purchase_sl": 145900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_imperatritsa_mariya": {
       "vehicle": "Imperatritsa Mariya",
@@ -10810,7 +10810,7 @@
       "mod_count": 18,
       "total_research_rp": 108600,
       "total_purchase_sl": 188500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_parizhskaya_kommuna": {
       "vehicle": "Parizhskaya Kommuna",
@@ -11121,7 +11121,7 @@
       "mod_count": 18,
       "total_research_rp": 136300,
       "total_purchase_sl": 235000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battlecruiser_izmail": {
       "vehicle": "Izmail",
@@ -11393,7 +11393,7 @@
       "mod_count": 17,
       "total_research_rp": 167000,
       "total_purchase_sl": 281000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_shcherbakov": {
       "vehicle": "Shcherbakov",
@@ -11769,7 +11769,7 @@
       "mod_count": 21,
       "total_research_rp": 136300,
       "total_purchase_sl": 233400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_cruiser_maxim_gorky": {
       "vehicle": "Maxim Gorky",
@@ -12145,7 +12145,7 @@
       "mod_count": 22,
       "total_research_rp": 136800,
       "total_purchase_sl": 232400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_marat": {
       "vehicle": "Marat",
@@ -12469,7 +12469,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_oktyabrskaya_revolutsiya": {
       "vehicle": "Oktyabrskaya Revolutsiya",
@@ -12780,7 +12780,7 @@
       "mod_count": 18,
       "total_research_rp": 168600,
       "total_purchase_sl": 285000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_novorossiysk": {
       "vehicle": "Novorossiysk",
@@ -13065,7 +13065,7 @@
       "mod_count": 17,
       "total_research_rp": 194600,
       "total_purchase_sl": 333000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battlecruiser_kronshtadt": {
       "vehicle": "Kronshtadt",
@@ -13212,7 +13212,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "15,000",
@@ -13403,7 +13403,7 @@
       "mod_count": 20,
       "total_research_rp": 228900,
       "total_purchase_sl": 394000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_arhangelsk": {
       "vehicle": "Arkhangelsk",
@@ -13688,7 +13688,7 @@
       "mod_count": 17,
       "total_research_rp": 299000,
       "total_purchase_sl": 496000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battlecruiser_stalingrad": {
       "vehicle": "Stalingrad",
@@ -13835,7 +13835,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "17,000",
@@ -13987,7 +13987,7 @@
       "mod_count": 18,
       "total_research_rp": 265000,
       "total_purchase_sl": 452000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battlecruiser_sevastopol": {
       "vehicle": "Sevastopol",
@@ -14134,7 +14134,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -14377,7 +14377,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_pr23_sovetskij_soyuz": {
       "vehicle": "Sovetsky Soyuz",
@@ -14524,7 +14524,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "20,000",
@@ -14715,7 +14715,7 @@
       "mod_count": 20,
       "total_research_rp": 306000,
       "total_purchase_sl": 509000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_destroyer_vifor_class_lyogkiy": {
       "vehicle": "Lyogkiy",
@@ -14905,7 +14905,7 @@
             },
             {
               "mod_id": "37mm_ger_skc30_APHE_ammo_pack",
-              "name": "37 mm Psgr L&#039;spur Zerl",
+              "name": "37 mm Psgr L'spur Zerl",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 2,
@@ -15026,7 +15026,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ussr_battleship_imperator_nikolai_pervyi": {
       "vehicle": "Nikolay Perviy",
@@ -15324,7 +15324,7 @@
       "mod_count": 18,
       "total_research_rp": 136300,
       "total_purchase_sl": 235000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

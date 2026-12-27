@@ -136,6 +136,7 @@ export function withChinese<T>(value: T): T {
         ]),
       );
   }
+  if (out.name === 'M2 Armor-piercing bullet' && !out.name_zh) out.name_zh = 'M2 穿甲弹';
   // A gun belt: { name, filling, rounds, penetration_mm }.
   if ('filling' in out && typeof out.name === 'string')
     out.name_zh = beltNames[out.name] ?? out.name;

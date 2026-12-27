@@ -260,7 +260,7 @@
       "mod_count": 16,
       "total_research_rp": 3880,
       "total_purchase_sl": 177,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_clemson_barker": {
       "vehicle": "USS Barker",
@@ -545,7 +545,7 @@
       "mod_count": 18,
       "total_research_rp": 2985,
       "total_purchase_sl": 905,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_farragut_1942": {
       "vehicle": "USS Aylwin",
@@ -920,7 +920,7 @@
       "mod_count": 21,
       "total_research_rp": 5230,
       "total_purchase_sl": 3710,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_clemson_welborn_c_wood": {
       "vehicle": "USS Welborn C. Wood",
@@ -1179,7 +1179,7 @@
       "mod_count": 16,
       "total_research_rp": 5250,
       "total_purchase_sl": 520,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_mahan_class": {
       "vehicle": "USS Mahan",
@@ -1535,7 +1535,7 @@
       "mod_count": 20,
       "total_research_rp": 6740,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_gridley": {
       "vehicle": "USS Gridley",
@@ -1910,7 +1910,7 @@
       "mod_count": 21,
       "total_research_rp": 6740,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_fletcher": {
       "vehicle": "USS Fletcher",
@@ -2317,7 +2317,7 @@
       "mod_count": 23,
       "total_research_rp": 9540,
       "total_purchase_sl": 13420,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_bagley_class_bagley": {
       "vehicle": "USS Bagley",
@@ -2706,7 +2706,7 @@
       "mod_count": 20,
       "total_research_rp": 8500,
       "total_purchase_sl": 9500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_mitscher": {
       "vehicle": "USS Mitscher",
@@ -3023,7 +3023,7 @@
       "mod_count": 19,
       "total_research_rp": 10920,
       "total_purchase_sl": 16480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_bagley_class_helm": {
       "vehicle": "USS Helm",
@@ -3444,7 +3444,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_mitscher_wilkinson": {
       "vehicle": "USS Wilkinson",
@@ -3748,7 +3748,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_porter_1941": {
       "vehicle": "USS Porter",
@@ -4059,7 +4059,7 @@
       "mod_count": 19,
       "total_research_rp": 18690,
       "total_purchase_sl": 37700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_omaha_class_trenton": {
       "vehicle": "USS Trenton",
@@ -4383,7 +4383,7 @@
       "mod_count": 20,
       "total_research_rp": 15650,
       "total_purchase_sl": 29500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_sumner": {
       "vehicle": "USS Sumner",
@@ -4799,7 +4799,7 @@
       "mod_count": 22,
       "total_research_rp": 13850,
       "total_purchase_sl": 23480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_somers": {
       "vehicle": "USS Somers",
@@ -5097,7 +5097,7 @@
       "mod_count": 18,
       "total_research_rp": 24600,
       "total_purchase_sl": 49200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_omaha_class_raleigh": {
       "vehicle": "USS Raleigh",
@@ -5441,7 +5441,7 @@
       "mod_count": 21,
       "total_research_rp": 18680,
       "total_purchase_sl": 37600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_gearing": {
       "vehicle": "USS Gearing",
@@ -5857,7 +5857,7 @@
       "mod_count": 22,
       "total_research_rp": 15650,
       "total_purchase_sl": 29900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_gearing_frank_knox": {
       "vehicle": "USS Frank Knox",
@@ -6273,7 +6273,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_somers_davis": {
       "vehicle": "USS Davis",
@@ -6629,7 +6629,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_fletcher_cowell": {
       "vehicle": "USS Cowell",
@@ -7017,7 +7017,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_porter_1944": {
       "vehicle": "USS Phelps",
@@ -7433,7 +7433,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_porter_1942": {
       "vehicle": "USS Moffett",
@@ -7821,7 +7821,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_omaha_class_detroit": {
       "vehicle": "USS Detroit",
@@ -8145,7 +8145,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_fletcher_bennion": {
       "vehicle": "USS Bennion",
@@ -8533,7 +8533,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_cf_adams_class_cf_adams": {
       "vehicle": "USS Charles F. Adams",
@@ -8792,7 +8792,7 @@
       "mod_count": 16,
       "total_research_rp": 34800,
       "total_purchase_sl": 65200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_cleveland_class_cleveland": {
       "vehicle": "USS Cleveland",
@@ -9155,7 +9155,7 @@
       "mod_count": 21,
       "total_research_rp": 44900,
       "total_purchase_sl": 81000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_northampton_class": {
       "vehicle": "USS Northampton",
@@ -9492,7 +9492,7 @@
       "mod_count": 20,
       "total_research_rp": 34700,
       "total_purchase_sl": 64900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_portland_class": {
       "vehicle": "USS Portland",
@@ -9829,7 +9829,7 @@
       "mod_count": 20,
       "total_research_rp": 44700,
       "total_purchase_sl": 80400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_pensacola_class": {
       "vehicle": "USS Pensacola",
@@ -10166,7 +10166,7 @@
       "mod_count": 20,
       "total_research_rp": 54600,
       "total_purchase_sl": 100200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_destroyer_forrestsherman_class": {
       "vehicle": "USS Forrest Sherman",
@@ -10470,7 +10470,7 @@
       "mod_count": 18,
       "total_research_rp": 44600,
       "total_purchase_sl": 80800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_fargo_class": {
       "vehicle": "USS Fargo",
@@ -10833,7 +10833,7 @@
       "mod_count": 21,
       "total_research_rp": 54100,
       "total_purchase_sl": 99400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_brooklyn_class_brooklyn": {
       "vehicle": "USS Brooklyn",
@@ -11170,7 +11170,7 @@
       "mod_count": 20,
       "total_research_rp": 67400,
       "total_purchase_sl": 119900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_new_orleans_class": {
       "vehicle": "USS New Orleans",
@@ -11507,7 +11507,7 @@
       "mod_count": 20,
       "total_research_rp": 67400,
       "total_purchase_sl": 119900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_atlanta_class_atlanta": {
       "vehicle": "USS Atlanta",
@@ -11805,7 +11805,7 @@
       "mod_count": 18,
       "total_research_rp": 54700,
       "total_purchase_sl": 100400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_brooklyn_class_helena": {
       "vehicle": "USS Helena",
@@ -12168,7 +12168,7 @@
       "mod_count": 21,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_worcester_class_roanoke": {
       "vehicle": "USS Roanoke",
@@ -12503,7 +12503,7 @@
       "mod_count": 19,
       "total_research_rp": 84200,
       "total_purchase_sl": 145800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_north_dakota": {
       "vehicle": "USS North Dakota",
@@ -12762,7 +12762,7 @@
       "mod_count": 16,
       "total_research_rp": 109600,
       "total_purchase_sl": 189500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_baltimore_class_pittsburgh": {
       "vehicle": "USS Pittsburgh",
@@ -13112,7 +13112,7 @@
       "mod_count": 20,
       "total_research_rp": 108400,
       "total_purchase_sl": 186000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_texas": {
       "vehicle": "USS Texas",
@@ -13371,7 +13371,7 @@
       "mod_count": 16,
       "total_research_rp": 165000,
       "total_purchase_sl": 278000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_wyoming_class": {
       "vehicle": "USS Wyoming",
@@ -13630,7 +13630,7 @@
       "mod_count": 16,
       "total_research_rp": 136500,
       "total_purchase_sl": 236000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_oregon_class": {
       "vehicle": "USS Oregon City",
@@ -13993,7 +13993,7 @@
       "mod_count": 21,
       "total_research_rp": 136500,
       "total_purchase_sl": 233400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_baltimore_class": {
       "vehicle": "USS Baltimore",
@@ -14356,7 +14356,7 @@
       "mod_count": 21,
       "total_research_rp": 166800,
       "total_purchase_sl": 289000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_des_moines_class_newport_news": {
       "vehicle": "USS Newport News",
@@ -14516,7 +14516,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "8,900",
@@ -14720,7 +14720,7 @@
       "mod_count": 21,
       "total_research_rp": 136500,
       "total_purchase_sl": 233400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_arkansas": {
       "vehicle": "USS Arkansas",
@@ -14979,7 +14979,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_des_moines_class": {
       "vehicle": "USS Des Moines",
@@ -15329,7 +15329,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_arizona_1931": {
       "vehicle": "USS Arizona",
@@ -15601,7 +15601,7 @@
       "mod_count": 17,
       "total_research_rp": 264000,
       "total_purchase_sl": 451000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_nevada": {
       "vehicle": "USS Nevada",
@@ -15925,7 +15925,7 @@
       "mod_count": 19,
       "total_research_rp": 225900,
       "total_purchase_sl": 388000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battlecruiser_alaska_class": {
       "vehicle": "USS Alaska",
@@ -16249,7 +16249,7 @@
       "mod_count": 19,
       "total_research_rp": 195600,
       "total_purchase_sl": 333000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_colorado_class_colorado": {
       "vehicle": "USS Colorado",
@@ -16547,7 +16547,7 @@
       "mod_count": 18,
       "total_research_rp": 299000,
       "total_purchase_sl": 497000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_tennessee": {
       "vehicle": "USS Tennessee",
@@ -16871,7 +16871,7 @@
       "mod_count": 19,
       "total_research_rp": 265000,
       "total_purchase_sl": 457000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_mississippi": {
       "vehicle": "USS Mississippi",
@@ -17143,7 +17143,7 @@
       "mod_count": 17,
       "total_research_rp": 223400,
       "total_purchase_sl": 383000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_oklahoma": {
       "vehicle": "USS Oklahoma",
@@ -17415,7 +17415,7 @@
       "mod_count": 17,
       "total_research_rp": 197000,
       "total_purchase_sl": 336000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_colorado_class_maryland": {
       "vehicle": "USS Maryland",
@@ -17765,7 +17765,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_north_carolina_class": {
       "vehicle": "USS North Carolina",
@@ -18063,7 +18063,7 @@
       "mod_count": 18,
       "total_research_rp": 306000,
       "total_purchase_sl": 512000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_south_dakota": {
       "vehicle": "USS South Dakota",
@@ -18361,7 +18361,7 @@
       "mod_count": 18,
       "total_research_rp": 306000,
       "total_purchase_sl": 512000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_battleship_iowa_class_iowa": {
       "vehicle": "USS Iowa",
@@ -18659,7 +18659,7 @@
       "mod_count": 18,
       "total_research_rp": 318000,
       "total_purchase_sl": 532000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_erie_class": {
       "vehicle": "Erie",
@@ -18892,12 +18892,11 @@
       "mod_count": 16,
       "total_research_rp": 10850,
       "total_purchase_sl": 16280,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sub_cachalot": {
       "vehicle": "USS Cachalot",
       "source_url": "https://wiki.warthunder.com/unit/us_sub_cachalot",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -18905,58 +18904,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": "1,300",
               "research_rp": 1300,
               "purchase_display": "2,600",
               "purchase_sl": 2600,
               "ge_display": "or 125",
-              "ge_cost": 125,
-              "column": 1
+              "ge_cost": 125
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": "2,100",
               "research_rp": 2100,
               "purchase_display": "4,200",
               "purchase_sl": 4200,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 1
+              "ge_cost": 200
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": "2,400",
               "research_rp": 2400,
               "purchase_display": "4,800",
               "purchase_sl": 4800,
               "ge_display": "or 230",
-              "ge_cost": 230,
-              "column": 1
+              "ge_cost": 230
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": "2,000",
               "research_rp": 2000,
               "purchase_display": "4,000",
               "purchase_sl": 4000,
               "ge_display": "or 195",
-              "ge_cost": 195,
-              "column": 1
+              "ge_cost": 195
             }
           ]
         },
@@ -18966,44 +18961,41 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": "1,300",
               "research_rp": 1300,
               "purchase_display": "2,600",
               "purchase_sl": 2600,
               "ge_display": "or 125",
-              "ge_cost": 125,
-              "column": 1
+              "ge_cost": 125
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": "2,100",
               "research_rp": 2100,
               "purchase_display": "4,200",
               "purchase_sl": 4200,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 1
+              "ge_cost": 200
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": "2,000",
               "research_rp": 2000,
               "purchase_display": "4,000",
               "purchase_sl": 4000,
               "ge_display": "or 195",
-              "ge_cost": 195,
-              "column": 1
+              "ge_cost": 195
             }
           ]
         },
@@ -19012,17 +19004,16 @@
           "mods": [
             {
               "mod_id": "76mm_usa_navy_AP_ammo_pack",
-              "name": "76 mm AP",
-              "name_zh": "AP",
+              "name": "76 mm AP Mk.29",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/apcbc_tank.png",
               "tier": 1,
+              "column": 1,
               "research_display": "1,300",
               "research_rp": 1300,
               "purchase_display": "2,600",
               "purchase_sl": 2600,
               "ge_display": "or 125",
               "ge_cost": 125,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "76 毫米 3 英寸 Mk 10 舰炮",
@@ -19040,16 +19031,15 @@
             {
               "mod_id": "ship_mines",
               "name": "Mines",
-              "name_zh": "水雷",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/naval_mine.png",
               "tier": 3,
+              "column": 1,
               "research_display": "2,400",
               "research_rp": 2400,
               "purchase_display": "4,800",
               "purchase_sl": 4800,
               "ge_display": "or 230",
               "ge_cost": 230,
-              "column": 1,
               "stores": {
                 "presets": [
                   "533 毫米 Mk.14 mod.3 鱼雷 + Mark 10 磁性水雷"
@@ -19059,16 +19049,15 @@
             {
               "mod_id": "torpedoes_movement_mode",
               "name": "Torpedo Mode",
-              "name_zh": "鱼雷模式调节",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/torpedo.png",
               "tier": 4,
+              "column": 1,
               "research_display": "2,000",
               "research_rp": 2000,
               "purchase_display": "4,000",
               "purchase_sl": 4000,
               "ge_display": "or 195",
-              "ge_cost": 195,
-              "column": 1
+              "ge_cost": 195
             }
           ]
         }
@@ -19076,12 +19065,11 @@
       "mod_count": 10,
       "total_research_rp": 18900,
       "total_purchase_sl": 37800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sub_porpoise": {
       "vehicle": "USS Porpoise",
       "source_url": "https://wiki.warthunder.com/unit/us_sub_porpoise",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -19089,58 +19077,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": "3,000",
               "research_rp": 3000,
               "purchase_display": "5,400",
               "purchase_sl": 5400,
               "ge_display": "or 160",
-              "ge_cost": 160,
-              "column": 1
+              "ge_cost": 160
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": "5,000",
               "research_rp": 5000,
               "purchase_display": "9,000",
               "purchase_sl": 9000,
               "ge_display": "or 260",
-              "ge_cost": 260,
-              "column": 1
+              "ge_cost": 260
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": "5,600",
               "research_rp": 5600,
               "purchase_display": "10,000",
               "purchase_sl": 10000,
               "ge_display": "or 300",
-              "ge_cost": 300,
-              "column": 1
+              "ge_cost": 300
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": "4,800",
               "research_rp": 4800,
               "purchase_display": "8,600",
               "purchase_sl": 8600,
               "ge_display": "or 250",
-              "ge_cost": 250,
-              "column": 1
+              "ge_cost": 250
             }
           ]
         },
@@ -19150,44 +19134,41 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": "3,000",
               "research_rp": 3000,
               "purchase_display": "5,400",
               "purchase_sl": 5400,
               "ge_display": "or 160",
-              "ge_cost": 160,
-              "column": 1
+              "ge_cost": 160
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": "5,000",
               "research_rp": 5000,
               "purchase_display": "9,000",
               "purchase_sl": 9000,
               "ge_display": "or 260",
-              "ge_cost": 260,
-              "column": 1
+              "ge_cost": 260
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": "4,800",
               "research_rp": 4800,
               "purchase_display": "8,600",
               "purchase_sl": 8600,
               "ge_display": "or 250",
-              "ge_cost": 250,
-              "column": 1
+              "ge_cost": 250
             }
           ]
         },
@@ -19196,17 +19177,16 @@
           "mods": [
             {
               "mod_id": "76mm_usa_navy_AP_ammo_pack",
-              "name": "76 mm AP",
-              "name_zh": "AP",
+              "name": "76 mm AP Mk.29",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/apcbc_tank.png",
               "tier": 1,
+              "column": 1,
               "research_display": "3,000",
               "research_rp": 3000,
               "purchase_display": "5,400",
               "purchase_sl": 5400,
               "ge_display": "or 160",
               "ge_cost": 160,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "76 毫米 3 英寸 Mk 10 舰炮",
@@ -19224,16 +19204,15 @@
             {
               "mod_id": "ship_mines",
               "name": "Mines",
-              "name_zh": "水雷",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/naval_mine.png",
               "tier": 3,
+              "column": 1,
               "research_display": "5,600",
               "research_rp": 5600,
               "purchase_display": "10,000",
               "purchase_sl": 10000,
               "ge_display": "or 300",
               "ge_cost": 300,
-              "column": 1,
               "stores": {
                 "presets": [
                   "Mark 10 磁性水雷 + 533 毫米 Mk.14 mod.3 鱼雷"
@@ -19243,16 +19222,15 @@
             {
               "mod_id": "torpedoes_movement_mode",
               "name": "Torpedo Mode",
-              "name_zh": "鱼雷模式调节",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/torpedo.png",
               "tier": 4,
+              "column": 1,
               "research_display": "4,800",
               "research_rp": 4800,
               "purchase_display": "8,600",
               "purchase_sl": 8600,
               "ge_display": "or 250",
-              "ge_cost": 250,
-              "column": 1
+              "ge_cost": 250
             }
           ]
         }
@@ -19260,12 +19238,11 @@
       "mod_count": 10,
       "total_research_rp": 44600,
       "total_purchase_sl": 80000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sub_dolphin": {
       "vehicle": "USS Dolphin",
       "source_url": "https://wiki.warthunder.com/unit/us_sub_dolphin",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -19273,58 +19250,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": "5,600",
               "research_rp": 5600,
               "purchase_display": "9,600",
               "purchase_sl": 9600,
               "ge_display": "or 195",
-              "ge_cost": 195,
-              "column": 1
+              "ge_cost": 195
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": "9,500",
               "research_rp": 9500,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 330",
-              "ge_cost": 330,
-              "column": 1
+              "ge_cost": 330
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": "11,000",
               "research_rp": 11000,
               "purchase_display": "19,000",
               "purchase_sl": 19000,
               "ge_display": "or 380",
-              "ge_cost": 380,
-              "column": 1
+              "ge_cost": 380
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": "9,100",
               "research_rp": 9100,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 310",
-              "ge_cost": 310,
-              "column": 1
+              "ge_cost": 310
             }
           ]
         },
@@ -19334,44 +19307,41 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": "5,600",
               "research_rp": 5600,
               "purchase_display": "9,600",
               "purchase_sl": 9600,
               "ge_display": "or 195",
-              "ge_cost": 195,
-              "column": 1
+              "ge_cost": 195
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": "9,500",
               "research_rp": 9500,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 330",
-              "ge_cost": 330,
-              "column": 1
+              "ge_cost": 330
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": "9,100",
               "research_rp": 9100,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 310",
-              "ge_cost": 310,
-              "column": 1
+              "ge_cost": 310
             }
           ]
         },
@@ -19380,17 +19350,16 @@
           "mods": [
             {
               "mod_id": "102mm_usa_navy_mk16_special_common_ammo_pack",
-              "name": "102mm_usa_navy_mk16_special_common_ammo_pack",
-              "name_zh": "102mm_usa_navy_mk16_special_common_ammo_pack",
+              "name": "4 inch SP common",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/aphebc_tank.png",
               "tier": 1,
+              "column": 1,
               "research_display": "5,600",
               "research_rp": 5600,
               "purchase_display": "9,600",
               "purchase_sl": 9600,
               "ge_display": "or 195",
               "ge_cost": 195,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "102 毫米 4 英寸/50 Mk 9 舰炮",
@@ -19408,16 +19377,15 @@
             {
               "mod_id": "ship_mines",
               "name": "Mines",
-              "name_zh": "水雷",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/naval_mine.png",
               "tier": 3,
+              "column": 1,
               "research_display": "11,000",
               "research_rp": 11000,
               "purchase_display": "19,000",
               "purchase_sl": 19000,
               "ge_display": "or 380",
               "ge_cost": 380,
-              "column": 1,
               "stores": {
                 "presets": [
                   "533 毫米 Mk.14 mod.3 鱼雷 + Mark 10 磁性水雷"
@@ -19427,16 +19395,15 @@
             {
               "mod_id": "torpedoes_movement_mode",
               "name": "Torpedo Mode",
-              "name_zh": "鱼雷模式调节",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/torpedo.png",
               "tier": 4,
+              "column": 1,
               "research_display": "9,100",
               "research_rp": 9100,
               "purchase_display": "16,000",
               "purchase_sl": 16000,
               "ge_display": "or 310",
-              "ge_cost": 310,
-              "column": 1
+              "ge_cost": 310
             }
           ]
         }
@@ -19444,12 +19411,11 @@
       "mod_count": 10,
       "total_research_rp": 85100,
       "total_purchase_sl": 146800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sub_plunger": {
       "vehicle": "USS Plunger",
       "source_url": "https://wiki.warthunder.com/unit/us_sub_plunger",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -19457,58 +19423,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             }
           ]
         },
@@ -19518,44 +19480,41 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             }
           ]
         },
@@ -19564,17 +19523,16 @@
           "mods": [
             {
               "mod_id": "102mm_uk_mkxvi_navy_SAP_ammo_pack",
-              "name": "102mm_uk_mkxvi_navy_SAP_ammo_pack",
-              "name_zh": "102mm_uk_mkxvi_navy_SAP_ammo_pack",
+              "name": "4 inch SAP",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 1,
               "ammunition": [
                 {
                   "weapon": "102 毫米 4 英寸/45 BL Mk IX 舰炮",
@@ -19592,16 +19550,15 @@
             {
               "mod_id": "ship_mines",
               "name": "Mines",
-              "name_zh": "水雷",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/naval_mine.png",
               "tier": 3,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 1,
               "stores": {
                 "presets": [
                   "533 毫米 Mk.14 mod.3 鱼雷 + Mark 10 磁性水雷"
@@ -19611,16 +19568,15 @@
             {
               "mod_id": "torpedoes_movement_mode",
               "name": "Torpedo Mode",
-              "name_zh": "鱼雷模式调节",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/torpedo.png",
               "tier": 4,
+              "column": 1,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
-              "ge_cost": null,
-              "column": 1
+              "ge_cost": null
             }
           ]
         }
@@ -19628,12 +19584,11 @@
       "mod_count": 10,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_cruiser_juneau_class": {
       "vehicle": "USS Juneau",
       "source_url": "https://wiki.warthunder.com/unit/us_cruiser_juneau_class",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -19641,58 +19596,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": "4,500",
               "research_rp": 4500,
               "purchase_display": "8,000",
               "purchase_sl": 8000,
               "ge_display": "or 330",
-              "ge_cost": 330,
-              "column": 1
+              "ge_cost": 330
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 1,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
-              "ge_cost": 180,
-              "column": 1
+              "ge_cost": 180
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 1
+              "ge_cost": 200
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 1,
               "research_display": "7,300",
               "research_rp": 7300,
               "purchase_display": "13,000",
               "purchase_sl": 13000,
               "ge_display": "or 530",
-              "ge_cost": 530,
-              "column": 1
+              "ge_cost": 530
             }
           ]
         },
@@ -19702,100 +19653,93 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": "4,500",
               "research_rp": 4500,
               "purchase_display": "8,000",
               "purchase_sl": 8000,
               "ge_display": "or 330",
-              "ge_cost": 330,
-              "column": 1
+              "ge_cost": 330
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
-              "ge_cost": 180,
-              "column": 1
+              "ge_cost": 180
             },
             {
               "mod_id": "ship_smoke_screen_system_mod",
               "name": "Smokescreen",
-              "name_zh": "烟雾系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/engine_smoke_screen_system.png",
               "tier": 2,
+              "column": 2,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
-              "ge_cost": 180,
-              "column": 2
+              "ge_cost": 180
             },
             {
               "mod_id": "ship_anti_fragmentation_protection",
               "name": "Shrapnel Protection",
-              "name_zh": "弹片防护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_anti_fragmentation_protection.png",
               "tier": 3,
+              "column": 1,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 1
+              "ge_cost": 200
             },
             {
               "mod_id": "ship_venting",
               "name": "Ventilation",
-              "name_zh": "通风系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_venting.png",
               "tier": 3,
+              "column": 2,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 2
+              "ge_cost": 200
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": "7,300",
               "research_rp": 7300,
               "purchase_display": "13,000",
               "purchase_sl": 13000,
               "ge_display": "or 530",
-              "ge_cost": 530,
-              "column": 1
+              "ge_cost": 530
             },
             {
               "mod_id": "ship_ammo_wetting",
               "name": "Ammo Wetting",
-              "name_zh": "湿式弹药储备",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_ammo_wetting.png",
               "tier": 4,
+              "column": 2,
               "research_display": "7,300",
               "research_rp": 7300,
               "purchase_display": "13,000",
               "purchase_sl": 13000,
               "ge_display": "or 530",
-              "ge_cost": 530,
-              "column": 2
+              "ge_cost": 530
             }
           ]
         },
@@ -19804,17 +19748,16 @@
           "mods": [
             {
               "mod_id": "127mm_usa_mk32_common_sap_ammo_pack",
-              "name": "127mm_usa_mk32_common_sap_ammo_pack",
-              "name_zh": "127mm_usa_mk32_common_sap_ammo_pack",
+              "name": "5 inch Common Mk.32",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
+              "column": 2,
               "research_display": "4,500",
               "research_rp": 4500,
               "purchase_display": "8,000",
               "purchase_sl": 8000,
               "ge_display": "or 330",
               "ge_cost": 330,
-              "column": 2,
               "ammunition": [
                 {
                   "weapon": "127 毫米 5 英寸/38 Mk 12 高平两用炮 (Mk 28 炮座)",
@@ -19832,30 +19775,28 @@
             {
               "mod_id": "new_aux_caliber_turrets",
               "name": "Auxiliary Armament Targeting",
-              "name_zh": "副炮火控系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_aux_caliber_turrets.png",
               "tier": 2,
+              "column": 1,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
-              "ge_cost": 180,
-              "column": 1
+              "ge_cost": 180
             },
             {
               "mod_id": "127mm_usa_mk46_special_common_sap_ammo_pack",
-              "name": "127mm_usa_mk46_special_common_sap_ammo_pack",
-              "name_zh": "127mm_usa_mk46_special_common_sap_ammo_pack",
+              "name": "5 inch SP Common Mk.46",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 2,
+              "column": 2,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
               "ge_cost": 180,
-              "column": 2,
               "ammunition": [
                 {
                   "weapon": "127 毫米 5 英寸/38 Mk 12 高平两用炮 (Mk 28 炮座)",
@@ -19872,17 +19813,16 @@
             },
             {
               "mod_id": "76mm_usa_AA_radio_fuze_ammo_pack",
-              "name": "76mm_usa_AA_radio_fuze_ammo_pack",
-              "name_zh": "76mm_usa_AA_radio_fuze_ammo_pack",
+              "name": "76 mm AA Mk.31",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/he_frag_proxi_fuze_ship.png",
               "tier": 2,
+              "column": 3,
               "research_display": "2,500",
               "research_rp": 2500,
               "purchase_display": "4,500",
               "purchase_sl": 4500,
               "ge_display": "or 180",
               "ge_cost": 180,
-              "column": 3,
               "ammunition": [
                 {
                   "weapon": "76 毫米 3 英寸/50 Mk 33 舰炮",
@@ -19900,30 +19840,28 @@
             {
               "mod_id": "new_main_caliber_turrets",
               "name": "Primary Armament Targeting",
-              "name_zh": "主炮火控系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_main_caliber_turrets.png",
               "tier": 3,
+              "column": 1,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 1
+              "ge_cost": 200
             },
             {
               "mod_id": "127mm_usa_mk31_aavt_radio_fuse_ammo_pack",
-              "name": "127mm_usa_mk31_aavt_radio_fuse_ammo_pack",
-              "name_zh": "127mm_usa_mk31_aavt_radio_fuse_ammo_pack",
+              "name": "5 inch AAVT Mk.31",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/he_frag_proxi_fuze_ship.png",
               "tier": 3,
+              "column": 2,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
               "ge_cost": 200,
-              "column": 2,
               "ammunition": [
                 {
                   "weapon": "127 毫米 5 英寸/38 Mk 12 高平两用炮 (Mk 28 炮座)",
@@ -19941,16 +19879,15 @@
             {
               "mod_id": "ship_rangefinder",
               "name": "Improved Rangefinder",
-              "name_zh": "改进测距仪",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_rangefinder.png",
               "tier": 3,
+              "column": 3,
               "research_display": "2,800",
               "research_rp": 2800,
               "purchase_display": "5,000",
               "purchase_sl": 5000,
               "ge_display": "or 200",
-              "ge_cost": 200,
-              "column": 3
+              "ge_cost": 200
             }
           ]
         }
@@ -19958,7 +19895,7 @@
       "mod_count": 18,
       "total_research_rp": 67200,
       "total_purchase_sl": 120000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

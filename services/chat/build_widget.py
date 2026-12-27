@@ -8,6 +8,8 @@ widget = (here / "widget.js").read_text("utf-8")
 for unit in ("rp", "sl"):
     icon = (root / "src" / "tree" / f"cost-{unit}.svg").read_bytes()
     token = f"__COST_{unit.upper()}__"
+    if token not in widget and "data:image/svg+xml;base64," in widget:
+        continue
     if widget.count(token) != 1:
         raise ValueError(f"Expected one {token} marker in widget.js")
     widget = widget.replace(token, base64.b64encode(icon).decode("ascii"))

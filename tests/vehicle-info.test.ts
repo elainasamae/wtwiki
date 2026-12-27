@@ -78,8 +78,8 @@ test('a weapon lists the vehicles using it, and a tank shell its penetration wit
   assert.equal(kinetic.mechanism_zh, '动能');
   assert.deepEqual(kinetic.penetration_mm[0], { distance_m: 10, by_angle: { '0': 653, '30': 551, '60': 377 } });
   // Guided rounds come with the figures of their own data block.
-  const r73 = (await get('/api/weapons/search?q=R-73&limit=1', '7.7.7.1')).body.results[0];
-  assert.equal(r73.missile.loadFactorMax, 40);
+  const r73 = (await get('/api/weapons/search?q=R-73%20air-to-air%20missiles&limit=1', '7.7.7.1')).body.results[0];
+  assert.equal(r73.missile.loadFactorMax, 60);
   assert.equal(r73.missile.opticalSeeker.angleMax, 75);
   assert.ok(r73.missile.thrustVectoringAngle > 0);
 });
@@ -154,7 +154,7 @@ test('ships answer with specifications, shells and modifications', async () => {
   const spec = iowa.body.specifications;
   assert.equal(spec.naval, true);
   assert.ok(spec.displacement);
-  assert.equal(spec.forward_speed.rb, 60);
+  assert.deepEqual(spec.forward_speed.rb, { minimum: 52, maximum: 60 });
   assert.deepEqual(spec.forward_speed.ab, { minimum: 52, maximum: 70 });
   assert.ok(spec.armour.some((zone: { part_zh: string }) => zone.part_zh === '舰体'));
   // The current Iowa card lists only hull and superstructure. Check the citadel on a card that has one.

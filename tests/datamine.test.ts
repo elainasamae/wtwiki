@@ -31,7 +31,7 @@ test('original values and arrays survive field display; units only change summar
 test('published index resolves every raw block and searches names, files and categories', () => {
   const index: AmmoIndex = JSON.parse(readFileSync('Data/datamine/ammunition/index.json', 'utf8'));
   assert.equal(new Set(index.entries.map(entry => entry.id)).size, index.entries.length);
-  assert.equal(index.commit, '277035c4005078f5d142ec6717e416bbb2300fd4');
+  assert.equal(index.commit, '3acfb7c4b6c7b0ca2b7b62928819c5145e095081');
   const cache = new Map<string, unknown>();
   for (const entry of index.entries) {
     assert.equal(typeof entry.type, 'string');

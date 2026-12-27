@@ -292,7 +292,7 @@
       "mod_count": 18,
       "total_research_rp": 283600,
       "total_purchase_sl": 468000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_ags_teledyne": {
       "vehicle": "AGS",
@@ -668,7 +668,7 @@
       "mod_count": 23,
       "total_research_rp": 212600,
       "total_purchase_sl": 352000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_ccvl": {
       "vehicle": "CCVL",
@@ -1044,7 +1044,7 @@
       "mod_count": 23,
       "total_research_rp": 212600,
       "total_purchase_sl": 352000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_efv_p1": {
       "vehicle": "EFV",
@@ -1381,7 +1381,7 @@
       "mod_count": 22,
       "total_research_rp": 157700,
       "total_purchase_sl": 261400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_halftrack_m13": {
       "vehicle": "M13 MGMC",
@@ -1657,7 +1657,7 @@
       "mod_count": 16,
       "total_research_rp": 2975,
       "total_purchase_sl": 885,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_halftrack_m15": {
       "vehicle": "M15 CGMC",
@@ -1985,7 +1985,7 @@
       "mod_count": 18,
       "total_research_rp": 4450,
       "total_purchase_sl": 2700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_halftrack_m16": {
       "vehicle": "M16 MGMC",
@@ -2261,7 +2261,7 @@
       "mod_count": 16,
       "total_research_rp": 6920,
       "total_purchase_sl": 6730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_halftrack_m3_75mm_gmc": {
       "vehicle": "M3 GMC",
@@ -2494,7 +2494,7 @@
       "mod_count": 14,
       "total_research_rp": 5970,
       "total_purchase_sl": 4480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_hstv_l": {
       "vehicle": "HSTV-L",
@@ -2792,7 +2792,7 @@
       "mod_count": 20,
       "total_research_rp": 277800,
       "total_purchase_sl": 454000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lav_ad": {
       "vehicle": "LAV-AD",
@@ -3107,7 +3107,7 @@
       "mod_count": 19,
       "total_research_rp": 209300,
       "total_purchase_sl": 348000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_losat_ccv": {
       "vehicle": "LOSAT",
@@ -3288,7 +3288,7 @@
       "mod_count": 12,
       "total_research_rp": 243900,
       "total_purchase_sl": 413000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lvt_4_zis_2": {
       "vehicle": "LVT(A)(4) (ZIS-2)",
@@ -3495,7 +3495,7 @@
       "mod_count": 13,
       "total_research_rp": 6870,
       "total_purchase_sl": 6730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lvt_a_1": {
       "vehicle": "LVT(A)(1)",
@@ -3715,7 +3715,7 @@
       "mod_count": 14,
       "total_research_rp": 3730,
       "total_purchase_sl": 174,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lvt_a_1_trb": {
       "vehicle": "LVT(A)(1)",
@@ -3935,7 +3935,7 @@
       "mod_count": 14,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lvt_a_4": {
       "vehicle": "LVT(A)(4)",
@@ -4155,7 +4155,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_lvt_a1_m24": {
       "vehicle": "LVT(A)(1) (M24)",
@@ -4440,7 +4440,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1_abrams": {
       "vehicle": "M1 Abrams",
@@ -4790,7 +4790,7 @@
       "mod_count": 21,
       "total_research_rp": 212200,
       "total_purchase_sl": 350000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1_abrams_kvt": {
       "vehicle": "M1 KVT",
@@ -5140,7 +5140,7 @@
       "mod_count": 21,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1_ip_abrams": {
       "vehicle": "IPM1",
@@ -5490,7 +5490,7 @@
       "mod_count": 21,
       "total_research_rp": 281900,
       "total_purchase_sl": 463000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m10": {
       "vehicle": "M10 GMC",
@@ -5710,7 +5710,7 @@
       "mod_count": 14,
       "total_research_rp": 10330,
       "total_purchase_sl": 13930,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m10_booker_late": {
       "vehicle": "M10 Booker",
@@ -6060,7 +6060,7 @@
       "mod_count": 22,
       "total_research_rp": 247100,
       "total_purchase_sl": 406000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m103": {
       "vehicle": "M103",
@@ -6306,7 +6306,7 @@
       "mod_count": 15,
       "total_research_rp": 87700,
       "total_purchase_sl": 146400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m109a1": {
       "vehicle": "M109A1",
@@ -6539,7 +6539,7 @@
       "mod_count": 14,
       "total_research_rp": 40400,
       "total_purchase_sl": 78900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1128_mgs": {
       "vehicle": "M1128",
@@ -6876,7 +6876,7 @@
       "mod_count": 22,
       "total_research_rp": 214100,
       "total_purchase_sl": 354000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1128_wolfpack": {
       "vehicle": "M1128 Wolfpack",
@@ -7213,7 +7213,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1296_dragoon": {
       "vehicle": "M1296",
@@ -7563,7 +7563,7 @@
       "mod_count": 22,
       "total_research_rp": 185900,
       "total_purchase_sl": 310000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m163_vulcan": {
       "vehicle": "M163",
@@ -7815,7 +7815,7 @@
       "mod_count": 15,
       "total_research_rp": 77500,
       "total_purchase_sl": 130000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m18_hellcat": {
       "vehicle": "M18 GMC",
@@ -8113,7 +8113,7 @@
       "mod_count": 18,
       "total_research_rp": 34400,
       "total_purchase_sl": 67000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m18_hellcat_black_cat": {
       "vehicle": "M18 \"Black Cat\"",
@@ -8411,7 +8411,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m18_hellcat_kit_3rank": {
       "vehicle": "Hellcat (Hell)",
@@ -8709,7 +8709,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m18_super_hellcat": {
       "vehicle": "Super Hellcat",
@@ -8981,7 +8981,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m19": {
       "vehicle": "M19A1",
@@ -9227,7 +9227,7 @@
       "mod_count": 15,
       "total_research_rp": 19810,
       "total_purchase_sl": 32500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_abrams": {
       "vehicle": "M1A1",
@@ -9577,7 +9577,7 @@
       "mod_count": 21,
       "total_research_rp": 248200,
       "total_purchase_sl": 414000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_abrams_yt_cup_2019": {
       "vehicle": "M1A1",
@@ -9927,7 +9927,7 @@
       "mod_count": 21,
       "total_research_rp": 217300,
       "total_purchase_sl": 361000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_aim_abrams": {
       "vehicle": "M1A1 AIM",
@@ -10225,7 +10225,7 @@
       "mod_count": 19,
       "total_research_rp": 277400,
       "total_purchase_sl": 458000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_hc_abrams": {
       "vehicle": "M1A1 HC",
@@ -10588,7 +10588,7 @@
       "mod_count": 22,
       "total_research_rp": 280900,
       "total_purchase_sl": 462000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_hc_usmc": {
       "vehicle": "M1A1 Click-Bait",
@@ -10912,7 +10912,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a1_hc_usmc_sm": {
       "vehicle": "M1A1 HC",
@@ -11236,7 +11236,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a2_abrams": {
       "vehicle": "M1A2 Abrams",
@@ -11560,7 +11560,7 @@
       "mod_count": 20,
       "total_research_rp": 279500,
       "total_purchase_sl": 461000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a2_sep_abrams": {
       "vehicle": "M1A2 SEP",
@@ -11884,7 +11884,7 @@
       "mod_count": 20,
       "total_research_rp": 289800,
       "total_purchase_sl": 472000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a2_sep2_abrams": {
       "vehicle": "M1A2 SEP V2",
@@ -12221,7 +12221,7 @@
       "mod_count": 21,
       "total_research_rp": 284600,
       "total_purchase_sl": 456000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a2_sep2_abrams_trophy": {
       "vehicle": "M1A2 (Trophy-HV)",
@@ -12545,7 +12545,7 @@
       "mod_count": 20,
       "total_research_rp": 298100,
       "total_purchase_sl": 485000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1a2_sep3_abrams": {
       "vehicle": "M1A2 SEPv3",
@@ -12908,7 +12908,7 @@
       "mod_count": 22,
       "total_research_rp": 305400,
       "total_purchase_sl": 496000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m2_medium": {
       "vehicle": "M2",
@@ -13128,7 +13128,7 @@
       "mod_count": 14,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m22_locust": {
       "vehicle": "M22",
@@ -13348,7 +13348,7 @@
       "mod_count": 14,
       "total_research_rp": 4430,
       "total_purchase_sl": 2670,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m24_chaffee": {
       "vehicle": "M24",
@@ -13633,7 +13633,7 @@
       "mod_count": 18,
       "total_research_rp": 19640,
       "total_purchase_sl": 32000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m24_chaffee_tl": {
       "vehicle": "M24 (TL)",
@@ -13944,7 +13944,7 @@
       "mod_count": 19,
       "total_research_rp": 19790,
       "total_purchase_sl": 32000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m247": {
       "vehicle": "M247",
@@ -14261,7 +14261,7 @@
       "mod_count": 19,
       "total_research_rp": 159000,
       "total_purchase_sl": 264000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m26_pershing": {
       "vehicle": "M26",
@@ -14533,7 +14533,7 @@
       "mod_count": 16,
       "total_research_rp": 52800,
       "total_purchase_sl": 90900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m26_t99": {
       "vehicle": "M26 T99",
@@ -14805,7 +14805,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m26e1_pershing": {
       "vehicle": "M26E1",
@@ -15051,7 +15051,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m2a2": {
       "vehicle": "M2A2",
@@ -15327,7 +15327,7 @@
       "mod_count": 16,
       "total_research_rp": 2975,
       "total_purchase_sl": 885,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m2a4": {
       "vehicle": "M2A4",
@@ -15547,7 +15547,7 @@
       "mod_count": 14,
       "total_research_rp": 3730,
       "total_purchase_sl": 174,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m2a4_1st_armor_div": {
       "vehicle": "M2A4 (1st Arm.Div.)",
@@ -15767,7 +15767,7 @@
       "mod_count": 14,
       "total_research_rp": 5020,
       "total_purchase_sl": 500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3_bradley": {
       "vehicle": "M3 Bradley",
@@ -16097,7 +16097,7 @@
       "mod_count": 21,
       "total_research_rp": 133200,
       "total_purchase_sl": 221400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3_lee": {
       "vehicle": "M3 Lee",
@@ -16369,7 +16369,7 @@
       "mod_count": 16,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3_stuart": {
       "vehicle": "M3 Stuart",
@@ -16589,7 +16589,7 @@
       "mod_count": 14,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m36": {
       "vehicle": "M36 GMC",
@@ -16848,7 +16848,7 @@
       "mod_count": 15,
       "total_research_rp": 29600,
       "total_purchase_sl": 57700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m36b2": {
       "vehicle": "M36B2",
@@ -17133,7 +17133,7 @@
       "mod_count": 16,
       "total_research_rp": 34700,
       "total_purchase_sl": 67500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3a1_stuart": {
       "vehicle": "M3A1 Stuart",
@@ -17353,7 +17353,7 @@
       "mod_count": 14,
       "total_research_rp": 5940,
       "total_purchase_sl": 4500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3a1_stuart_usmc": {
       "vehicle": "M3A1 (USMC)",
@@ -17573,7 +17573,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3a3_bradley": {
       "vehicle": "M3A3 Bradley",
@@ -17965,7 +17965,7 @@
       "mod_count": 24,
       "total_research_rp": 217400,
       "total_purchase_sl": 354000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4_sherman": {
       "vehicle": "M4",
@@ -18211,7 +18211,7 @@
       "mod_count": 15,
       "total_research_rp": 10390,
       "total_purchase_sl": 13830,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4_sherman_calliope": {
       "vehicle": "Calliope",
@@ -18457,7 +18457,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4_sherman_promo": {
       "vehicle": "M4",
@@ -18703,7 +18703,7 @@
       "mod_count": 15,
       "total_research_rp": 13860,
       "total_purchase_sl": 19850,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4_t26": {
       "vehicle": "M4/T26",
@@ -18949,7 +18949,7 @@
       "mod_count": 15,
       "total_research_rp": 40600,
       "total_purchase_sl": 78600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m41_walker_bulldog": {
       "vehicle": "M41A1",
@@ -19247,7 +19247,7 @@
       "mod_count": 18,
       "total_research_rp": 40100,
       "total_purchase_sl": 77200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m42_duster": {
       "vehicle": "M42",
@@ -19493,7 +19493,7 @@
       "mod_count": 15,
       "total_research_rp": 24700,
       "total_purchase_sl": 44900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m44": {
       "vehicle": "M44",
@@ -19700,7 +19700,7 @@
       "mod_count": 13,
       "total_research_rp": 19860,
       "total_purchase_sl": 32600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m46_patton": {
       "vehicle": "M46",
@@ -20037,7 +20037,7 @@
       "mod_count": 19,
       "total_research_rp": 61400,
       "total_purchase_sl": 102500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m46_patton_73_armor_bat": {
       "vehicle": "M46 \"Tiger\"",
@@ -20361,7 +20361,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m47_patton_ii": {
       "vehicle": "M47",
@@ -20698,7 +20698,7 @@
       "mod_count": 19,
       "total_research_rp": 69000,
       "total_purchase_sl": 116600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m48a1_patton_iii": {
       "vehicle": "M48A1",
@@ -21009,7 +21009,7 @@
       "mod_count": 18,
       "total_research_rp": 77300,
       "total_purchase_sl": 129400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a1_1942_sherman": {
       "vehicle": "M4A1",
@@ -21255,7 +21255,7 @@
       "mod_count": 15,
       "total_research_rp": 8400,
       "total_purchase_sl": 9490,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a1_76w_sherman": {
       "vehicle": "M4A1 (76) W",
@@ -21514,7 +21514,7 @@
       "mod_count": 16,
       "total_research_rp": 19950,
       "total_purchase_sl": 32700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a2_76w_sherman": {
       "vehicle": "M4A2 (76) W",
@@ -21760,7 +21760,7 @@
       "mod_count": 15,
       "total_research_rp": 29600,
       "total_purchase_sl": 57700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a2_sherman": {
       "vehicle": "M4A2",
@@ -22058,7 +22058,7 @@
       "mod_count": 18,
       "total_research_rp": 13810,
       "total_purchase_sl": 19850,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3_105_sherman": {
       "vehicle": "M4A3 (105)",
@@ -22317,7 +22317,7 @@
       "mod_count": 16,
       "total_research_rp": 8410,
       "total_purchase_sl": 9470,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3e2_76w_sherman_jumbo": {
       "vehicle": "M4A3E2 (76) W",
@@ -22576,7 +22576,7 @@
       "mod_count": 15,
       "total_research_rp": 40300,
       "total_purchase_sl": 77800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3e2_sherman_jumbo": {
       "vehicle": "M4A3E2",
@@ -22835,7 +22835,7 @@
       "mod_count": 15,
       "total_research_rp": 29700,
       "total_purchase_sl": 57900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3e2_sherman_jumbo_cobra_king": {
       "vehicle": "Cobra King",
@@ -23094,7 +23094,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3e8_76w_sherman": {
       "vehicle": "M4A3 (76) W",
@@ -23379,7 +23379,7 @@
       "mod_count": 17,
       "total_research_rp": 35200,
       "total_purchase_sl": 68700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a3e8_76w_sherman_kit_3rank": {
       "vehicle": "Sherman (Hell)",
@@ -23664,7 +23664,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m4a5_ram_2": {
       "vehicle": "M4A5",
@@ -23949,7 +23949,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m50_ontos": {
       "vehicle": "M50",
@@ -24156,7 +24156,7 @@
       "mod_count": 14,
       "total_research_rp": 52800,
       "total_purchase_sl": 90700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m55": {
       "vehicle": "M55",
@@ -24337,7 +24337,7 @@
       "mod_count": 12,
       "total_research_rp": 25000,
       "total_purchase_sl": 45300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m551": {
       "vehicle": "M551",
@@ -24596,7 +24596,7 @@
       "mod_count": 17,
       "total_research_rp": 98300,
       "total_purchase_sl": 161600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m551_76": {
       "vehicle": "M551(76)",
@@ -24881,7 +24881,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m56_scorpion": {
       "vehicle": "M56",
@@ -25192,7 +25192,7 @@
       "mod_count": 18,
       "total_research_rp": 47200,
       "total_purchase_sl": 86200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m5a1_stuart": {
       "vehicle": "M5A1",
@@ -25438,7 +25438,7 @@
       "mod_count": 16,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m5a1_stuart_canadian_5st_arm": {
       "vehicle": "Stuart VI (5th CAD)",
@@ -25684,7 +25684,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m5a1_stuart_td": {
       "vehicle": "M5A1 TD",
@@ -25930,7 +25930,7 @@
       "mod_count": 16,
       "total_research_rp": 6930,
       "total_purchase_sl": 6740,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60": {
       "vehicle": "M60",
@@ -26215,7 +26215,7 @@
       "mod_count": 17,
       "total_research_rp": 98000,
       "total_purchase_sl": 165000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60_120s": {
       "vehicle": "120S",
@@ -26552,7 +26552,7 @@
       "mod_count": 20,
       "total_research_rp": 211200,
       "total_purchase_sl": 354000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a1": {
       "vehicle": "M60A1 (AOS)",
@@ -26837,7 +26837,7 @@
       "mod_count": 17,
       "total_research_rp": 112200,
       "total_purchase_sl": 194000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a1_rise_mod": {
       "vehicle": "M60A1 Predator",
@@ -27148,7 +27148,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a1_rise_passive_era": {
       "vehicle": "M60A1 RISE (P)",
@@ -27459,7 +27459,7 @@
       "mod_count": 19,
       "total_research_rp": 132400,
       "total_purchase_sl": 227000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a2": {
       "vehicle": "M60A2",
@@ -27705,7 +27705,7 @@
       "mod_count": 16,
       "total_research_rp": 111000,
       "total_purchase_sl": 194000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a3_slep": {
       "vehicle": "M60 AMBT",
@@ -27964,7 +27964,7 @@
       "mod_count": 17,
       "total_research_rp": 208500,
       "total_purchase_sl": 352000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m60a3_tts": {
       "vehicle": "M60A3 TTS",
@@ -28314,7 +28314,7 @@
       "mod_count": 21,
       "total_research_rp": 160800,
       "total_purchase_sl": 266400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m6a1": {
       "vehicle": "M6A1",
@@ -28547,7 +28547,7 @@
       "mod_count": 14,
       "total_research_rp": 24600,
       "total_purchase_sl": 44800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m6a2e1": {
       "vehicle": "M6A2E1",
@@ -28780,7 +28780,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m728": {
       "vehicle": "M728 CEV",
@@ -29000,7 +29000,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m8_greyhound": {
       "vehicle": "M8 LAC",
@@ -29220,7 +29220,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m8_scott": {
       "vehicle": "M8 HMC",
@@ -29427,7 +29427,7 @@
       "mod_count": 13,
       "total_research_rp": 4450,
       "total_purchase_sl": 2670,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m8a1": {
       "vehicle": "M8A1 GMC",
@@ -29699,7 +29699,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m901_itv": {
       "vehicle": "M901",
@@ -29880,7 +29880,7 @@
       "mod_count": 12,
       "total_research_rp": 127900,
       "total_purchase_sl": 225000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_magach_3": {
       "vehicle": "Magach 3 (ERA)",
@@ -30191,7 +30191,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_mbt_70": {
       "vehicle": "MBT-70",
@@ -30463,7 +30463,7 @@
       "mod_count": 17,
       "total_research_rp": 182100,
       "total_purchase_sl": 306000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_merkava_mk_1": {
       "vehicle": "Merkava Mk.1",
@@ -30774,7 +30774,7 @@
       "mod_count": 19,
       "total_research_rp": 111200,
       "total_purchase_sl": 190400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_merkava_mk_2b_late": {
       "vehicle": "Merkava Mk.2B",
@@ -31124,7 +31124,7 @@
       "mod_count": 21,
       "total_research_rp": 159200,
       "total_purchase_sl": 264400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_merkava_mk_3d": {
       "vehicle": "Merkava Mk.3D",
@@ -31409,7 +31409,7 @@
       "mod_count": 19,
       "total_research_rp": 242000,
       "total_purchase_sl": 411000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_mim_72_chaparral": {
       "vehicle": "Imp.Chaparral",
@@ -31655,7 +31655,7 @@
       "mod_count": 16,
       "total_research_rp": 182100,
       "total_purchase_sl": 305000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_mk1_grant": {
       "vehicle": "Grant I",
@@ -31940,7 +31940,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_nasams_fcs": {
       "vehicle": "NASAMS 3 (TADS)",
@@ -32147,7 +32147,7 @@
       "mod_count": 14,
       "total_research_rp": 295000,
       "total_purchase_sl": 493000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_rdf_lt": {
       "vehicle": "RDF/LT",
@@ -32445,7 +32445,7 @@
       "mod_count": 20,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_skink_aa": {
       "vehicle": "Skink",
@@ -32693,7 +32693,7 @@
       "mod_count": 15,
       "total_research_rp": 40400,
       "total_purchase_sl": 78400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_skink_aa_kit_3rank": {
       "vehicle": "Skink (Hell)",
@@ -32941,7 +32941,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sl_amraam_fcs": {
       "vehicle": "CLAWS (TADS)",
@@ -33135,7 +33135,7 @@
       "mod_count": 13,
       "total_research_rp": 289700,
       "total_purchase_sl": 488000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_stingray": {
       "vehicle": "Stingray",
@@ -33472,7 +33472,7 @@
       "mod_count": 21,
       "total_research_rp": 158500,
       "total_purchase_sl": 266000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t114": {
       "vehicle": "T114",
@@ -33692,7 +33692,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t14": {
       "vehicle": "T14",
@@ -33964,7 +33964,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t18_e2": {
       "vehicle": "T18E2",
@@ -34223,7 +34223,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t1e1": {
       "vehicle": "T1E1",
@@ -34456,7 +34456,7 @@
       "mod_count": 14,
       "total_research_rp": 29600,
       "total_purchase_sl": 57600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t1e1_90": {
       "vehicle": "T1E1 (90)",
@@ -34715,7 +34715,7 @@
       "mod_count": 15,
       "total_research_rp": 34700,
       "total_purchase_sl": 67300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t20": {
       "vehicle": "T20",
@@ -34961,7 +34961,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t25": {
       "vehicle": "T25",
@@ -35207,7 +35207,7 @@
       "mod_count": 15,
       "total_research_rp": 47100,
       "total_purchase_sl": 85800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t26e4_superpershing": {
       "vehicle": "T26E1-1",
@@ -35440,7 +35440,7 @@
       "mod_count": 14,
       "total_research_rp": 52800,
       "total_purchase_sl": 91600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t26e5": {
       "vehicle": "T26E5",
@@ -35699,7 +35699,7 @@
       "mod_count": 15,
       "total_research_rp": 47100,
       "total_purchase_sl": 85800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t28": {
       "vehicle": "T28",
@@ -35932,7 +35932,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t29": {
       "vehicle": "T29",
@@ -36165,7 +36165,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t30": {
       "vehicle": "T30",
@@ -36398,7 +36398,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t32": {
       "vehicle": "T32",
@@ -36631,7 +36631,7 @@
       "mod_count": 14,
       "total_research_rp": 69700,
       "total_purchase_sl": 118800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t32e1": {
       "vehicle": "T32E1",
@@ -36864,7 +36864,7 @@
       "mod_count": 14,
       "total_research_rp": 77000,
       "total_purchase_sl": 129600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t34": {
       "vehicle": "T34",
@@ -37071,7 +37071,7 @@
       "mod_count": 13,
       "total_research_rp": 61600,
       "total_purchase_sl": 103400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t54e1": {
       "vehicle": "T54E1",
@@ -37330,7 +37330,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t54e2": {
       "vehicle": "T54E2",
@@ -37589,7 +37589,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t55e1": {
       "vehicle": "T55E1",
@@ -37796,7 +37796,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t58": {
       "vehicle": "T58",
@@ -38042,7 +38042,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t77e1": {
       "vehicle": "T77E1",
@@ -38318,7 +38318,7 @@
       "mod_count": 16,
       "total_research_rp": 10330,
       "total_purchase_sl": 13800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t86": {
       "vehicle": "T86",
@@ -38616,7 +38616,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t92": {
       "vehicle": "T92",
@@ -38888,7 +38888,7 @@
       "mod_count": 17,
       "total_research_rp": 61500,
       "total_purchase_sl": 102100,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t95": {
       "vehicle": "T95",
@@ -39121,7 +39121,7 @@
       "mod_count": 14,
       "total_research_rp": 69700,
       "total_purchase_sl": 118400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_t95e1": {
       "vehicle": "T95E1",
@@ -39341,7 +39341,7 @@
       "mod_count": 14,
       "total_research_rp": 110200,
       "total_purchase_sl": 195000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm_8": {
       "vehicle": "XM8",
@@ -39717,7 +39717,7 @@
       "mod_count": 23,
       "total_research_rp": 186800,
       "total_purchase_sl": 306000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm_800t": {
       "vehicle": "XM800T",
@@ -39868,7 +39868,7 @@
             },
             {
               "mod_id": "20mm_Oerlikon_AP_ammo_pack",
-              "name": "M601",
+              "name": "20 mm AP",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 2,
@@ -39896,7 +39896,7 @@
             },
             {
               "mod_id": "20mm_Oerlikon_HE_ammo_pack",
-              "name": "M594",
+              "name": "20 mm HE",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 3,
@@ -40034,7 +40034,7 @@
       "mod_count": 19,
       "total_research_rp": 113300,
       "total_purchase_sl": 194000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm_803": {
       "vehicle": "XM803",
@@ -40306,7 +40306,7 @@
       "mod_count": 17,
       "total_research_rp": 160400,
       "total_purchase_sl": 268000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm_975_roland": {
       "vehicle": "XM975",
@@ -40539,7 +40539,7 @@
       "mod_count": 15,
       "total_research_rp": 243000,
       "total_purchase_sl": 413000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm1_chrysler": {
       "vehicle": "XM1 (Chrysler)",
@@ -40837,7 +40837,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm1_gm": {
       "vehicle": "XM1 (GM)",
@@ -41135,7 +41135,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_xm246": {
       "vehicle": "XM246",
@@ -41413,7 +41413,7 @@
       "mod_count": 17,
       "total_research_rp": 112500,
       "total_purchase_sl": 194400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m7": {
       "vehicle": "M7",
@@ -41633,7 +41633,7 @@
       "mod_count": 14,
       "total_research_rp": 13960,
       "total_purchase_sl": 20050,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_stingray_2": {
       "vehicle": "Stingray II",
@@ -41983,7 +41983,7 @@
       "mod_count": 22,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_sl_amraam_launcher": {
       "vehicle": "CLAWS (TADS)",
@@ -42177,7 +42177,7 @@
       "mod_count": 13,
       "total_research_rp": 289700,
       "total_purchase_sl": 488000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_nasams_launcher": {
       "vehicle": "NASAMS 3 (TADS)",
@@ -42397,7 +42397,7 @@
       "mod_count": 14,
       "total_research_rp": 295000,
       "total_purchase_sl": 493000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m1134": {
       "vehicle": "M1134",
@@ -42559,8 +42559,8 @@
             },
             {
               "mod_id": "152mm_us_tow_2a_ammo_pack",
-              "name": "152mm_us_tow_2a_ammo_pack",
-              "name_zh": "152mm_us_tow_2a_ammo_pack",
+              "name": "TOW-2A",
+              "name_zh": "TOW-2A",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "research_display": "6,700",
@@ -42642,8 +42642,8 @@
             },
             {
               "mod_id": "152mm_us_tow_2_ammo_pack",
-              "name": "152mm_us_tow_2_ammo_pack",
-              "name_zh": "152mm_us_tow_2_ammo_pack",
+              "name": "TOW-2B",
+              "name_zh": "TOW-2B",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 4,
               "research_display": "11,000",
@@ -42687,7 +42687,7 @@
       "mod_count": 17,
       "total_research_rp": 157700,
       "total_purchase_sl": 268000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_m3a1_stuart_nvidia": {
       "vehicle": "M3A1 TD",
@@ -42907,7 +42907,7 @@
       "mod_count": 14,
       "total_research_rp": 4430,
       "total_purchase_sl": 2670,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "us_himag": {
       "vehicle": "HIMAG",
@@ -43185,7 +43185,7 @@
       "mod_count": 18,
       "total_research_rp": 275300,
       "total_purchase_sl": 456000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

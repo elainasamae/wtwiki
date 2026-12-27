@@ -270,7 +270,7 @@
       "mod_count": 11,
       "total_research_rp": 297000,
       "total_purchase_sl": 435000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "a_129_a": {
       "vehicle": "A-129 International (p)",
@@ -666,7 +666,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "a_129_cbt": {
       "vehicle": "A129CBT",
@@ -1180,7 +1180,7 @@
       "mod_count": 22,
       "total_research_rp": 302900,
       "total_purchase_sl": 444000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "a_129_d": {
       "vehicle": "AH-129D",
@@ -1712,7 +1712,7 @@
       "mod_count": 23,
       "total_research_rp": 308000,
       "total_purchase_sl": 454000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "ab_205a_1": {
       "vehicle": "AB 205 A-1",
@@ -1878,10 +1878,10 @@
       "mod_count": 9,
       "total_research_rp": 114300,
       "total_purchase_sl": 212000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24d_hungary": {
-      "vehicle": "Mi-24D",
+      "vehicle": "◔Mi-24D",
       "source_url": "https://wiki.warthunder.com/unit/mi_24d_hungary",
       "categories": [
         {
@@ -2264,10 +2264,10 @@
       "mod_count": 17,
       "total_research_rp": 266000,
       "total_purchase_sl": 416000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24p_hungary": {
-      "vehicle": "Mi-24P",
+      "vehicle": "◔Mi-24P",
       "source_url": "https://wiki.warthunder.com/unit/mi_24p_hungary",
       "categories": [
         {
@@ -2431,16 +2431,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 2,
               "research_display": null,
               "research_rp": null,
               "purchase_display": null,
               "purchase_sl": null,
               "ge_display": null,
               "ge_cost": null,
-              "column": 2,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -2827,10 +2826,10 @@
       "mod_count": 24,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "mi_24v_hungary": {
-      "vehicle": "Mi-24V",
+      "vehicle": "◔Mi-24V",
       "source_url": "https://wiki.warthunder.com/unit/mi_24v_hungary",
       "categories": [
         {
@@ -2993,16 +2992,15 @@
             {
               "mod_id": "yak_38_b8m1",
               "name": "B-8M1",
-              "name_zh": "B-8M1 发射器",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/pilon_block_rocket.png",
               "tier": 1,
+              "column": 2,
               "research_display": "10,000",
               "research_rp": 10000,
               "purchase_display": "15,000",
               "purchase_sl": 15000,
               "ge_display": "or 340",
               "ge_cost": 340,
-              "column": 2,
               "stores": {
                 "options": [
                   "S-8KO 火箭弹"
@@ -3411,7 +3409,7 @@
       "mod_count": 24,
       "total_research_rp": 300200,
       "total_purchase_sl": 440000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "t_129_atak": {
       "vehicle": "T129",
@@ -3736,7 +3734,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "aw_249_pre_serie": {
       "vehicle": "AW249 Fenice",
@@ -4043,7 +4041,7 @@
       "mod_count": 15,
       "total_research_rp": 303000,
       "total_purchase_sl": 449000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

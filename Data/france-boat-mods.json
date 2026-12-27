@@ -214,7 +214,7 @@
       "mod_count": 12,
       "total_research_rp": 2960,
       "total_purchase_sl": 885,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb11": {
       "vehicle": "VTB-11",
@@ -427,7 +427,7 @@
       "mod_count": 12,
       "total_research_rp": 2960,
       "total_purchase_sl": 885,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb14": {
       "vehicle": "VTB-14",
@@ -640,7 +640,7 @@
       "mod_count": 12,
       "total_research_rp": 2960,
       "total_purchase_sl": 885,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb13": {
       "vehicle": "VTB-13",
@@ -924,7 +924,7 @@
       "mod_count": 15,
       "total_research_rp": 4430,
       "total_purchase_sl": 2690,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb12_mod": {
       "vehicle": "VTB-12",
@@ -1137,7 +1137,7 @@
       "mod_count": 12,
       "total_research_rp": 3890,
       "total_purchase_sl": 177,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_lcm_monitor": {
       "vehicle": "LCM(65)",
@@ -1415,7 +1415,7 @@
       "mod_count": 15,
       "total_research_rp": 5920,
       "total_purchase_sl": 4470,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb18": {
       "vehicle": "VTB-18",
@@ -1641,7 +1641,7 @@
       "mod_count": 13,
       "total_research_rp": 2960,
       "total_purchase_sl": 900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb10": {
       "vehicle": "VTB-10",
@@ -1854,7 +1854,7 @@
       "mod_count": 12,
       "total_research_rp": 5220,
       "total_purchase_sl": 520,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vtb9": {
       "vehicle": "VTB-9",
@@ -2067,7 +2067,7 @@
       "mod_count": 12,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_type40k_vedette": {
       "vehicle": "VTB-19",
@@ -2364,7 +2364,7 @@
       "mod_count": 16,
       "total_research_rp": 6940,
       "total_purchase_sl": 6760,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_mtb96_vosper": {
       "vehicle": "MTB-96",
@@ -2693,7 +2693,7 @@
       "mod_count": 18,
       "total_research_rp": 6940,
       "total_purchase_sl": 6730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_flower_class_aconit": {
       "vehicle": "Aconit",
@@ -2827,7 +2827,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "680",
@@ -3029,7 +3029,7 @@
       "mod_count": 19,
       "total_research_rp": 8460,
       "total_purchase_sl": 9540,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_adroit_class": {
       "vehicle": "L'Intrépide",
@@ -3242,7 +3242,7 @@
       "mod_count": 12,
       "total_research_rp": 26700,
       "total_purchase_sl": 50000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_lcg_m_l9059": {
       "vehicle": "L9059",
@@ -3520,7 +3520,7 @@
       "mod_count": 16,
       "total_research_rp": 26900,
       "total_purchase_sl": 50300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_arras_class_arras": {
       "vehicle": "Arras",
@@ -3792,7 +3792,7 @@
       "mod_count": 16,
       "total_research_rp": 35400,
       "total_purchase_sl": 77700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_marne_class_marne": {
       "vehicle": "Marne",
@@ -4051,7 +4051,7 @@
       "mod_count": 16,
       "total_research_rp": 45800,
       "total_purchase_sl": 96500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_arras_class_amiens": {
       "vehicle": "Amiens",
@@ -4323,7 +4323,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_trident_class_glaive_p671": {
       "vehicle": "Glaive",
@@ -4633,7 +4633,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_marne_class_aisne": {
       "vehicle": "Aisne",
@@ -4866,7 +4866,7 @@
       "mod_count": 15,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vlt1": {
       "vehicle": "VLT-1",
@@ -5092,7 +5092,7 @@
       "mod_count": 13,
       "total_research_rp": 89600,
       "total_purchase_sl": 154800,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_elan_class_commandant_domine": {
       "vehicle": "Commandant Dominé",
@@ -5414,7 +5414,7 @@
       "mod_count": 18,
       "total_research_rp": 55800,
       "total_purchase_sl": 108600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_frigate_croix_de_lorraine_class_la_surprise": {
       "vehicle": "La Surprise",
@@ -5574,7 +5574,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "3,600",
@@ -5840,7 +5840,7 @@
       "mod_count": 22,
       "total_research_rp": 66600,
       "total_purchase_sl": 129400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vlt2": {
       "vehicle": "VLT-2",
@@ -6137,7 +6137,7 @@
       "mod_count": 16,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_frigate_corse_class_corse": {
       "vehicle": "Le Corse",
@@ -6271,7 +6271,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -6422,7 +6422,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_p730_combattante": {
       "vehicle": "La Combattante",
@@ -6732,7 +6732,7 @@
       "mod_count": 17,
       "total_research_rp": 208400,
       "total_purchase_sl": 337000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_frigate_corse_class_brestois": {
       "vehicle": "Le Brestois",
@@ -6866,7 +6866,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "23,000",
@@ -6966,7 +6966,7 @@
       "mod_count": 15,
       "total_research_rp": 285000,
       "total_purchase_sl": 424000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_l990_monitor": {
       "vehicle": "L-990",
@@ -7218,7 +7218,7 @@
       "mod_count": 14,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "fr_vc1": {
       "vehicle": "VC-1",
@@ -7431,7 +7431,7 @@
       "mod_count": 12,
       "total_research_rp": 8490,
       "total_purchase_sl": 9410,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }

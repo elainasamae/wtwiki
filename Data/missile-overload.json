@@ -1,109 +1,387 @@
 {
   "source": "https://github.com/gszabi99/War-Thunder-Datamine",
-  "branch": "master",
-  "field": "reqAccelMax",
+  "commit": "3acfb7c4b6c7b0ca2b7b62928819c5145e095081",
+  "version": "2.63.0.47",
+  "field": "guidance … reqAccelMax",
   "unit": "G",
-  "note": "社区解包数据：官网（游戏数据卡）不给驾束/半自动指令制导导弹显示最大过载，这份数值取自解包文件里的 reqAccelMax，与官网对自带导引头导弹显示的口径一致（官网取整）。",
-  "generated_at": "2026-09-16T04:52:24.581Z",
-  "round_count": 16,
+  "note": "驾束、半自动和手动指令制导导弹的过载：overload_g 为制导系统可要求的最大过载（reqAccelMax），load_factor_max_g 为游戏数据卡的最大过载（loadFactorMax）。",
+  "generated_at": "2026-12-25T13:59:35.570Z",
+  "round_count": 71,
   "rounds": {
+    "302 Anti-tank Missile": {
+      "overload_g": 7,
+      "datamine_name": "atgm_302",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/120mm_302_atgm_rocket_launcher.blkx"
+    },
+    "3M7": {
+      "overload_g": 5,
+      "datamine_name": "180mm_3m7",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/180mm_2k4_launcher_user_cannon.blkx"
+    },
     "95Ya6": {
       "overload_g": 32,
+      "load_factor_max_g": 32,
       "datamine_name": "170mm_zur_95ya6",
-      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/170mm_57e6m_launcher_user_cannon.blkx"
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/170mm_57e6_rocket_launcher.blkx"
     },
     "95Ya6M": {
       "overload_g": 50,
+      "load_factor_max_g": 50,
       "datamine_name": "170mm_57e6m",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/170mm_57e6m_launcher_user_cannon.blkx"
     },
+    "9M112": {
+      "overload_g": 5,
+      "datamine_name": "125mm_9m_112",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_2a46_2_user_cannon.blkx"
+    },
+    "9M114": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m114",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m114_launcher_user_cannon.blkx"
+    },
+    "9M117": {
+      "overload_g": 5,
+      "datamine_name": "100mm_9m_117",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/100mm_2a70_user_cannon.blkx"
+    },
+    "9M117M1": {
+      "overload_g": 5,
+      "datamine_name": "100mm_9m_117m1",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/100mm_2a70_bmd_user_cannon.blkx"
+    },
+    "9M119": {
+      "overload_g": 7.5,
+      "datamine_name": "125mm_9m_119",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_2a46_m1_t_80u_user_cannon.blkx"
+    },
+    "9M119M1": {
+      "overload_g": 7.5,
+      "datamine_name": "125mm_9m_119m1",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_2a46_m1_t_80u_e1_user_cannon.blkx"
+    },
+    "9M120": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m120",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m114_launcher_user_cannon.blkx"
+    },
+    "9M120-1": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m120_1",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m120_bmpt_launcher_user_cannon.blkx"
+    },
+    "9M120-1F": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m120_1f",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m120_bmpt_launcher_user_cannon.blkx"
+    },
+    "9M120F-1": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m120f_1",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m114_launcher_user_cannon.blkx"
+    },
+    "9M123": {
+      "overload_g": 10,
+      "datamine_name": "152mm_9m123",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m123_launcher_user_cannon.blkx"
+    },
+    "9M123F": {
+      "overload_g": 10,
+      "datamine_name": "152mm_9m123f",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m123_launcher_user_cannon.blkx"
+    },
+    "9M133": {
+      "overload_g": 10,
+      "datamine_name": "152mm_9m133",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m133_btr_82at_launcher_user_cannon.blkx"
+    },
+    "9M133FM-3": {
+      "overload_g": 10,
+      "datamine_name": "152mm_9m133fm_3",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m133_launcher_user_cannon.blkx"
+    },
+    "9M220O": {
+      "overload_g": 15,
+      "datamine_name": "130mm_9m220o",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_9m114_launcher_user_cannon.blkx"
+    },
     "9M311": {
       "overload_g": 32,
+      "load_factor_max_g": 32,
       "datamine_name": "152mm_zur_9m311",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m311_rocket_launcher.blkx"
     },
+    "9M311-1M": {
+      "overload_g": 32,
+      "load_factor_max_g": 32,
+      "datamine_name": "152mm_zur_9m311_1m",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_9m311_1m_rocket_launcher.blkx"
+    },
+    "9M33": {
+      "overload_g": 23.9,
+      "load_factor_max_g": 23.9,
+      "datamine_name": "209mm_9m33",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/navalmodels_weapons/rocket_9m33_naval_rocket_launcher.blkx"
+    },
     "9M331": {
       "overload_g": 42,
+      "load_factor_max_g": 42,
       "datamine_name": "239mm_9m331",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/239mm_9m331_user_cannon.blkx"
     },
     "9M33M3": {
       "overload_g": 23.9,
+      "load_factor_max_g": 23.9,
       "datamine_name": "209mm_9m33m3",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/209mm_9m33a3_launcher_user_cannon.blkx"
     },
+    "9М113": {
+      "overload_g": 10,
+      "datamine_name": "125mm_9M113",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_9m113_launcher_user_cannon.blkx"
+    },
+    "APS03": {
+      "overload_g": 5,
+      "datamine_name": "100mm_aps_03",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/100mm_2a70_zbd_user_cannon.blkx"
+    },
     "BOLIDE": {
       "overload_g": 25,
+      "load_factor_max_g": 25,
       "datamine_name": "105mm_bolide",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/105mm_rbs_70_asrad_launcher_user_cannon.blkx"
     },
+    "Falarick 105": {
+      "overload_g": 5,
+      "datamine_name": "105mm_falaric",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/105mm_xc8_l50_user_cannon.blkx"
+    },
+    "FK-2000": {
+      "overload_g": 30,
+      "load_factor_max_g": 30,
+      "datamine_name": "fk_2000_rocket",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/180mm_fk_2000_rocket_launcher.blkx"
+    },
+    "GP105": {
+      "overload_g": 5,
+      "datamine_name": "105mm_gp_105",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/105mm_at_wma_user_cannon.blkx"
+    },
+    "GP125": {
+      "overload_g": 7.5,
+      "datamine_name": "125mm_GP125",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_kba_3_user_cannon.blkx"
+    },
+    "HJ-73E": {
+      "overload_g": 3.5,
+      "datamine_name": "120_aft_07",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_aft_07_rocket_launcher.blkx"
+    },
+    "HJ-9": {
+      "overload_g": 10,
+      "datamine_name": "152mm_hj9",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_hj_9_launcher_user_cannon.blkx"
+    },
+    "HOT": {
+      "overload_g": 7,
+      "datamine_name": "136mm_k3s_hot",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/136mm_hot_rocket_launcher.blkx"
+    },
+    "HOT-2": {
+      "overload_g": 7,
+      "datamine_name": "150mm_k3s_hot_2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/136mm_mephisto_launcher_user_cannon.blkx"
+    },
     "HQ17": {
       "overload_g": 42,
+      "load_factor_max_g": 42,
       "datamine_name": "239mm_hq17",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/239mm_hq_17_user_cannon.blkx"
     },
+    "I-TOW": {
+      "overload_g": 10,
+      "datamine_name": "127mm_i_tow",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_bgm_71_tow_begleitpanzer_launcher_user_cannon.blkx"
+    },
+    "MGM-166": {
+      "overload_g": 20,
+      "datamine_name": "162mm_losat",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/162mm_mgm166_launcher_user_cannon.blkx"
+    },
+    "MGM-51B Shillelagh": {
+      "overload_g": 4,
+      "datamine_name": "152mm_mgm_61b",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_m162_user_cannon.blkx"
+    },
+    "MGM-51C": {
+      "overload_g": 4,
+      "datamine_name": "152mm_mgm_61c",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_xm150e5_kpz_user_cannon.blkx"
+    },
+    "MILAN": {
+      "overload_g": 7,
+      "datamine_name": "103_milan",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/103mm_milan_rocket_launcher.blkx"
+    },
+    "MILAN 2": {
+      "overload_g": 7,
+      "datamine_name": "115_milan_2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/115mm_milan_2_rocket_launcher.blkx"
+    },
     "MIM-146": {
       "overload_g": 42,
+      "load_factor_max_g": 42,
       "datamine_name": "152mm_mim146",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_mim146_launcher_user_cannon.blkx"
     },
+    "MP ACRA": {
+      "overload_g": 10,
+      "datamine_name": "142mm_acra",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/142mm_acra_user_cannon.blkx"
+    },
+    "QN201DD": {
+      "overload_g": 5,
+      "datamine_name": "70mm_QN201DD",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/70mm_qn201dd_rocket_launcher.blkx"
+    },
+    "R2": {
+      "overload_g": 5,
+      "datamine_name": "130mm_r2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_barrier_launcher_user_cannon.blkx"
+    },
     "Rapier Mk.1E": {
       "overload_g": 22.5,
+      "load_factor_max_g": 22.5,
       "datamine_name": "130mm_rapier_mk1e",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_rapier_launcher_user_cannon.blkx"
     },
     "Rapier Mk.2": {
       "overload_g": 35,
+      "load_factor_max_g": 35,
       "datamine_name": "130mm_rapier_mk2",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_rapier_launcher_user_cannon.blkx"
     },
+    "RB 55B": {
+      "overload_g": 10,
+      "datamine_name": "127mm_rb_55_b",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_rbs_55_tow_launcher_user_cannon.blkx"
+    },
+    "RB 55C": {
+      "overload_g": 10,
+      "datamine_name": "152mm_rb_55_c",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_rbs_55_tow_launcher_user_cannon.blkx"
+    },
+    "RB 56 BILL II": {
+      "overload_g": 15,
+      "datamine_name": "150mm_bill_2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/150mm_rbs_56_bill_launcher_user_cannon.blkx"
+    },
     "RB 70": {
       "overload_g": 15,
+      "load_factor_max_g": 15,
       "datamine_name": "105mm_rb_70",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/105mm_rbs_70_launcher_user_cannon.blkx"
     },
     "RB 70 Mk.2": {
       "overload_g": 15,
+      "load_factor_max_g": 17,
       "datamine_name": "105mm_rb_70_2",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/105mm_rbs_70_asrad_launcher_user_cannon.blkx"
     },
+    "RIM-24A": {
+      "overload_g": 20,
+      "load_factor_max_g": 20,
+      "datamine_name": "rim_24",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/navalmodels_weapons/rocket_mk11_naval_rocket_launcher.blkx"
+    },
+    "Roland 1": {
+      "load_factor_max_g": 15,
+      "datamine_name": "163mm_roland_1",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/163mm_roland_launcher_user_cannon.blkx"
+    },
+    "Roland 2": {
+      "load_factor_max_g": 15,
+      "datamine_name": "163mm_roland_2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/163mm_roland_2_launcher_user_cannon.blkx"
+    },
     "Roland 3": {
       "overload_g": 20,
+      "load_factor_max_g": 20,
       "datamine_name": "163mm_roland_3",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/163mm_roland_2_launcher_user_cannon.blkx"
     },
+    "Rubin": {
+      "overload_g": 5,
+      "datamine_name": "125mm_rubin",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/125mm_d_126_user_cannon.blkx"
+    },
+    "SS.11 missile launcher": {
+      "overload_g": 3,
+      "datamine_name": null,
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/navalmodels_weapons/rocket_ss11_naval_rocket_launcher.blkx"
+    },
     "Starstreak HVM": {
       "overload_g": 47,
+      "load_factor_max_g": 47,
       "datamine_name": "130mm_starstreak_hvm",
-      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_starstreak_hvm_rocket_launcher.blkx"
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/130mm_starstreak_hvm_launcher_user_cannon.blkx"
     },
     "TKB-1055": {
       "overload_g": 40,
+      "load_factor_max_g": 40,
       "datamine_name": "170mm_tkb_1055",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/170mm_57e6m_launcher_user_cannon.blkx"
     },
+    "TOW": {
+      "overload_g": 10,
+      "datamine_name": "127_bgm_71_tow",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_bgm_71b_tow_rocket_launcher.blkx"
+    },
+    "TOW-2": {
+      "overload_g": 10,
+      "datamine_name": "152mm_tow_2",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_bgm_71_tow_m3a3_launcher_user_cannon.blkx"
+    },
+    "TOW-2A": {
+      "overload_g": 10,
+      "datamine_name": "152mm_tow_2a",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_bgm_71_tow_m3a3_launcher_user_cannon.blkx"
+    },
+    "TOW-2B": {
+      "overload_g": 10,
+      "datamine_name": "127mm_tow_2b",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_bgm_71_tow_launcher_user_cannon.blkx"
+    },
+    "Type 79": {
+      "overload_g": 9,
+      "datamine_name": "type_79_atgm",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_type_79_launcher_user_cannon.blkx"
+    },
+    "Type 79 ASM": {
+      "overload_g": 9,
+      "datamine_name": "type_79_asm",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/152mm_type_79_launcher_user_cannon.blkx"
+    },
+    "V-600P": {
+      "overload_g": 10,
+      "datamine_name": "5v24",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/navalmodels_weapons/rocket_5v24_v600p_naval_rocket_launcher.blkx"
+    },
     "VT1": {
       "overload_g": 50,
+      "load_factor_max_g": 50,
       "datamine_name": "165mm_vt_1",
       "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/163mm_roland_vt_1_launcher_user_cannon.blkx"
+    },
+    "ZT3A1": {
+      "overload_g": 5,
+      "datamine_name": "127mm_swift",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_zt_3_launcher_user_cannon.blkx"
+    },
+    "ZT3A2": {
+      "overload_g": 5,
+      "datamine_name": "127mm_ingwe",
+      "source_file": "aces.vromfs.bin_u/gamedata/weapons/groundmodels_weapons/127mm_zt_3_launcher_user_cannon.blkx"
     }
-  },
-  "reference_checks": [
-    {
-      "name": "AIM-9M",
-      "overload_g": 30
-    },
-    {
-      "name": "R-73",
-      "overload_g": 40
-    },
-    {
-      "name": "AIM-120C-7",
-      "overload_g": 35
-    },
-    {
-      "name": "FIM-92",
-      "overload_g": 13
-    }
-  ]
+  }
 }

@@ -11,7 +11,7 @@ const era: AmmoIndex = JSON.parse(readFileSync('Data/datamine/era/index.json', '
 const raw = (url: string) => JSON.parse(readFileSync('Data' + url, 'utf8'));
 
 test('vehicle snapshot covers all three source directories and every raw and FM file resolves', () => {
-  assert.equal(vehicles.entries.length, 3742);
+  assert.equal(vehicles.entries.length, 3861);
   assert.equal(new Set(vehicles.entries.map(e => e.id)).size, vehicles.entries.length);
   assert.equal(vehicles.commit, era.commit);
   assert.equal(vehicles.commit, JSON.parse(readFileSync('Data/datamine/ammunition/index.json', 'utf8')).commit);
@@ -28,8 +28,8 @@ test('vehicle snapshot covers all three source directories and every raw and FM 
   assert.equal(vehicles.entries.find(e => e.id === 'ussr_t_90m_2020')?.emptyMass, 49500);
 });
 test('ERA module summaries preserve actual position overrides and material references', () => {
-  assert.equal(era.entries.length, 241);
-  assert.equal(era.entries.filter(e => e.group === 'material').length, 21);
+  assert.equal(era.entries.length, 252);
+  assert.equal(era.entries.filter(e => e.group === 'material').length, 22);
   const cache = new Map<string, unknown>();
   for (const entry of era.entries) {
     if (!cache.has(entry.detailUrl)) cache.set(entry.detailUrl, raw(entry.detailUrl));

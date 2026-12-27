@@ -227,7 +227,7 @@
       "mod_count": 13,
       "total_research_rp": 2960,
       "total_purchase_sl": 900,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_rboot_r41": {
       "vehicle": "R-41",
@@ -458,7 +458,7 @@
       "mod_count": 13,
       "total_research_rp": 2970,
       "total_purchase_sl": 890,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s38": {
       "vehicle": "S-38",
@@ -731,7 +731,7 @@
       "mod_count": 14,
       "total_research_rp": 3240,
       "total_purchase_sl": 147,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_ls4_class": {
       "vehicle": "LS 4 Esau",
@@ -957,7 +957,7 @@
       "mod_count": 13,
       "total_research_rp": 4740,
       "total_purchase_sl": 480,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_km5": {
       "vehicle": "KM-5",
@@ -1183,7 +1183,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s38b": {
       "vehicle": "S-38b",
@@ -1469,7 +1469,7 @@
       "mod_count": 15,
       "total_research_rp": 6910,
       "total_purchase_sl": 6730,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_rboot_r130": {
       "vehicle": "R-130",
@@ -1791,7 +1791,7 @@
       "mod_count": 17,
       "total_research_rp": 8420,
       "total_purchase_sl": 9490,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s30_s61": {
       "vehicle": "S-61",
@@ -2038,7 +2038,7 @@
       "mod_count": 14,
       "total_research_rp": 8380,
       "total_purchase_sl": 9460,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_rboot_r301": {
       "vehicle": "R-301",
@@ -2206,7 +2206,7 @@
             },
             {
               "mod_id": "37mm_ger_skc30_APHE_ammo_pack",
-              "name": "37 mm Psgr L&#039;spur Zerl",
+              "name": "37 mm Psgr L'spur Zerl",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 3,
@@ -2350,7 +2350,7 @@
       "mod_count": 16,
       "total_research_rp": 13760,
       "total_purchase_sl": 19950,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s_100_class": {
       "vehicle": "S-100",
@@ -2709,7 +2709,7 @@
       "mod_count": 18,
       "total_research_rp": 10440,
       "total_purchase_sl": 13820,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_rboot_r310": {
       "vehicle": "R-310",
@@ -2890,7 +2890,7 @@
             },
             {
               "mod_id": "37mm_ger_skc30_APHE_ammo_pack",
-              "name": "37 mm Psgr L&#039;spur Zerl",
+              "name": "37 mm Psgr L'spur Zerl",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 3,
@@ -3034,7 +3034,7 @@
       "mod_count": 17,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s_100_s_174_class": {
       "vehicle": "S-147",
@@ -3410,7 +3410,7 @@
       "mod_count": 19,
       "total_research_rp": 26600,
       "total_purchase_sl": 50200,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_sf40_schwere_flakkampffaehre": {
       "vehicle": "SF40 Heavy",
@@ -3662,7 +3662,7 @@
       "mod_count": 14,
       "total_research_rp": 19840,
       "total_purchase_sl": 32500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_vs10_hydrofoil": {
       "vehicle": "VS-10",
@@ -3888,7 +3888,7 @@
       "mod_count": 13,
       "total_research_rp": 67100,
       "total_purchase_sl": 127700,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_pr_131": {
       "vehicle": "V-990",
@@ -4120,7 +4120,7 @@
       "mod_count": 13,
       "total_research_rp": 35800,
       "total_purchase_sl": 77600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_sf40_leichte_flakkampffaehre": {
       "vehicle": "SF40 Light",
@@ -4406,7 +4406,7 @@
       "mod_count": 15,
       "total_research_rp": 45600,
       "total_purchase_sl": 97500,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s_100_s204_lang": {
       "vehicle": "S-204 Lang",
@@ -4765,7 +4765,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s_700_s_701": {
       "vehicle": "S-701",
@@ -5094,7 +5094,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_vs8_hydrofoil": {
       "vehicle": "VS-8",
@@ -5325,7 +5325,7 @@
       "mod_count": 13,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_mz_1": {
       "vehicle": "MZ1",
@@ -5624,7 +5624,7 @@
       "mod_count": 17,
       "total_research_rp": 90300,
       "total_purchase_sl": 155400,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_artilleriefahrprahm_typ_d1": {
       "vehicle": "AF D1",
@@ -5920,7 +5920,7 @@
       "mod_count": 17,
       "total_research_rp": 55700,
       "total_purchase_sl": 108000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_rdm242": {
       "vehicle": "Krischan der Große",
@@ -6187,7 +6187,7 @@
       "mod_count": 15,
       "total_research_rp": 89800,
       "total_purchase_sl": 154600,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_minelayer_drache": {
       "vehicle": "Drache",
@@ -6390,7 +6390,7 @@
             },
             {
               "mod_id": "37mm_ger_skc30_APHE_ammo_pack",
-              "name": "37 mm Psgr L&#039;spur Zerl",
+              "name": "37 mm Psgr L'spur Zerl",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/tank_ammo.png",
               "tier": 1,
               "column": 3,
@@ -6523,7 +6523,7 @@
       "mod_count": 20,
       "total_research_rp": 166500,
       "total_purchase_sl": 275000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_artilleriefahrprahm_typ_d3": {
       "vehicle": "AF D3",
@@ -6845,7 +6845,7 @@
       "mod_count": 18,
       "total_research_rp": 90900,
       "total_purchase_sl": 156300,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_schutze_class": {
       "vehicle": "Schütze",
@@ -7013,7 +7013,7 @@
       "mod_count": 10,
       "total_research_rp": 166000,
       "total_purchase_sl": 276000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_escort_typem1935": {
       "vehicle": "M-17",
@@ -7396,7 +7396,7 @@
       "mod_count": 20,
       "total_research_rp": 166900,
       "total_purchase_sl": 276000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_kondor2_class": {
       "vehicle": "Bernau",
@@ -7596,7 +7596,7 @@
       "mod_count": 11,
       "total_research_rp": 186000,
       "total_purchase_sl": 299000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_escort_typem1943": {
       "vehicle": "M-802",
@@ -7960,7 +7960,7 @@
       "mod_count": 21,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_frigate_koln_lubeck": {
       "vehicle": "Lübeck",
@@ -8120,7 +8120,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": null,
@@ -8273,7 +8273,7 @@
       "mod_count": 19,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_skr_pr50_karl_marx": {
       "vehicle": "Karl Marx",
@@ -8407,7 +8407,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "12,000",
@@ -8633,7 +8633,7 @@
       "mod_count": 20,
       "total_research_rp": 186600,
       "total_purchase_sl": 296000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type143_albatros": {
       "vehicle": "Albatros",
@@ -8814,7 +8814,7 @@
       "mod_count": 11,
       "total_research_rp": 209000,
       "total_purchase_sl": 333000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type140_jaguar": {
       "vehicle": "Jaguar",
@@ -8995,7 +8995,7 @@
       "mod_count": 11,
       "total_research_rp": 210000,
       "total_purchase_sl": 338000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_pr1331": {
       "vehicle": "Parchim",
@@ -9129,7 +9129,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "17,000",
@@ -9285,7 +9285,7 @@
       "mod_count": 17,
       "total_research_rp": 207000,
       "total_purchase_sl": 329000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_pr_206": {
       "vehicle": "Pr. 206",
@@ -9501,7 +9501,7 @@
       "mod_count": 13,
       "total_research_rp": 287000,
       "total_purchase_sl": 428000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_frigate_koln": {
       "vehicle": "Köln",
@@ -9661,7 +9661,7 @@
             {
               "mod_id": "ship_main_degaussing",
               "name": "Degaussing Coils",
-              "name_zh": "Degaussing Coils",
+              "name_zh": "舰艇消磁",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
               "research_display": "13,000",
@@ -9814,7 +9814,7 @@
       "mod_count": 19,
       "total_research_rp": 285000,
       "total_purchase_sl": 423000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type152_hugin": {
       "vehicle": "Hugin",
@@ -10008,7 +10008,7 @@
       "mod_count": 12,
       "total_research_rp": 242000,
       "total_purchase_sl": 375000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type153_pfeil": {
       "vehicle": "Pfeil",
@@ -10202,7 +10202,7 @@
       "mod_count": 12,
       "total_research_rp": 291000,
       "total_purchase_sl": 431000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type143_bussard": {
       "vehicle": "Bussard",
@@ -10454,12 +10454,11 @@
       "mod_count": 14,
       "total_research_rp": 208400,
       "total_purchase_sl": 333000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_type148_marder": {
       "vehicle": "Marder",
       "source_url": "https://wiki.warthunder.com/unit/germ_type148_marder",
-      "source": "datamine",
       "categories": [
         {
           "name": "Seakeeping",
@@ -10467,58 +10466,54 @@
             {
               "mod_id": "new_ship_hull",
               "name": "Dry-Docking",
-              "name_zh": "干船坞维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_hull.png",
               "tier": 1,
+              "column": 1,
               "research_display": "19,000",
               "research_rp": 19000,
               "purchase_display": "30,000",
               "purchase_sl": 30000,
               "ge_display": "or 380",
-              "ge_cost": 380,
-              "column": 1
+              "ge_cost": 380
             },
             {
               "mod_id": "new_ship_rudder",
               "name": "Rudder Replacement",
-              "name_zh": "更换船舵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_rudder.png",
               "tier": 2,
+              "column": 2,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
-              "ge_cost": 140,
-              "column": 2
+              "ge_cost": 140
             },
             {
               "mod_id": "new_ship_screw",
               "name": "Propeller Replacement",
-              "name_zh": "更换桨叶",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_screw.png",
               "tier": 3,
+              "column": 1,
               "research_display": "16,000",
               "research_rp": 16000,
               "purchase_display": "26,000",
               "purchase_sl": 26000,
               "ge_display": "or 320",
-              "ge_cost": 320,
-              "column": 1
+              "ge_cost": 320
             },
             {
               "mod_id": "new_ship_engine",
               "name": "Engine Maintenance",
-              "name_zh": "轮机维护",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_engine.png",
               "tier": 4,
+              "column": 2,
               "research_display": "30,000",
               "research_rp": 30000,
               "purchase_display": "48,000",
               "purchase_sl": 48000,
               "ge_display": "or 600",
-              "ge_cost": 600,
-              "column": 2
+              "ge_cost": 600
             }
           ]
         },
@@ -10528,58 +10523,54 @@
             {
               "mod_id": "ship_tool_kit",
               "name": "Damage Control Division",
-              "name_zh": "损管部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_damage_control_crew.png",
               "tier": 1,
+              "column": 1,
               "research_display": "19,000",
               "research_rp": 19000,
               "purchase_display": "30,000",
               "purchase_sl": 30000,
               "ge_display": "or 380",
-              "ge_cost": 380,
-              "column": 1
+              "ge_cost": 380
             },
             {
               "mod_id": "manual_ship_extinguisher",
               "name": "Fire Division",
-              "name_zh": "消防部门",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_fire_control_crew.png",
               "tier": 2,
+              "column": 1,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
-              "ge_cost": 140,
-              "column": 1
+              "ge_cost": 140
             },
             {
               "mod_id": "ship_smoke_screen_system_mod",
               "name": "Smokescreen",
-              "name_zh": "烟雾系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/engine_smoke_screen_system.png",
               "tier": 2,
+              "column": 2,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
-              "ge_cost": 140,
-              "column": 2
+              "ge_cost": 140
             },
             {
               "mod_id": "new_ship_pumps",
               "name": "New Pumps",
-              "name_zh": "水泵",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_ship_pumps.png",
               "tier": 4,
+              "column": 1,
               "research_display": "30,000",
               "research_rp": 30000,
               "purchase_display": "48,000",
               "purchase_sl": 48000,
               "ge_display": "or 600",
-              "ge_cost": 600,
-              "column": 1
+              "ge_cost": 600
             }
           ]
         },
@@ -10589,30 +10580,28 @@
             {
               "mod_id": "new_aux_caliber_turrets",
               "name": "Auxiliary Armament Targeting",
-              "name_zh": "副炮火控系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_aux_caliber_turrets.png",
               "tier": 2,
+              "column": 1,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
-              "ge_cost": 140,
-              "column": 1
+              "ge_cost": 140
             },
             {
               "mod_id": "76mm_ger_dm261_HE_radio_fuse_ammo_pack",
-              "name": "76mm_ger_dm261_HE_radio_fuse_ammo_pack",
-              "name_zh": "76mm_ger_dm261_HE_radio_fuse_ammo_pack",
+              "name": "76 mm DM-261",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/he_frag_proxi_fuze_ship.png",
               "tier": 2,
+              "column": 2,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
               "ge_cost": 140,
-              "column": 2,
               "ammunition": [
                 {
                   "weapon": "76 毫米/62 奥托·梅莱拉 紧凑型舰炮",
@@ -10630,16 +10619,15 @@
             {
               "mod_id": "40mm_bofors_breda_l70_he_radio_fuse_ammo_pack",
               "name": "40 mm HE-VT",
-              "name_zh": "HE-VT",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ammo.png",
               "tier": 2,
+              "column": 3,
               "research_display": "7,000",
               "research_rp": 7000,
               "purchase_display": "11,000",
               "purchase_sl": 11000,
               "ge_display": "or 140",
               "ge_cost": 140,
-              "column": 3,
               "ammunition": [
                 {
                   "weapon": "40 毫米/70 布雷达-博福斯 107 型机炮炮座",
@@ -10657,30 +10645,28 @@
             {
               "mod_id": "new_main_caliber_turrets",
               "name": "Primary Armament Targeting",
-              "name_zh": "主炮火控系统",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/new_main_caliber_turrets.png",
               "tier": 3,
+              "column": 1,
               "research_display": "16,000",
               "research_rp": 16000,
               "purchase_display": "26,000",
               "purchase_sl": 26000,
               "ge_display": "or 320",
-              "ge_cost": 320,
-              "column": 1
+              "ge_cost": 320
             },
             {
               "mod_id": "ship_rangefinder",
               "name": "Improved Rangefinder",
-              "name_zh": "改进测距仪",
               "icon_url": "https://static.encyclopedia.warthunder.com/gui_skin/ship_rangefinder.png",
               "tier": 3,
+              "column": 2,
               "research_display": "16,000",
               "research_rp": 16000,
               "purchase_display": "26,000",
               "purchase_sl": 26000,
               "ge_display": "or 320",
-              "ge_cost": 320,
-              "column": 2
+              "ge_cost": 320
             }
           ]
         }
@@ -10688,7 +10674,7 @@
       "mod_count": 13,
       "total_research_rp": 188000,
       "total_purchase_sl": 300000,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     },
     "germ_s_700_s_706": {
       "vehicle": "S-706",
@@ -11045,7 +11031,7 @@
       "mod_count": 18,
       "total_research_rp": 0,
       "total_purchase_sl": 0,
-      "game_version": "2.63.0.32"
+      "game_version": "2.63.0.47"
     }
   }
 }
