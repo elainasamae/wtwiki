@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -32,5 +33,35 @@ test.describe('phone', () => {
     await page.goto('/market/');
     for (const keys of ['.market-tabs button', '.market-kinds button', '.market-toolbar :is(select,input,.market-colors)'])
       expect(await height(keys)(page), keys).toBeGreaterThanOrEqual(40);
+  });
+
+  test('the assistant leans in from the edge, clear of the keys, and one tap opens the chat', async ({ page }) => {
+    const script = readFileSync(new URL('../../services/chat/widget.js', import.meta.url), 'utf8');
+    await page.route('https://chat.wtwiki.pw/widget.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: script }));
+    const box = async () => (await page.locator('#wtwiki-chat .fab').boundingBox())!;
+    for (const path of ['/tree/?country=usa&type=ground', '/market/']) {
+      await page.goto(path);
+      await expect(page.locator(path.startsWith('/tree') ? '.vehicle-card' : '.market-tabs').first()).toBeVisible();
+      await page.addScriptTag({ url: 'https://chat.wtwiki.pw/widget.js' });
+      const fab = page.locator('#wtwiki-chat .fab.mio-pinned');
+      await expect(fab).toBeVisible();
+      // No more than the width of a key, at the very edge.
+      await expect.poll(async () => (await box()).width).toBeLessThanOrEqual(48);
+      const { x, y, width, height } = await box();
+      expect(Math.round(x + width)).toBe(390);
+      const covered = await page.evaluate(([left, top, right, bottom]) =>
+        [...document.querySelectorAll('button, a[href], input, select, label')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.width && r.height && e.checkVisibility() && r.right > left + 6 && r.left < right && r.bottom > top + 10 && r.top < bottom - 10;
+        }).map((e) => e.className || e.textContent), [x, y, x + width, y + height]);
+      expect(covered, path).toEqual([]);
+    }
+    await page.locator('#wtwiki-chat .fab').tap();
+    await expect(page.locator('#wtwiki-chat .panel')).toBeVisible();
+    // Esc works once the focus is in the chat.
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#wtwiki-chat .fab.mio-pinned')).toBeVisible({ timeout: 500 });
+    }).toPass();
   });
 });
