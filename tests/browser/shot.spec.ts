@@ -281,3 +281,17 @@ test('confirming Chinese composition does not commit a model or steal keyboard f
   await expect(picker).toBeFocused();
   await expect(page.getByRole('listbox')).toHaveCount(0);
 });
+
+test('new rank VII and VIII targets load their actual exteriors and textures', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const models = JSON.parse(readFileSync('Data/shot/exterior/index.json', 'utf8'));
+  for (const id of ['it_c1_ariete_hitfact_mk2', 'jp_mmpm', 'ussr_t_80bv_rm', 'fr_vbci_philoctetes', 'cn_vn_20']) {
+    await page.goto('/models/?t=' + id);
+    const model = page.locator('wt-vehicle-exterior[data-ready="true"]');
+    await expect(model).toHaveAttribute('src', '/shot/exterior/' + models[id], { timeout: 20000 });
+    await expect(model.locator('canvas')).toBeVisible();
+    await expect(page).toHaveURL(url => url.searchParams.get('t') === id);
+  }
+});
