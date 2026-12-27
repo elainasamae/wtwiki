@@ -534,3 +534,23 @@ test('missing example vehicles use available alternatives and explain the substi
   await expect(page).toHaveURL(url => !!url.searchParams.get('t') && !!url.searchParams.get('a')
     && !url.search.includes('germ_leopard_2a6') && !url.search.includes('ussr_t_90m_2020'));
 });
+
+test('an incomplete aircraft catalogue can be retried from the missing tab', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/shot/aircraft/index.json', async route => {
+    const rows = await (await route.fetch()).json();
+    reads++;
+    const json = reads === 1 ? rows.filter((item: { kind: string }) => item.kind === 'aviation')
+      : reads === 2 ? [null] : rows;
+    await route.fulfill({ json });
+  });
+  await page.goto('/models/?kind=helicopter&aircraft=ah_64d');
+  const retry = page.locator('.shot-empty[role=alert] button');
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect.poll(() => reads).toBe(2);
+  await retry.click();
+  await expect(page.locator('.air-layout .shot-picker input')).toHaveValue(/AH-64D/i);
+  await expect(page).toHaveURL(/aircraft=ah_64d/);
+  expect(reads).toBe(3);
+});
