@@ -455,6 +455,7 @@ export default function MarketPage() {
   const [retryDetail, setRetryDetail] = useState(0);
   const lastRun = useRef<number | null | undefined>(undefined);
   const active = useRef<AbortController | null>(null);
+  const failed = useRef(false);
 
   const load = useCallback(async () => {
     if (active.current) return;
@@ -464,14 +465,18 @@ export default function MarketPage() {
     try {
       // Reuse the initial HTML preloads. Subsequent polls must revalidate even
       // when a visitor still has a response with the former four-hour lifetime.
-      const cache = lastRun.current === undefined ? 'default' : 'no-cache';
+      const cache = lastRun.current === undefined && !failed.current ? 'default' : 'no-cache';
+      // The first list is needed whatever the overview says. Asked for at once, it also uses up its preload: left over
+      // from a moment when the server was down, that error would answer the retry (no-cache does not pass it by).
+      const firstList = lastRun.current === undefined ? fetch('/api/market/items', { signal, cache }) : undefined;
+      firstList?.catch(() => {});
       const overviewResponse = await fetch('/api/market/overview', { signal, cache });
       if (!overviewResponse.ok) throw Error();
       const ov: Overview = await overviewResponse.json();
       if (!ov.status || (ov.status.lastRun !== null && !Number.isFinite(ov.status.lastRun)) ||
           !Array.isArray(ov.index) || ov.index.some((run) => !Number.isFinite(run?.ts) || !Number.isFinite(run.idx))) throw Error();
       if (ov.status.lastRun !== lastRun.current) {
-        const response = await fetch('/api/market/items', { signal, cache });
+        const response = await (firstList ?? fetch('/api/market/items', { signal, cache }));
         if (!response.ok) throw Error();
         const list = await response.json();
         if (!Array.isArray(list?.items) || !list.items.every(validQuote)) throw Error();
@@ -485,7 +490,9 @@ export default function MarketPage() {
       setOverview(ov);
       setError('');
     } catch {
-      if (!controller.signal.aborted) setError('行情数据加载失败，请稍后再试。');
+      if (controller.signal.aborted) return;
+      failed.current = true;
+      setError('行情数据加载失败，请稍后再试。');
     } finally {
       if (active.current === controller) active.current = null;
     }
