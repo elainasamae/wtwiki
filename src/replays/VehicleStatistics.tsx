@@ -2,7 +2,9 @@ import { uiText } from '../shared/site-language';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ReplayResult, TargetClass, VehicleBattleStats } from './core';
-import { battleMatches, hasBattleFilter, hasDateWindow, inDateWindow, type ReplayQuery } from './core';
+import { battleMatches, hasBattleFilter, hasDateWindow, inDateWindow, officialModeFilter, queryModeLabels } from './core';
+import type { ReplayFilter } from './ReplayPage';
+import { validScore } from './client-response';
 import { replayCountries } from './countries';
 import { fetchTimeline } from './timeline-client';
 import { useVehicleNames } from '../shared/vehicle-display-names';
@@ -33,8 +35,8 @@ export function VehicleStatistics({
   result: ReplayResult;
   details: Record<string, VehicleBattleStats>;
   onDetails: (id: string, stats: VehicleBattleStats) => void;
-  /** The query's nation / vehicle / date filters: stored battles are narrowed the same way. */
-  scope?: Pick<ReplayQuery, 'country' | 'vehicle' | 'from' | 'to'>;
+  /** Stored battles must use the filters submitted with the query, even while editing the form. */
+  scope?: ReplayFilter;
   /** The main query is still reading scoreboards and details; classification waits for it. */
   busy?: boolean;
 }) {
@@ -55,7 +57,12 @@ export function VehicleStatistics({
     const params = new URLSearchParams({ nickname: result.nickname, history: '1', limit: '10', mode: 'all' });
     fetch(`/api/replays?${params}`, { credentials: 'omit', cache: 'no-store', signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((value: BattleHistory | null) => { if (value && Array.isArray(value.battles)) setHistory(value); })
+      .then((value: BattleHistory | null) => {
+        if (controller.signal.aborted || !Array.isArray(value?.battles) ||
+            (value.nickname != null && value.nickname !== result.nickname)) return;
+        setHistory({ ...value, battles: value.battles.filter(b =>
+          validScore(b) && b.status === 'available' && Number.isFinite(b.startTime)) });
+      })
       .catch(() => undefined)
       .finally(() => {
         if (!controller.signal.aborted) setHistoryRead(true);
@@ -63,10 +70,15 @@ export function VehicleStatistics({
     return () => controller.abort();
   }, [result.nickname, result.fetchedAt]);
   const current = result.battlePerformances || (result.latestBattle ? [result.latestBattle] : []);
-  const filtered = hasBattleFilter(scope) || hasDateWindow(scope);
+  const mode = scope.mode && scope.mode !== 'all' ? scope.mode : undefined;
+  const filtered = !!mode || hasBattleFilter(scope) || hasDateWindow(scope);
   const performances = useMemo(() => {
     const ids = new Set(current.map((stats) => stats.replayId));
-    const all = [...current, ...(history?.battles ?? []).filter((stats) => !ids.has(stats.replayId))];
+    // The current response already went through the official mode filter. History spans all modes.
+    const wanted = mode && officialModeFilter(mode);
+    const all = [...current, ...(history?.battles ?? []).filter((stats) =>
+      !ids.has(stats.replayId) && (!wanted || (wanted.gameMode.includes(stats.mode) &&
+        (wanted.techType === 'all' || stats.vehicleType === wanted.techType))))];
     if (!filtered) return all;
     const started = new Map<string, number>();
     for (const stats of history?.battles ?? []) started.set(stats.replayId, stats.startTime);
@@ -76,7 +88,7 @@ export function VehicleStatistics({
         (!hasDateWindow(scope) || inDateWindow(scope, started.get(stats.replayId) ?? 0)) &&
         (!hasBattleFilter(scope) || battleMatches(scope, stats)),
     );
-  }, [current, history, filtered, scope.country, scope.vehicle, scope.from, scope.to, result.items]);
+  }, [current, history, filtered, mode, scope.country, scope.vehicle, scope.from, scope.to, result.items]);
   // Kill classes already stored by the site count as parsed.
   const merged = useMemo(() => {
     const stored: Record<string, VehicleBattleStats> = {};
@@ -174,6 +186,7 @@ export function VehicleStatistics({
           <p>
             {filtered && (
               <span className="replay-aggregate-filter-tag">{uiText("按筛选：")}{uiText([
+                  mode && queryModeLabels[mode],
                   scope.country && replayCountries[scope.country]?.name,
                   scope.vehicle && `载具含“${names.label(scope.vehicle, scope.vehicle)}”`,
                   hasDateWindow(scope) &&

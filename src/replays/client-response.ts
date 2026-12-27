@@ -1,5 +1,5 @@
 // Gateways may return an HTML error page rather than the API's JSON body.
-import type { ReplayResult, ReplayUpdate } from './core';
+import type { BattlePerformance, Replay, ReplayResult, ReplayUpdate } from './core';
 // Safari reports invalid Response.json() bodies as a DOMException SyntaxError.
 export async function readReplayResponse<T>(response: Response): Promise<T> {
   const message = [408, 504].includes(response.status)
@@ -27,15 +27,54 @@ export async function readReplayResponse<T>(response: Response): Promise<T> {
   return data as T;
 }
 
+// A 1,000-battle final record includes both the sorties and the card images. Bound each
+// record separately from the 32 MiB transfer limit, independent of how fetch groups lines.
+const MAX_RECORD = 8 * 1024 * 1024;
+
+const validCountries = (ids?: string[]) =>
+  ids == null || (Array.isArray(ids) && ids.every(id => typeof id === 'string'));
+const validVehicles = (items?: Replay['usedVehicles']) =>
+  items == null || (Array.isArray(items) && items.every(v =>
+    typeof v?.id === 'string' && typeof v.name === 'string'));
+
+export function validScore(stats: BattlePerformance) {
+  return typeof stats?.replayId === 'string' && validCountries(stats.playerCountries) &&
+    validVehicles(stats.usedVehicles) &&
+    (stats.status === 'unavailable' || (stats.status === 'available' &&
+      validVehicles(stats.sortieVehicles) && (stats.pr == null || Number.isFinite(stats.pr.value))));
+}
+
+function validItem(item: Replay) {
+  return typeof item?.id === 'string' && typeof item.mission === 'string' &&
+    Number.isFinite(item.startTime) && Number.isFinite(new Date(item.startTime * 1000).getTime()) &&
+    validCountries(item.playerCountries);
+}
+
+// Validate before publishing any progress. A broken patch must leave the previous cards usable.
+function checkCards(value: ReplayResult, nickname?: string) {
+  if (!Array.isArray(value?.items) || typeof value.nickname !== 'string' ||
+      (nickname !== undefined && value.nickname !== nickname) ||
+      typeof value.fetchedAt !== 'string' || !value.items.every(validItem) ||
+      (value.latestBattle != null && !validScore(value.latestBattle)) ||
+      (value.battlePerformances != null && (!Array.isArray(value.battlePerformances) ||
+        !value.battlePerformances.every(validScore))))
+    throw Error('查询服务未返回有效回放数据。');
+}
+
 export async function readReplayStream(
   response: Response,
   onUpdate: (update: Extract<ReplayUpdate, { type: 'result' }>) => void,
+  nickname?: string,
 ): Promise<ReplayResult> {
   if (
     !response.ok ||
     !/^application\/x-ndjson(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '')
-  )
-    return readReplayResponse<ReplayResult>(response);
+  ) {
+    const value = await readReplayResponse<ReplayResult>(response);
+    // The player page also supports legacy JSON summaries without card fields.
+    if (nickname !== undefined) checkCards(value, nickname);
+    return value;
+  }
   const reader = response.body?.getReader();
   if (!reader) throw Error('查询服务未返回有效回放数据。');
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -50,9 +89,9 @@ export async function readReplayStream(
       bytes += chunk.value.length;
       if (bytes > 33554432) throw Error('回放查询数据过长，请减少查询场数。');
       buffer += decoder.decode(chunk.value, { stream: true });
-      if (buffer.length > 1048576) throw Error('查询服务返回了无效数据。');
       let end: number;
       while ((end = buffer.indexOf('\n')) !== -1) {
+        if (end > MAX_RECORD) throw Error('查询服务返回了无效数据。');
         const line = buffer.slice(0, end);
         buffer = buffer.slice(end + 1);
         if (!line.trim()) continue;
@@ -62,9 +101,10 @@ export async function readReplayStream(
         if (update.type === 'patch') {
           if (
             !result ||
-            !update.item ||
+            !validItem(update.item) ||
             !result.items.some((i) => i.id === update.item.id) ||
-            (update.performance && update.performance.replayId !== update.item.id)
+            (update.performance && (!validScore(update.performance) ||
+              update.performance.replayId !== update.item.id))
           )
             throw Error('查询服务未返回有效回放数据。');
           result = {
@@ -90,18 +130,14 @@ export async function readReplayStream(
           });
           continue;
         }
-        if (
-          !['result', 'done'].includes(update.type) ||
-          !('value' in update) ||
-          !Array.isArray(update.value?.items) ||
-          typeof update.value.nickname !== 'string' ||
-          typeof update.value.fetchedAt !== 'string'
-        )
+        if (update.type !== 'result' && update.type !== 'done')
           throw Error('查询服务未返回有效回放数据。');
+        checkCards(update.value, nickname);
         result = update.value;
         if (update.type === 'result') onUpdate(update);
         else done = true;
       }
+      if (buffer.length > MAX_RECORD) throw Error('查询服务返回了无效数据。');
     }
     decoder.decode();
     if (!done || !result || buffer.trim())

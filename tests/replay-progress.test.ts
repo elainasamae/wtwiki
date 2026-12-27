@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { streamReplayResults } from '../src/replays/progress';
 import { readReplayStream } from '../src/replays/client-response';
+import { withCardFields } from '../src/replays/card';
 import type { BattlePerformance, Replay, ReplayUpdate } from '../src/replays/core';
 
 const items: Replay[] = Array.from({ length: 20 }, (_, i) => ({
@@ -34,6 +35,37 @@ const stats = (item: Replay, pending = false): BattlePerformance => ({
   detailsPending: pending,
   roomBattleRating: 10,
   playerCountries: ['usa'],
+});
+
+test('all available battles fit in the final record regardless of network chunk boundaries', async () => {
+  const battles = Array.from({ length: 1000 }, (_, i) => ({
+    ...items[0], id: String(i + 1), startTime: 1700000000 - i,
+  }));
+  const value = withCardFields({
+    nickname: 'Driver', fetchedAt: '2026-10-05T00:00:00Z', items: battles,
+    battlePerformances: battles.map(item => ({
+      ...stats(item), sortieVehicles: [
+        { id: 'ussr_t_34_85_zis_53', name: 'T-34-85' },
+        { id: 'ussr_t_35', name: 'T-35' },
+        { id: 'ussr_is_2', name: 'IS-2' },
+      ],
+    })),
+  }, battles.length);
+  const line = JSON.stringify({ type: 'done', value }) + '\n';
+  assert(line.length > 1024 * 1024);
+  const headers = { 'Content-Type': 'application/x-ndjson' };
+  for (const chunk of [line.length, 65536]) {
+    const body = new ReadableStream({
+      start(controller) {
+        const bytes = new TextEncoder().encode(line);
+        for (let i = 0; i < bytes.length; i += chunk) controller.enqueue(bytes.subarray(i, i + chunk));
+        controller.close();
+      },
+    });
+    const result = await readReplayStream(new Response(body, { headers }), () => {});
+    assert.equal(result.items.length, 1000);
+    assert.equal(result.battlePerformances?.at(-1)?.usedVehicles?.length, 3);
+  }
 });
 
 test('100 streams page-one scores before older pages and transfers per-card patches', async () => {

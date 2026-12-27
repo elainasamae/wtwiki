@@ -43,7 +43,7 @@ const daysAgo = (days: number) => {
 };
 const dayStart = (day: string) => Math.floor(new Date(`${day}T00:00:00`).getTime() / 1000);
 const dayEnd = (day: string) => Math.floor(new Date(`${day}T23:59:59`).getTime() / 1000);
-export type ReplayFilter = Pick<ReplayQuery, 'country' | 'vehicle' | 'from' | 'to'>;
+export type ReplayFilter = Partial<Pick<ReplayQuery, 'country' | 'vehicle' | 'from' | 'to' | 'mode'>>;
 /** What is wrong with one field alone, whatever the others hold; '' when it can be sent. */
 const fieldProblem = (field: { nickname: string } | { vehicle: string }) => {
   try {
@@ -176,7 +176,10 @@ export default function ReplayPage() {
     });
   }, []);
   const [limit, setLimit] = useState(initialSettings.limit);
-  const [mode, setMode] = useState(initialSettings.mode);
+  const [mode, setMode] = useState(() => {
+    const value = new URLSearchParams(location.search).get('mode');
+    return value && Object.hasOwn(queryModeLabels, value) ? value : initialSettings.mode;
+  });
   // Optional filters (also kept in the address so a link reopens the same query).
   const [country, setCountry] = useState(() => {
     const value = new URLSearchParams(location.search).get('country') || '';
@@ -254,7 +257,7 @@ export default function ReplayPage() {
     let filter: ReplayFilter;
     try {
       const query = queryFromParams(params);
-      filter = { country: query.country, vehicle: query.vehicle, from: query.from, to: query.to };
+      filter = { country: query.country, vehicle: query.vehicle, from: query.from, to: query.to, mode: query.mode };
     } catch (failure) {
       if (nameProblem || vehicleProblem) {
         setError('');
@@ -293,18 +296,13 @@ export default function ReplayPage() {
             : `战绩已显示，正在补充胜负与载具 ${update.loaded} / ${update.total} 场`,
         );
         if (update.phase === 'details') setLoading(false);
-      });
+      }, nickname.trim());
       if (active.current !== controller || controller.signal.aborted) return;
-      if (
-        !Array.isArray(data.items) ||
-        typeof data.nickname !== 'string' ||
-        typeof data.fetchedAt !== 'string'
-      )
-        throw new Error('查询服务未返回有效回放数据。');
       setResult(data);
       setRecent(rememberNickname(data.nickname));
       saveSettings(SETTINGS_KEY, { limit, mode });
       const address = new URLSearchParams({ nickname: data.nickname });
+      address.set('mode', mode);
       if (country) address.set('country', country);
       if (filter.vehicle) address.set('vehicle', filter.vehicle);
       if (fromDate) address.set('from', fromDate);
