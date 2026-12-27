@@ -109,11 +109,12 @@ export function VehiclePicker({ label, items: catalogue, value, onChange, aircra
   useEffect(() => {
     if (open) list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
-  function choose(item: PickerItem) {
+  function choose(item: PickerItem, keyboard = false) {
     onChange(item.id);
     setOpen(false);
     setQuery('');
-    input.current?.blur();
+    if (keyboard) input.current?.select();
+    else input.current?.blur();
   }
   const selectedLabel = value ? labels.get(value) ?? '' : '';
   return (
@@ -125,20 +126,31 @@ export function VehiclePicker({ label, items: catalogue, value, onChange, aircra
           id={`${id}-input`}
           role="combobox"
           aria-expanded={open}
-          aria-controls={`${id}-list`}
+          aria-controls={open ? `${id}-list` : undefined}
           aria-autocomplete="list"
           aria-activedescendant={open && shown[active] ? `${id}-${shown[active].id}` : undefined}
           value={open ? query : selectedLabel}
           placeholder={uiText(open ? (aircraft ? (groupByNation ? '搜索机型名称、编号或国家' : '搜索机型名称或编号')
             : groupByNation ? '搜索车辆名称、编号、国家或车型' : '搜索车辆名称、编号或车型') : (aircraft ? '选择机型' : '选择车辆'))}
           onFocus={() => { setOpen(true); setQuery(''); }}
+          onClick={() => { if (!open) { setOpen(true); setQuery(''); } }}
           onBlur={() => setOpen(false)}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); setActive((i) => Math.min(i + 1, shown.length - 1)); }
-            else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
-            else if (event.key === 'Enter' && open && shown[active]) { event.preventDefault(); choose(shown[active]); }
-            else if (event.key === 'Escape') { setOpen(false); input.current?.blur(); }
+            // Enter and arrow keys may belong to the IME candidate window.
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              if (!open) { setQuery(''); setOpen(true); setActive(0); }
+              else setActive(i => Math.max(0, Math.min(i + (event.key === 'ArrowDown' ? 1 : -1), shown.length - 1)));
+            } else if (event.key === 'Enter' && open && shown[active]) {
+              event.preventDefault();
+              choose(shown[active], true);
+            } else if (event.key === 'Escape' && open) {
+              event.preventDefault();
+              setOpen(false);
+              setQuery('');
+            }
           }}
         />
         <ChevronDown size={16} aria-hidden="true" />

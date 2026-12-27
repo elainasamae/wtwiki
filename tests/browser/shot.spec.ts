@@ -260,3 +260,24 @@ test('example label follows automatic selection across reload and same-vehicle c
   await expect(page.locator('.shot-crew-line')).toBeVisible();
   await expect(example).toHaveCount(0);
 });
+
+test('confirming Chinese composition does not commit a model or steal keyboard focus', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.goto('/models/?tNation=all');
+  const picker = page.getByRole('combobox', { name: '目标车辆' });
+  await picker.fill('豹 ２Ａ６');
+  await expect(page.getByRole('listbox').getByRole('option').first()).toHaveAttribute('id', /-germ_leopard_2a6$/);
+  await picker.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByText(/这是示例对战/)).toBeVisible();
+  await picker.press('Enter');
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await picker.press('ArrowDown');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await picker.press('Escape');
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+});
