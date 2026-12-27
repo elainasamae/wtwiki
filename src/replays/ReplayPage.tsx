@@ -322,7 +322,8 @@ export default function ReplayPage() {
     vehicleField = useRef<HTMLInputElement>(null);
   const nameProblem = fieldProblem({ nickname }),
     vehicleProblem = vehicle.trim() ? fieldProblem({ vehicle: names.replayFilter(vehicle.trim()) }) : '';
-  const problems = checked ? [nameProblem, vehicleProblem].filter(Boolean) : [];
+  const wrongName = checked && !!nameProblem,
+    wrongVehicle = checked && !!vehicleProblem;
   const filtering = !!(country || vehicle.trim() || fromDate || toDate);
   const presets: [string, string, string][] = [
     ['不限', '', ''],
@@ -480,11 +481,13 @@ export default function ReplayPage() {
             <p>{uiText("输入完整昵称，查找最近完成的战斗。")}</p>
           </div>
         </div>
-        {/* An empty or wrong field is named below the form in the language of the page, for both buttons: no bubble of the browser. */}
+        {/* An empty or wrong field says so right below itself in the language of the page, for both buttons: no bubble of the browser,
+            and on a phone nothing that stands below the screen. */}
         <form className="replay-search" noValidate onSubmit={(event) => void search(event)}>
           <label className="replay-name">{uiText("玩家昵称")}<input
               ref={nameField}
-              aria-invalid={(checked && !!nameProblem) || undefined}
+              aria-invalid={wrongName || undefined}
+              aria-describedby={wrongName ? 'wt-name-error' : undefined}
               required
               maxLength={64}
               autoComplete="off"
@@ -494,6 +497,9 @@ export default function ReplayPage() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
+            {wrongName && (
+              <span id="wt-name-error" role="alert" className="uid-form-error">{uiText(nameProblem)}</span>
+            )}
             <datalist id="replay-recent-nicknames">
               {[...new Set([...(bound ? [bound] : []), ...recent])].map((name) => (
                 <option key={name} value={name} />
@@ -547,7 +553,8 @@ export default function ReplayPage() {
             <div className="replay-filter-grid">
               <label>{uiText("载具")}<input
                   ref={vehicleField}
-                  aria-invalid={(checked && !!vehicleProblem) || undefined}
+                  aria-invalid={wrongVehicle || undefined}
+                  aria-describedby={wrongVehicle ? 'wt-vehicle-error' : undefined}
                   value={vehicle}
                   maxLength={64}
                   autoComplete="off"
@@ -557,6 +564,9 @@ export default function ReplayPage() {
                   placeholder={uiText("名称或编号，如 F-15、苏-30、T-90M")}
                   onChange={(e) => setVehicle(e.target.value)}
                 />
+                {wrongVehicle && (
+                  <span id="wt-vehicle-error" role="alert" className="uid-form-error">{uiText(vehicleProblem)}</span>
+                )}
                 <datalist id="replay-vehicle-options">
                   {flown.map((name) => (
                     <option key={name} value={name} />
@@ -656,11 +666,6 @@ export default function ReplayPage() {
         <OfficialPlayerProfile nickname={profileNickname} />
         <p className="replay-help">{uiText("保留完整昵称及 @live / @psn 等后缀。点击回放后，在官网选择开始播放，并保持游戏客户端已启动。")}</p>
         <div aria-live="polite" aria-busy={loading}>
-          {problems.length > 0 && (
-            <div className="replay-message replay-error" role="alert">
-              {problems.map((problem) => <div key={problem}>{uiText(problem)}</div>)}
-            </div>
-          )}
           {uiText(error && (
             <div className="replay-message replay-error" role="alert">
               {uiText(error)}
@@ -677,7 +682,7 @@ export default function ReplayPage() {
               {uiText(progress)}
             </div>
           ))}
-          {!loading && !error && !problems.length && !result && (
+          {!loading && !error && !result && (
             <div className="replay-empty">
               <Film size={34} />
               <h2>{uiText("查找一名玩家的最近战斗")}</h2>
