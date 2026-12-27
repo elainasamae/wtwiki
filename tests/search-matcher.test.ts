@@ -8,6 +8,12 @@ test('tree searches use unit IDs for meaningful queries and names for literal pu
   for (const query of ['-', ' ', 'ussr_t_90m', 't90m']) assert.equal(matches(query), true);
 });
 
+test('market fragments can still cross spaces inside an item name', () => {
+  assert.ok(searchMatcher('oard2A6', { ignoreSpaces: true })("Leopard 2A6 '100'"));
+  assert.ok(searchMatcher('6a涂装', { ignoreSpaces: true })('F-16A 涂装'));
+  assert.equal(searchMatcher('m1', { ignoreSpaces: true })('BM-13'), false);
+});
+
 test('a vehicle is found however its name is joined', () => {
   for (const [typed, ...names] of [
     ['豹2A6', '豹 2A6', 'Leopard 2A6'],

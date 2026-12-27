@@ -570,7 +570,7 @@ export default function MarketPage() {
     });
 
   const matching = useMemo(() => {
-    const matches = searchMatcher(search);
+    const matches = searchMatcher(search, { ignoreSpaces: true });
     return (items ?? []).filter(
       (it) =>
         matches(it.name, it.searchNames, it.hash) &&

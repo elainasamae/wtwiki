@@ -11,13 +11,16 @@ const plainText = (value: unknown) => String(value ?? '').normalize('NFKC').toLo
  * find 豹 2A6, T-90 and Leopard 2A6. A gap left out counts only where the match starts with a word or a figure, so that
  * "m1" does not find BM-13.
  */
-export function searchMatcher(query: string): (...names: unknown[]) => boolean {
+export function searchMatcher(query: string, { ignoreSpaces = false } = {}): (...names: unknown[]) => boolean {
   const typed = plainText(query).trim(), key = searchKey(typed);
   if (!typed) return () => true;
-  if (!key) return (...names) => names.some((name) => plainText(name).includes(typed));
+  // Market listings also allow a literal fragment to span spaces in the middle of a word or number.
+  const literal = (text: string) => ignoreSpaces ? text.replace(/\s+/gu, '') : text;
+  const fragment = literal(typed);
+  if (!key) return (...names) => names.some((name) => literal(plainText(name)).includes(fragment));
   const start = /^\p{N}/u.test(key) ? '(?:^|\\P{N})' : /^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(key) ? '(?:^|[^\\p{Script=Latin}\\p{Script=Cyrillic}\\p{N}])' : '';
   const joined = new RegExp(start + [...key].map((character) => character.replace(/[\\^$*+?{}[\]|]/, '\\$&')).join(GAP), 'u');
-  return (...names) => names.some((name) => { const text = plainText(name); return text.includes(typed) || joined.test(text); });
+  return (...names) => names.some((name) => { const text = plainText(name); return literal(text).includes(fragment) || joined.test(text); });
 }
 
 /** An ID separator by itself occurs in nearly every unit ID. Still allow literal punctuation in display names. */
