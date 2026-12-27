@@ -54,3 +54,10 @@ test('the state of the market is translated as a whole', () => {
 test('one ending for several weapons', () => {
   assert.equal(uiText('7.62 mm GShG-7.62 machine gun + 12.7 mm YaK-B machine gun 挂点 5 参数'), '7.62 mm GShG-7.62 machine gun + 12.7 mm YaK-B machine gun, pylon 5: parameters');
 });
+
+test('generated weapon names keep their designations and exact names take precedence', () => {
+  assert.equal(uiText('125 毫米 2A46M 5 炮'), '125 mm 2A46M 5 cannon');
+  assert.equal(uiText('GUNFNBROWNING50 机枪'), 'GUNFNBROWNING50 machine gun');
+  assert.equal(uiText('152 毫米 M-69 反坦克炮'), '152 mm M-69 anti-tank gun');
+  assert.equal(uiText('12.7 毫米 YakB-12.7 机枪'), '12.7 mm YaK-B machine gun');
+});

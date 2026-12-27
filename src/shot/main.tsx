@@ -178,7 +178,7 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
           <h1>{uiText("载具模型")}</h1>
           {uiText(switcher)}
           <GroundViewModes value={groundView} onChange={setGroundView} />
-          <a href={target?.id ? '/paint/?vehicle='+encodeURIComponent(target.id) : '/paint/'} style={{display:'inline-flex',alignItems:'center',minHeight:38,padding:'0 15px',background:'var(--tile)',color:'var(--text)',borderRadius:12,fontSize:14,fontWeight:500,textDecoration:'none'}}>涂装工坊</a>
+          <a href={target?.id ? '/paint/?vehicle='+encodeURIComponent(target.id) : '/paint/'} style={{display:'inline-flex',alignItems:'center',minHeight:38,padding:'0 15px',background:'var(--tile)',color:'var(--text)',borderRadius:12,fontSize:14,fontWeight:500,textDecoration:'none'}}>{uiText('涂装工坊')}</a>
           <p>{uiText("点击车体在当前视角观看命中轨迹。拖动可旋转查看，点击「重播」可再次播放。当前开放 Ⅶ 级及以上车辆。")}</p>
         </div>
         {substituted && <p role="status" className="shot-muted">{uiText('原载具不可用，已改用其他载具。')}</p>}

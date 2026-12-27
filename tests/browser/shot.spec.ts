@@ -295,3 +295,9 @@ test('new rank VII and VIII targets load their actual exteriors and textures', a
     await expect(page).toHaveURL(url => url.searchParams.get('t') === id);
   }
 });
+
+test('the translated paint workshop link keeps the selected model', async ({ page }) => {
+  await page.goto('/en/models/?t=germ_leopard_2a6');
+  await expect(page.getByRole('link', { name: 'Paint workshop', exact: true }))
+    .toHaveAttribute('href', '/paint/?vehicle=germ_leopard_2a6');
+});
