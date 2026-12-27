@@ -1,5 +1,5 @@
 import { withoutMark } from '../shared/vehicle-display-names';
-import { searchMatcher } from '../shared/search-key';
+import { preparedMatcher, prepareSearchName } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
 import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepSearch, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type SortKey, type Tab } from './item-history';
@@ -422,9 +422,13 @@ export default function MarketPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [listings, setItems] = useState<Item[] | null>(null);
   const names = useVehicleNames();
-  const items = useMemo(() => listings?.map(item => ({
-    ...item, searchNames: marketItemSearchNames(item, names), ...marketVehicleName(item, names),
-  })) ?? null, [listings, names]);
+  const items = useMemo(() => listings?.map(item => {
+    const vehicle = marketVehicleName(item, names);
+    const name = vehicle?.name ?? item.name;
+    const aliases = vehicle?.searchNames ?? marketItemSearchNames(item, names);
+    const searchFields = [name, aliases, item.hash].filter(Boolean).map(prepareSearchName);
+    return { ...item, name, searchFields };
+  }) ?? null, [listings, names]);
   const [firstRun, setFirstRun] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(initialFilters?.tab ?? 'all');
@@ -583,10 +587,10 @@ export default function MarketPage() {
     });
 
   const matching = useMemo(() => {
-    const matches = searchMatcher(search, { ignoreSpaces: true });
+    const matches = search.trim() ? preparedMatcher(search) : null;
     return (items ?? []).filter(
       (it) =>
-        matches(it.name, it.searchNames, it.hash) &&
+        (!matches || matches(...it.searchFields)) &&
         (tab !== 'fav' || fav.has(it.id)) &&
         (tab !== 'gainers' || (it[period] ?? 0) > 0) &&
         (tab !== 'losers' || (it[period] ?? 0) < 0),

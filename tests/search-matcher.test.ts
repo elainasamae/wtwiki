@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchMatcher, treeMatcher } from '../src/shared/search-key';
+import { preparedMatcher, prepareSearchName, searchMatcher, treeMatcher } from '../src/shared/search-key';
 
 test('tree searches use unit IDs for meaningful queries and names for literal punctuation', () => {
   const matches = (query: string) => treeMatcher(query)('T-90M', undefined, 'ussr_t_90m_2020');
@@ -43,4 +43,18 @@ test('a short search does not start inside a word', () => {
   ])
     assert.equal(searchMatcher(typed)(...names), false, typed);
   assert.equal(searchMatcher('m1')('M1A2'), true);
+});
+
+test('prepared market searches keep literal punctuation, mixed scripts and separate fields', () => {
+  for (const row of [
+    ['豹 2A6', "Leopard 2A6 '100'", 'germ_leopard_2a6'],
+    ['F-16A 涂装', undefined, 'f_16a'],
+    ['T-80U-Е1', 'BM-13', 'ussr_bm_13'],
+    ['波兰 • 镜湖', '№ １', '型 号'],
+  ]) {
+    const prepared = row.map(prepareSearchName);
+    for (const query of [' ', '_', '‐', '豹２ａ６', 'opard2a6', '6a涂装', 'т80u-e1', 'm1', '波兰镜湖', '型号', '1bm']) {
+      assert.equal(preparedMatcher(query)(...prepared), searchMatcher(query, { ignoreSpaces: true })(...row), query);
+    }
+  }
 });
