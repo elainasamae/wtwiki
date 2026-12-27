@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePublicList, applicationPayload, validateApplication, submissionResult } from '../src/uid/core';
+import { parsePublicList, applicationPayload, matchesPlayer, validateApplication, submissionResult } from '../src/uid/core';
 
 test('public blacklist preserves string UIDs and deduplicates aliases without inventing reasons', () => {
   const list = parsePublicList({ Players: [
@@ -33,4 +33,11 @@ test('activation and mail provider failures are never treated as submitted appli
   assert.equal(submissionResult({ success: 'false', message: 'This form needs Activation.' }), 'activation');
   assert.throws(() => submissionResult({ success: false, message: 'Rejected.' }));
   assert.throws(() => submissionResult({}));
+});
+
+test('a pasted UID or name is found with invisible characters, full-width figures and other case', () => {
+  const player = { uid: '174122747', aliases: ['Adam9991 (NGTS100)', '驹泽乃依'], reason: '恶意TK' };
+  for (const query of ['', ' 174122747 ', '174122747\u200b', '\u2068174122747\u2069', '\ufeff1741', '１７４１２２７４７', 'ADAM9991', 'ad\u00adam', '驹泽', '恶意tk'])
+    assert.ok(matchesPlayer(player, query), JSON.stringify(query));
+  for (const query of ['174122748', 'Eve', '1 7']) assert.equal(matchesPlayer(player, query), false, query);
 });

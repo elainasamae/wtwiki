@@ -1,7 +1,7 @@
 import { uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { Plus, RefreshCw, ShieldCheck, X, Pencil, Trash2, Search } from 'lucide-react';
-import { parsePublicList, validateApplication, type Application, type PublicPlayer } from './core';
+import { matchesPlayer, parsePublicList, validateApplication, type Application, type PublicPlayer } from './core';
 
 const empty: Application = { uid: '', nickname: '', reason: '', evidence: '' };
 export default function AdminPanel({
@@ -29,11 +29,7 @@ export default function AdminPanel({
   const [aliases, setAliases] = useState('');
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<PublicPlayer | null>(null);
-  const matches = players.filter((player) =>
-    `${player.uid} ${player.aliases.join(' ')} ${player.reason}`
-      .toLocaleLowerCase()
-      .includes(search.trim().toLocaleLowerCase()),
-  );
+  const matches = players.filter((player) => matchesPlayer(player, search));
   function reset() {
     setEditing(null);
     setForm(empty);

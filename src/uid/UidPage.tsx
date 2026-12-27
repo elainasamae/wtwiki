@@ -10,6 +10,7 @@ import { Check, Copy, ExternalLink, Mail, RefreshCw, Search, ShieldCheck, X } fr
 import {
   PUBLIC_SOURCE,
   applicationPayload,
+  matchesPlayer,
   parsePublicList,
   parseDeletedUids,
   mergePlayerLists,
@@ -144,15 +145,7 @@ export default function UidPage() {
     () => mergePlayerLists(players, sitePlayers, deletedUids),
     [players, sitePlayers, deletedUids],
   );
-  const filtered = useMemo(() => {
-    const search = query.trim().normalize().toLocaleLowerCase();
-    return allPlayers.filter((player) =>
-      `${player.uid} ${player.aliases.join(' ')} ${player.reason}`
-        .normalize()
-        .toLocaleLowerCase()
-        .includes(search),
-    );
-  }, [allPlayers, query]);
+  const filtered = useMemo(() => allPlayers.filter((player) => matchesPlayer(player, query)), [allPlayers, query]);
   const latest = allPlayers.reduce<string | null>(
     (last, player) =>
       player.updatedAt && (!last || Date.parse(player.updatedAt) > Date.parse(last))
