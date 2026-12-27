@@ -54,10 +54,14 @@ function validItem(item: Replay) {
 function checkCards(value: ReplayResult, nickname?: string) {
   if (!Array.isArray(value?.items) || typeof value.nickname !== 'string' ||
       (nickname !== undefined && value.nickname !== nickname) ||
-      typeof value.fetchedAt !== 'string' || !value.items.every(validItem) ||
-      (value.latestBattle != null && !validScore(value.latestBattle)) ||
+      typeof value.fetchedAt !== 'string' || !value.items.every(validItem))
+    throw Error('查询服务未返回有效回放数据。');
+  // The aggregate consumes every score, even if no card would display it.
+  const ids = new Set(value.items.map(item => item.id));
+  const belongs = (score: BattlePerformance) => validScore(score) && ids.has(score.replayId);
+  if ((value.latestBattle != null && !belongs(value.latestBattle)) ||
       (value.battlePerformances != null && (!Array.isArray(value.battlePerformances) ||
-        !value.battlePerformances.every(validScore))))
+        !value.battlePerformances.every(belongs))))
     throw Error('查询服务未返回有效回放数据。');
 }
 

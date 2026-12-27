@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\//, (r) => r.abort());
 });
 
-for (const issue of ['wrong player', 'invalid date', 'missing sortie']) {
+for (const issue of ['wrong player', 'invalid date', 'missing sortie', 'unrelated score']) {
   test(`replay rejects ${issue} and the same query can recover`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -44,7 +44,9 @@ for (const issue of ['wrong player', 'invalid date', 'missing sortie']) {
           ? { nickname: 'SomeoneElse' }
           : issue === 'invalid date'
             ? { items: [{ ...item, startTime: 1e20 }] }
-            : { battlePerformances: [{ ...score, sortieVehicles: [null] }] };
+            : issue === 'unrelated score'
+              ? { battlePerformances: [score, { ...score, replayId: '2' }] }
+              : { battlePerformances: [{ ...score, sortieVehicles: [null] }] };
       return route.fulfill({ json: { ...result, ...bad } });
     });
     await page.goto('/replays/?nickname=Driver');

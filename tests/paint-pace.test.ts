@@ -53,6 +53,35 @@ test('a partial draw skips distant triangles, follows the camera and restores th
   assert.deepEqual([...source.index!.array], [...repeat(0), ...repeat(3)]);
 });
 
+test('partial draws keep near-plane crossings and respect reflected views with an offset', () => {
+  const camera = new T.PerspectiveCamera(90, 1, 0.1, 100);
+  const view = { camera, x: 50, y: 30, width: 400, height: 400 };
+  const field = { left: 340, low: 220, right: 360, top: 240 };
+  const source = new T.BufferGeometry();
+  source.setAttribute('position', new T.Float32BufferAttribute([
+    5, 0, 0, 6, 0, 0, 5, 1, 0,
+    -5, 0, 0, -6, 0, 0, -5, 1, 0,
+    9, 0, 9.95, 10, 0, 0, 9, 1, 0,
+    15, 0, -11, 10, 0, 0, 9, 1, 0,
+  ], 3));
+  const run = (start: number) => Array.from({ length: 768 }, (_, i) => start + (i % 3));
+  source.setIndex([0, 3, 6, 9].flatMap(run));
+  const mesh = new T.Mesh(source);
+  const scene = new T.Scene().add(mesh);
+  const partial = partialView();
+  for (const z of [10, -10]) {
+    camera.position.z = z;
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    partial(scene, view, field, () => {
+      const { index, drawRange } = mesh.geometry;
+      assert.deepEqual([...index!.array.slice(0, drawRange.count)],
+        (z > 0 ? [0, 6] : [3, 9]).flatMap(run));
+    });
+    assert.equal(mesh.geometry, source);
+  }
+});
+
 test('clipping reuses contained polygons and interpolates texture coordinates across an edge', () => {
   const triangle = [0, 0, 1, 0, 0, 2, 0, 1, 1, 0, 0, 2, 1, 0, 1];
   assert.equal(cut(triangle, 5, [1, 0, 0, 0]), triangle);

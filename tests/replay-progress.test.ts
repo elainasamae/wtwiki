@@ -37,6 +37,23 @@ const stats = (item: Replay, pending = false): BattlePerformance => ({
   playerCountries: ['usa'],
 });
 
+test('scores outside the returned battles cannot reach cards or totals, even in progress', async () => {
+  const result = { nickname: 'Driver', fetchedAt: 'now', items: [items[0]] };
+  for (const invalid of [
+    { latestBattle: stats(items[1]) },
+    { battlePerformances: [stats(items[0]), stats(items[1])] },
+  ]) {
+    const value = { ...result, ...invalid };
+    let shown = 0;
+    const body = [{ type: 'result', value }, { type: 'done', value }]
+      .map(update => JSON.stringify(update) + '\n').join('');
+    await assert.rejects(readReplayStream(new Response(body, {
+      headers: { 'Content-Type': 'application/x-ndjson' },
+    }), () => shown++), /有效回放数据/);
+    assert.equal(shown, 0);
+  }
+});
+
 test('all available battles fit in the final record regardless of network chunk boundaries', async () => {
   const battles = Array.from({ length: 1000 }, (_, i) => ({
     ...items[0], id: String(i + 1), startTime: 1700000000 - i,
