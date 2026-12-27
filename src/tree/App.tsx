@@ -1,5 +1,5 @@
 import { reviewLabel, watchExpandedTree } from '../shared/desktop-review';
-import { searchMatcher } from '../shared/search-key';
+import { treeMatcher } from '../shared/search-key';
 import { revealMatch } from '../shared/tablet';
 import { chineseVehicleNames, siteLanguage, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
@@ -312,7 +312,7 @@ export default function App() {
 
   const filteredTree = useMemo(() => {
     if (!activeTree) return null;
-    const matches = searchMatcher(query);
+    const matches = treeMatcher(query);
     return {
       ...activeTree,
       vehicles: activeTree.vehicles.filter(
@@ -371,7 +371,7 @@ export default function App() {
   const researchTargets =
     activeTree?.vehicles.filter(canResearch) ?? [];
   // Targets already on the list leave the menu, so the next pick is always one that can be added.
-  const matchesTarget = searchMatcher(targetQuery);
+  const matchesTarget = treeMatcher(targetQuery);
   const matchingTargets = researchTargets.filter(
     (vehicle) =>
       !targetIds.includes(vehicle.unit_id) &&

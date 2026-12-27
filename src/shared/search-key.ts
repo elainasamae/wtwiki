@@ -20,6 +20,14 @@ export function searchMatcher(query: string): (...names: unknown[]) => boolean {
   return (...names) => names.some((name) => { const text = plainText(name); return text.includes(typed) || joined.test(text); });
 }
 
+/** An ID separator by itself occurs in nearly every unit ID. Still allow literal punctuation in display names. */
+export function treeMatcher(query: string) {
+  const matches = searchMatcher(query);
+  const includeId = !!searchKey(query);
+  return (english: string | undefined, local: string | undefined, id: string) =>
+    matches(english, local, includeId ? id : undefined);
+}
+
 /** Chinese and Japanese text runs on without a space after a full stop or before the next word. */
 export const closeUp = <T,>(text: T) => typeof text === 'string' && /[\u3400-\u9fff]/.test(text) ? text.replace(/^ (?=[\u3400-\u9fff])/, '').replace(/。 +/g, '。') : text;
 

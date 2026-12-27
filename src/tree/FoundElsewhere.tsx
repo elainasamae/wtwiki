@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { searchMatcher } from '../shared/search-key';
+import { treeMatcher } from '../shared/search-key';
 import { uiText } from '../shared/site-language';
 import { replayCountries } from '../replays/countries';
 import { battleRatingLabel } from './battleRatings';
@@ -32,7 +32,7 @@ export default function FoundElsewhere(props: Props) {
   const [loaded, setLoaded] = useState(false);
   // The names of all vehicles are on the page already: the other trees (250 kB together) load only for a name that exists.
   const known = useMemo(() => {
-    const matches = searchMatcher(query);
+    const matches = treeMatcher(query);
     return (
       query.trim() !== '' &&
       Object.keys(names.vehicles).some((id) => matches(names.english?.[id], names.vehicles[id], id))
@@ -67,7 +67,7 @@ export default function FoundElsewhere(props: Props) {
   }, [known, loaded, countries, type]);
   const found = useMemo(() => {
     if (!known) return [];
-    const matches = searchMatcher(query);
+    const matches = treeMatcher(query);
     // This branch first, in each branch this nation, else as the flags stand.
     const place = (tree: TreeData) =>
       (tree.vehicle_type === type ? 0 : 2) + (tree.country_code === country ? 0 : 1);

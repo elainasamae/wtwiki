@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchMatcher } from '../src/shared/search-key';
+import { searchMatcher, treeMatcher } from '../src/shared/search-key';
+
+test('tree searches use unit IDs for meaningful queries and names for literal punctuation', () => {
+  const matches = (query: string) => treeMatcher(query)('T-90M', undefined, 'ussr_t_90m_2020');
+  for (const query of ['_', ' ＿ ', '__']) assert.equal(matches(query), false);
+  for (const query of ['-', ' ', 'ussr_t_90m', 't90m']) assert.equal(matches(query), true);
+});
 
 test('a vehicle is found however its name is joined', () => {
   for (const [typed, ...names] of [
