@@ -477,6 +477,29 @@ test('premium vehicle modifications are already unlocked and do not create resea
   await page.screenshot({ path: 'artifacts/verification/frontend-premium-modifications.png' });
 });
 
+test('phone tree tools restore keyboard focus and Escape closes one panel at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tree/');
+  await expect(page.locator('.vehicle-card').first()).toBeVisible();
+  const full = page.locator('.mt-expand');
+  await full.click();
+  const search = page.locator('.mt-search');
+  await search.click();
+  const field = page.getByRole('textbox', { name: '搜索载具', exact: true });
+  await field.fill('M2');
+  await page.getByRole('button', { name: '清空搜索' }).press('Enter');
+  await expect(field).toBeFocused();
+  await field.press('Escape');
+  await expect(search).toBeFocused();
+  const plan = page.locator('.quick-plan-button');
+  await plan.press('Enter');
+  await page.getByRole('textbox', { name: '搜索研发目标' }).press('Escape');
+  await expect(plan).toBeFocused();
+  await expect(full).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(full).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the open quick research panel never hides the last rows of the tree', async ({ page }) => {
   for (const [width, height] of [[1440, 900], [1280, 720], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -499,6 +522,7 @@ test('the open quick research panel never hides the last rows of the tree', asyn
       .toBe(true);
     // Closed again, the tree has no extra room left at the bottom.
     await page.getByRole('button', { name: '关闭快速研发' }).click();
+    await expect(page.locator('.quick-plan-button')).toBeFocused();
     await expect(page.locator('.plan-panel-room')).toHaveCount(0);
   }
 });

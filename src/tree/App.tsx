@@ -143,7 +143,9 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [cleared]);
   const viewport = useRef<HTMLDivElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   const flags = useRef<HTMLElement>(null);
+  const planTrigger = useRef<HTMLButtonElement>(null);
   const planPanel = useRef<HTMLElement>(null);
   const planBar = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -405,6 +407,10 @@ export default function App() {
       return { ...previous, selected: next, route: null };
     });
   }
+  function closeQuickPlan() {
+    setQuickPlanOpen(false);
+    planTrigger.current?.focus({ preventScroll: true });
+  }
   function selectRoute(target: Vehicle | Vehicle[]) {
     const targets = Array.isArray(target) ? target : [target];
     if (!activeTree || !targets.length) return;
@@ -425,7 +431,7 @@ export default function App() {
     setQuery('');
     setRank('all');
     setDetail(null);
-    setQuickPlanOpen(false);
+    if (planPanel.current) closeQuickPlan();
     setTargetId(targets[targets.length - 1].unit_id);
   }
   useEffect(() => {
@@ -546,6 +552,7 @@ export default function App() {
               <label className="search-field">
                 <Search size={16} />
                 <input
+                  ref={searchField}
                   aria-label={uiText("搜索载具")}
                   placeholder={uiText("搜索名称或载具 ID…")}
                   value={query}
@@ -556,7 +563,10 @@ export default function App() {
                 />
                 {query.trim() && <output>{filteredTree?.vehicles.length ?? '…'}</output>}
                 {uiText(query && (
-                  <button aria-label={uiText("清空搜索")} onClick={() => setQuery('')}>
+                  <button aria-label={uiText("清空搜索")} onClick={() => {
+                    setQuery('');
+                    searchField.current?.focus({ preventScroll: true });
+                  }}>
                     <X size={14} />
                   </button>
                 ))}
@@ -710,6 +720,7 @@ export default function App() {
           )}
           <div className={undoable ? 'plan-actions undoing' : 'plan-actions'}>
             <button
+              ref={planTrigger}
               className="quick-plan-button"
               disabled={!researchTargets.length}
               aria-expanded={quickPlanOpen}
@@ -761,7 +772,9 @@ export default function App() {
             id="quick-research-panel"
             aria-label={uiText("快速研发计算")}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') setQuickPlanOpen(false);
+              if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              closeQuickPlan();
             }}
           >
             <div className="plan-panel-header">
@@ -769,7 +782,7 @@ export default function App() {
                 <b>{uiText("快速研发")}</b>
                 <p>{uiText("选择一个或多个目标，自动补齐前置载具和等级解锁所需载具，计算资源合计。")}</p>
               </div>
-              <button aria-label={uiText("关闭快速研发")} onClick={() => setQuickPlanOpen(false)}>
+              <button aria-label={uiText("关闭快速研发")} onClick={closeQuickPlan}>
                 <X size={18} />
               </button>
             </div>
