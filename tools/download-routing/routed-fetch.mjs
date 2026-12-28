@@ -71,7 +71,7 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
   hosts=SOURCE_HOSTS,cooldownMs=15000,attemptTimeoutMs=3500,now=Date.now,log=()=>{},
   rateLimits=sharedRateLimits,rateLimitCooldownMs=DEFAULT_RATE_LIMIT_MS,onRateLimit=()=>{}}={}) {
   const circuits=new Map();
-  const counters={primary:0,fallback:0,local:0,blocked:0,primaryFailures:0,recovered:0,bytesPrimary:0,bytesFallback:0,bodyErrors:0,rateLimited:0,cooldownBlocked:0};
+  const counters={primary:0,fallback:0,direct:0,local:0,blocked:0,primaryFailures:0,recovered:0,bytesPrimary:0,bytesFallback:0,bytesDirect:0,bodyErrors:0,rateLimited:0,cooldownBlocked:0};
   function cooldownResponse(url,redirected,method) {
     const until=rateLimits.get(url.hostname);
     if(!until)return;
@@ -139,12 +139,13 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
       const limited=cooldownResponse(url,redirected,request.method);
       if(limited)return limited;
       const state=circuits.get(url.hostname);
-      const skipPrimary=replayable && state && now()<state.until;
-      const attempt=async(dispatcher,primary)=>{
+      const directOnly=PLAYER_HOSTS.has(url.hostname);
+      const skipPrimary=directOnly || (replayable && state && now()<state.until);
+      const attempt=async(dispatcher,route)=>{
         const controller=new AbortController();
         const signal=AbortSignal.any([request.signal,controller.signal]);
         // The player lookup has time limits of its own, and a login alone takes about four seconds.
-        const patient=!primary || PLAYER_HOSTS.has(url.hostname);
+        const patient=route!=='primary' || directOnly;
         const timer=setTimeout(()=>controller.abort(new DOMException('Download headers timeout','TimeoutError')),patient?20000:attemptTimeoutMs);
         const options={dispatcher,redirect:'manual',signal};
         if(body!==undefined)options.body=body;
@@ -162,20 +163,20 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
           }
           log({event:'download_rate_limited',host:url.hostname,until});
         }
-        log({event:'download_response',host:url.hostname,route:primary?'primary':'fallback',status:response.status});
+        log({event:'download_response',host:url.hostname,route,status:response.status});
         return response;
       };
       let response;
-      let responsePrimary=false;
+      let responseRoute=directOnly?'direct':'fallback';
       if(!skipPrimary){
         counters.primary++;
         try {
-          response=await attempt(primaryDispatcher,true);responsePrimary=true;
+          response=await attempt(primaryDispatcher,'primary');responseRoute='primary';
           // A refusal of a public profile or of the site's own game account must not be retried from a different egress.
-          const profileDenied=response.status===403 && (PLAYER_HOSTS.has(url.hostname) ||
+          const profileDenied=response.status===403 && (directOnly ||
             url.hostname==='warthunder.com' && /^\/zh\/community\/userinfo\/?$/.test(url.pathname));
           if(replayable && !profileDenied && (RETRY.has(response.status)||response.status>=500)){
-            await response.body?.cancel();response=undefined;responsePrimary=false;throw Error('PRIMARY_STATUS');
+            await response.body?.cancel();response=undefined;responseRoute='fallback';throw Error('PRIMARY_STATUS');
           }
           if(state){circuits.delete(url.hostname);counters.recovered++;}
         }catch(error){
@@ -190,23 +191,25 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
         // A concurrent request may have received 429 while the primary failed.
         const limited=cooldownResponse(url,redirected,request.method);
         if(limited)return limited;
-        counters.fallback++;response=await attempt(directDispatcher,false);
+        if(directOnly){counters.direct++;responseRoute='direct';}else{counters.fallback++;responseRoute='fallback';}
+        response=await attempt(directDispatcher,responseRoute);
       }
       if(!REDIRECT.has(response.status)||!response.headers.has('location')||redirectMode==='manual'){
         if(redirected)Object.defineProperty(response,'redirected',{value:true,configurable:true});
         if(response.body){
           const source=response.body.getReader();
+          const bytesKey=responseRoute==='primary'?'bytesPrimary':responseRoute==='direct'?'bytesDirect':'bytesFallback';
           const stream=new ReadableStream({
             async pull(controller){
               try{
                 const part=await source.read();
                 if(part.done){controller.close();return;}
-                counters[responsePrimary?'bytesPrimary':'bytesFallback']+=part.value.byteLength;
+                counters[bytesKey]+=part.value.byteLength;
                 controller.enqueue(part.value);
               }catch(error){
                 counters.bodyErrors++;
-                if(responsePrimary && response.status!==429 && !request.signal.aborted)circuits.set(url.hostname,{until:now()+cooldownMs});
-                log({event:'download_body_failed',host:url.hostname,route:responsePrimary?'primary':'fallback'});
+                if(responseRoute==='primary' && response.status!==429 && !request.signal.aborted)circuits.set(url.hostname,{until:now()+cooldownMs});
+                log({event:'download_body_failed',host:url.hostname,route:responseRoute});
                 controller.error(error);
               }
             },

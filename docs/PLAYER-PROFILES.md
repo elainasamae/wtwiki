@@ -70,7 +70,7 @@
 ## 发布
 
 1. 在 `/etc/wt-site.env` 加入服务账号变量。
-2. 更新 `/opt/wt-download-routing/` 的 `policy.mjs`（允许访问上述主机）和 `routed-fetch.mjs`（登录不受 3.5 秒限制、403 不换出口）。缺少这一步时全部查询都是 `unavailable`。
+2. 更新 `/opt/wt-download-routing/` 的 `policy.mjs`（允许访问上述主机）和 `routed-fetch.mjs`（玩家主机仅直连不走代理、登录不受 3.5 秒限制、403 不换出口）。缺少这一步时全部查询都是 `unavailable`。
 3. 发布前端与新的 `site-server.mjs`，重启 `wt-site`。线上页面若沿用旧样式表，需要一并带上 `player.css` 里 `.career-*`、`.player-name`、`.player-suggestions` 的规则。
 
 检查：`npx tsx --test tests/player-stats.test.ts tests/gaijin-account.test.ts tests/data-block.test.ts tests/map-download-routing.test.mjs`、`node --test tools/download-routing/routing.test.mjs`、`npx playwright test tests/browser/player-lookup.spec.ts`。
