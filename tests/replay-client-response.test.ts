@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readReplayResponse } from '../src/replays/client-response';
+import { readReplayResponse, readReplayStream } from '../src/replays/client-response';
+import { fetchReplayTracks } from '../src/replays/tracks-client';
 test('replay client rejects gateway HTML with a Chinese timeout message instead of parsing it', async () => {
   await assert.rejects(
     readReplayResponse(
@@ -52,7 +53,40 @@ test('Safari DOMException SyntaxError is normalized while aborts remain cancella
 });
 
 test('replay error bodies keep user messages but not filesystem or parser diagnostics', async () => {
-  for (const error of ['目录 C:\\site\\private.db', '读取 tree-data.json 失败', 'ENOENT', 'bad\n at handler:5', '/var/replays', '  ', '<html>']) {
+  for (const error of ['Bad Gateway', '目录 C:\\site\\private.db', '读取 tree-data.json 失败', 'ENOENT', 'bad\n at handler:5', '/var/replays', '  ', '<html>']) {
     await assert.rejects(readReplayResponse(Response.json({ error }, { status: 503 })), /服务暂时不可用/);
   }
+});
+
+const headers = { 'Content-Type': 'application/x-ndjson' };
+
+test('stream and track errors use translatable messages even for gateway or browser failures', async (t) => {
+  const line = '{"type":"error","error":"Service Unavailable"}\n';
+  await assert.rejects(readReplayStream(new Response(line, { headers }), () => {}), /回放查询服务暂时不可用/);
+  const request = t.mock.method(globalThis, 'fetch', async (): Promise<Response> => { throw new TypeError('Failed to fetch'); });
+  const read = () => fetchReplayTracks('123456', () => {});
+  await assert.rejects(read(), /回放读取失败/);
+  for (const body of [line, '无效 JSON\n', 'null\n']) {
+    request.mock.mockImplementation(async () => new Response(body, { headers }));
+    await assert.rejects(read(), /回放读取失败/);
+  }
+  request.mock.mockImplementation(async () => Response.json({ error: '正在解析其他回放，请稍后再试。' }, { status: 429 }));
+  await assert.rejects(read(), /正在解析其他回放/);
+});
+
+test('an interrupted track reader releases its stream and keeps user cancellation distinct', async (t) => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('{"progress":1}\nbroken\n')); },
+    cancel() { cancelled = true; },
+  });
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(body, { headers }));
+  const progress: number[] = [];
+  await assert.rejects(fetchReplayTracks('123456', n => progress.push(n)), /回放读取失败/);
+  assert.deepEqual(progress, [1]);
+  assert.equal(cancelled, true);
+  const controller = new AbortController();
+  controller.abort();
+  request.mock.mockImplementation(async () => { throw controller.signal.reason; });
+  await assert.rejects(fetchReplayTracks('123456', () => {}, false, controller.signal), { name: 'AbortError' });
 });

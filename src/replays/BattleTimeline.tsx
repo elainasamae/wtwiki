@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ListOrdered, RotateCcw } from 'lucide-react';
 import type { BattleTimeline as Timeline } from './core';
 import { readReplayResponse } from './client-response';
+import { replayMessage } from './client-error';
 import { parseVehicleStats } from './vehicle-statistics';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import type { BattlePrResult, VehicleBattleStats } from './core';
@@ -95,9 +96,7 @@ export function BattleTimeline({
       setError(
         e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
           ? '读取事件超时，请稍后重试。'
-          : e instanceof TypeError || e instanceof SyntaxError
-            ? '无法连接详细战绩服务，请稍后重试。'
-            : (e as Error).message,
+          : replayMessage(e, '无法连接详细战绩服务，请稍后重试。'),
       );
     } finally {
       if (!controller.signal.aborted) setLoading(false);

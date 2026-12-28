@@ -15,6 +15,7 @@ import { recentNicknames, rememberNickname, saveSettings, savedSettings } from '
 import { readBinding } from '../shared/game-binding';
 import type { VehicleBattleStats } from './core';
 import { readReplayStream } from './client-response';
+import { replayMessage } from './client-error';
 import {
   durationLabel,
   modeLabels,
@@ -459,9 +460,7 @@ export default function ReplayPage() {
       setError(
         failure instanceof Error && ['TimeoutError', 'AbortError'].includes(failure.name)
           ? '查询超时，请稍后重试。'
-          : failure instanceof TypeError || failure instanceof SyntaxError
-            ? '无法连接回放查询服务，请稍后重试。'
-            : (failure as Error).message,
+          : replayMessage(failure, '无法连接回放查询服务，请稍后重试。'),
       );
     } finally {
       if (active.current === controller) {
