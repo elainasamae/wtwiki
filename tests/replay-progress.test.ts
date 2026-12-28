@@ -271,6 +271,18 @@ test('filtered streaming counts only available scores, including zero; detail fa
   );
 });
 
+test('an empty country filter preserves the scan count without announcing nonexistent details', async () => {
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 5, mode: 'all', country: 'china' },
+    async () => items.slice(0, 3),
+    async item => stats(item),
+    true, true, new AbortController().signal, Date.now, () => false,
+  );
+  const result = await readReplayStream(response, update => assert.notEqual(update.phase, 'details'));
+  assert.deepEqual(result.items, []);
+  assert.deepEqual(result.performanceFilter, { requested: 5, scanned: 3, stopped: 'end' });
+});
+
 test('a detail timeout keeps the scoreboard without reporting a completed lookup', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const response = streamReplayResults(

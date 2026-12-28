@@ -145,6 +145,12 @@ export function streamReplayResults(
             query,
           );
         }
+        // An empty search has no cards to enrich. Do not announce 0 / 0 details.
+        if (!result.items.length) {
+          if (showStats) result.battlePerformances = [];
+          emit({ type: 'done', value: withCardFields(result, query.limit) });
+          return;
+        }
         update('details', 0);
         await workers(
           result.items.filter((i) => stats.get(i.id)?.status === 'available'),
