@@ -130,8 +130,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .maps-hint { font-size: 11px; color: var(--muted); }
 
 /* Replay tracks */
-.maps-replay { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); }
-.maps-replay input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 0; outline: none; font-size: 13px; }
+.maps-replay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); }
+.maps-replay > input { flex: 1 1 160px; min-width: 0; border: 0; background: transparent; padding: 6px 0; outline: none; font-size: 13px; }
 .maps-replay select { max-width: 200px; padding: 6px 8px; font-size: 13px; }
 .maps-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 600; white-space: nowrap; }
 .maps-primary:hover:not(:disabled) { background: var(--accent-hover); color: var(--accent-contrast); }
@@ -209,10 +209,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .maps-overlay, .maps-corner { position: static; margin-top: 8px; }
   .maps-layers { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .maps-hint { display: none; }
-  .maps-replay { flex-wrap: wrap; }
-  .maps-replay input { flex-basis: calc(100% - 30px); }
-  .maps-replay select { flex: 1; max-width: none; min-height: 40px; }
-  .maps-replay .maps-primary { min-height: 40px; }
+  .maps-replay > input { flex-basis: calc(100% - 30px); min-height: 40px; font-size: 16px; }
+  .maps-replay select { flex: 1 1 150px; min-width: 0; max-width: 100%; min-height: 40px; font-size: 16px; }
+  .maps-replay button, .maps-replay-toggle { min-height: 40px; min-width: 40px; }
   .maps-layers label { min-height: 36px; }
 }
 
