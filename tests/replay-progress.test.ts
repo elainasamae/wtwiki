@@ -113,6 +113,28 @@ test('all 1000 battles fit the stream budget with and without a scoreboard filte
   }
 });
 
+test('late scores follow card order across batches without changing earlier snapshots', async () => {
+  const base = { nickname: 'Driver', fetchedAt: 'now' };
+  const patch = (item: Replay) => ({ type: 'patch', item, performance: stats(item) });
+  const records = [
+    { type: 'result', value: { ...base, items: [items[0], items[2]] } },
+    patch(items[2]),
+    { type: 'batch', value: { ...base, items: [items[1]] } },
+    patch(items[1]),
+    patch(items[0]),
+    patch(items[2]),
+    { type: 'done', value: { ...base, items: items.slice(0, 3) } },
+  ];
+  const snapshots: { replayId: string }[][] = [];
+  const body = records.map(record => JSON.stringify(record) + '\n').join('');
+  await readReplayStream(new Response(body, {
+    headers: { 'Content-Type': 'application/x-ndjson' },
+  }), update => snapshots.push(update.value.battlePerformances ?? []));
+  assert.deepEqual(snapshots.map(scores => scores.map(score => score.replayId)), [
+    [], ['18'], ['18'], ['19', '18'], ['20', '19', '18'], ['20', '19', '18'],
+  ]);
+});
+
 test('an appended replay batch cannot replace cards or mix queries', async () => {
   const value = { nickname: 'Driver', fetchedAt: 'now', items: [items[0]] };
   const page = { ...value, items: [items[1]] };
