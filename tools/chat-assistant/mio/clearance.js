@@ -60,7 +60,7 @@ export function restingSpot({width,top,bottom,size,x,y,sidebar,slot}, obstacles)
 }
 
 const controls=[
-  'button','a[href]','input','textarea','select','summary','[role=button]',
+  'button','a[href]','input','label','textarea','select','summary','[role=button]',
   '[role=link]','[role=tab]','[role=option]','.market-table thead','.market-table tbody tr',
   '#quick-research-panel','.missile-picker .panel-heading','.missile-picker .selected-heading',
   '.missile-picker .selected-missile','.missile-app .conditions .panel-heading',

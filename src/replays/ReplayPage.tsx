@@ -3,7 +3,7 @@ import { uiText } from '../shared/site-language';
 import { OfficialPlayerProfile } from '../shared/OfficialPlayerProfile';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import { SiteHeader } from '../shared/SiteHeader';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, ExternalLink, Film, Search, X } from 'lucide-react';
 import { deviceTimeZone, formatLocalDateTime, formatLocalTime } from '../shared/local-time';
 import { missionLabel } from './mission-label';
@@ -23,6 +23,7 @@ import {
   vehicleLabels,
   type ReplayResult,
   type BattlePerformance,
+  type Replay,
   replayLimits,
   ALL_AVAILABLE,
   replayTimeoutMs,
@@ -153,6 +154,122 @@ function Scoreboard({
   );
 }
 
+/**
+ * One battle. A query can bring some hundred of them, and each is only drawn anew when something in it has changed: not with
+ * every letter in the form, nor with every other battle that is being completed.
+ */
+const ReplayCard = memo(function ReplayCard({
+  item,
+  stats,
+  nickname,
+  reading,
+  onStatistics,
+}: {
+  item: Replay;
+  stats: BattlePerformance | undefined;
+  nickname: string;
+  /** Its score may still come. */
+  reading: boolean;
+  onStatistics: (id: string, value: VehicleBattleStats) => void;
+}) {
+  return (
+    <article className="replay-card">
+      <div className="replay-card-title">
+        <span className="replay-icon">
+          <Film size={20} />
+        </span>
+        <div>
+          <div className="replay-mission-row">
+            <h3 title={uiText(item.mission)}>
+              {uiText(missionLabel(item.mission, item.vehicleType))}
+            </h3>
+            {stats?.status === 'available' && (
+              <small
+                className={`replay-outcome replay-outcome-${stats.outcome || 'unknown'}`}
+                title={
+                  uiText(stats.outcomeReason ||
+                  (stats.outcome === 'unknown'
+                    ? '回放的结束票数不足以确认胜负，或结果读取暂时失败；重新查询会再次尝试'
+                    : undefined))
+                }
+              >
+                {uiText(stats.outcome === 'victory'
+                  ? '胜利'
+                  : stats.outcome === 'defeat'
+                    ? '失败'
+                    : stats.detailsPending
+                      ? '胜负读取中…'
+                      : '胜负无法确认')}
+              </small>
+            )}
+            <small
+              className="replay-room-rating"
+              title={
+                uiText(item.roomBattleRating == null
+                  ? stats?.status === 'unavailable'
+                    ? stats.reason
+                    : '此回放缺少可验证的完整匹配权重，无法确认房间最高值'
+                  : item.roomBattleRatingEstimated
+                    ? '部分玩家汇总权重缺失，此值取同一回放内已计入载具的最高权重，可能存在阵容调整差异'
+                    : '按本局双方玩家的最高分房权重计算')
+              }
+            >
+              {uiText(typeof item.roomBattleRating === 'number' &&
+              Number.isFinite(item.roomBattleRating)
+                ? `分房权重${item.roomBattleRatingEstimated ? '约' : ''} ${item.roomBattleRating.toFixed(1)}`
+                : reading
+                  ? '权重读取中…'
+                  : '权重未提供')}
+            </small>
+            {(item.playerCountries ?? [])
+              .filter((id) => replayCountries[id])
+              .map((id) => (
+                <small className="replay-country" key={id}>
+                  <img src={replayCountries[id].flag} alt="" />
+                  {uiText(replayCountries[id].name)}
+                </small>
+              ))}
+          </div>
+          <time
+            dateTime={new Date(item.startTime * 1000).toISOString()}
+            title={uiText(`按设备时区 ${deviceTimeZone()} 显示`)}
+          >
+            {uiText(formatLocalDateTime(item.startTime * 1000))}
+          </time>
+        </div>
+      </div>
+      <div className="replay-card-meta">
+        <span>{uiText(modeLabels[item.mode] || item.mode || '模式未提供')}</span>
+        {uiText(item.vehicleType && (
+          <span>{uiText(vehicleLabels[item.vehicleType] || item.vehicleType)}</span>
+        ))}
+        <span>
+          <Clock size={14} />
+          {uiText(durationLabel(item.duration))}
+        </span>
+      </div>
+      <a
+        className="replay-open"
+        href={item.url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >{uiText("打开回放 ")}<ExternalLink size={16} />
+      </a>
+      {stats && (
+        <Scoreboard
+          key={`${nickname}:${item.id}`}
+          nickname={nickname}
+          onStatistics={onStatistics}
+          stats={stats}
+        />
+      )}
+      {item.vehicleType !== 'aircraft' && (
+        <SuspicionCheck replayId={item.id} nickname={nickname} />
+      )}
+    </article>
+  );
+});
+
 const SETTINGS_KEY = 'wt-replay-settings';
 export default function ReplayPage() {
   const names = useVehicleNames();
@@ -205,7 +322,8 @@ export default function ReplayPage() {
     vehicleField = useRef<HTMLInputElement>(null);
   const nameProblem = fieldProblem({ nickname }),
     vehicleProblem = vehicle.trim() ? fieldProblem({ vehicle: names.replayFilter(vehicle.trim()) }) : '';
-  const problems = checked ? [nameProblem, vehicleProblem].filter(Boolean) : [];
+  const wrongName = checked && !!nameProblem,
+    wrongVehicle = checked && !!vehicleProblem;
   const filtering = !!(country || vehicle.trim() || fromDate || toDate);
   const presets: [string, string, string][] = [
     ['不限', '', ''],
@@ -217,9 +335,28 @@ export default function ReplayPage() {
   const [profileNickname, setProfileNickname] = useState('');
   const [result, setResult] = useState<ReplayResult | null>(null);
   const [statistics, setStatistics] = useState<Record<string, VehicleBattleStats>>({});
-  function recordStatistics(id: string, value: VehicleBattleStats) {
-    setStatistics((previous) => ({ ...previous, [id]: value }));
-  }
+  const recordStatistics = useCallback(
+    (id: string, value: VehicleBattleStats) => setStatistics((previous) => ({ ...previous, [id]: value })),
+    [],
+  );
+  const scores = useMemo(() => {
+    const latest = result?.latestBattle;
+    const all = new Map<string, BattlePerformance>(latest ? [[latest.replayId, latest]] : []);
+    // The first one counts, should a battle ever come twice.
+    for (const stats of [...(result?.battlePerformances ?? [])].reverse()) all.set(stats.replayId, stats);
+    return all;
+  }, [result]);
+  /** What the vehicle field offers: those of the battles shown. */
+  const flown = useMemo(
+    () => [
+      ...new Set(
+        (result?.battlePerformances ?? []).flatMap((stats) =>
+          stats.status === 'available' ? (stats.sortieVehicles ?? []).map((v) => names.label(v.id, v.name)) : [],
+        ),
+      ),
+    ],
+    [result, names],
+  );
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
@@ -344,10 +481,13 @@ export default function ReplayPage() {
             <p>{uiText("输入完整昵称，查找最近完成的战斗。")}</p>
           </div>
         </div>
-        <form className="replay-search" onSubmit={(event) => void search(event)}>
+        {/* An empty or wrong field says so right below itself in the language of the page, for both buttons: no bubble of the browser,
+            and on a phone nothing that stands below the screen. */}
+        <form className="replay-search" noValidate onSubmit={(event) => void search(event)}>
           <label className="replay-name">{uiText("玩家昵称")}<input
               ref={nameField}
-              aria-invalid={(checked && !!nameProblem) || undefined}
+              aria-invalid={wrongName || undefined}
+              aria-describedby={wrongName ? 'wt-name-error' : undefined}
               required
               maxLength={64}
               autoComplete="off"
@@ -357,6 +497,9 @@ export default function ReplayPage() {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
+            {wrongName && (
+              <span id="wt-name-error" role="alert" className="uid-form-error">{uiText(nameProblem)}</span>
+            )}
             <datalist id="replay-recent-nicknames">
               {[...new Set([...(bound ? [bound] : []), ...recent])].map((name) => (
                 <option key={name} value={name} />
@@ -410,7 +553,8 @@ export default function ReplayPage() {
             <div className="replay-filter-grid">
               <label>{uiText("载具")}<input
                   ref={vehicleField}
-                  aria-invalid={(checked && !!vehicleProblem) || undefined}
+                  aria-invalid={wrongVehicle || undefined}
+                  aria-describedby={wrongVehicle ? 'wt-vehicle-error' : undefined}
                   value={vehicle}
                   maxLength={64}
                   autoComplete="off"
@@ -420,16 +564,11 @@ export default function ReplayPage() {
                   placeholder={uiText("名称或编号，如 F-15、苏-30、T-90M")}
                   onChange={(e) => setVehicle(e.target.value)}
                 />
+                {wrongVehicle && (
+                  <span id="wt-vehicle-error" role="alert" className="uid-form-error">{uiText(vehicleProblem)}</span>
+                )}
                 <datalist id="replay-vehicle-options">
-                  {[
-                    ...new Set(
-                      (result?.battlePerformances ?? []).flatMap((stats) =>
-                        stats.status === 'available'
-                          ? (stats.sortieVehicles ?? []).map((v) => names.label(v.id, v.name))
-                          : [],
-                      ),
-                    ),
-                  ].map((name) => (
+                  {flown.map((name) => (
                     <option key={name} value={name} />
                   ))}
                 </datalist>
@@ -527,11 +666,6 @@ export default function ReplayPage() {
         <OfficialPlayerProfile nickname={profileNickname} />
         <p className="replay-help">{uiText("保留完整昵称及 @live / @psn 等后缀。点击回放后，在官网选择开始播放，并保持游戏客户端已启动。")}</p>
         <div aria-live="polite" aria-busy={loading}>
-          {problems.length > 0 && (
-            <div className="replay-message replay-error" role="alert">
-              {problems.map((problem) => <div key={problem}>{uiText(problem)}</div>)}
-            </div>
-          )}
           {uiText(error && (
             <div className="replay-message replay-error" role="alert">
               {uiText(error)}
@@ -548,7 +682,7 @@ export default function ReplayPage() {
               {uiText(progress)}
             </div>
           ))}
-          {!loading && !error && !problems.length && !result && (
+          {!loading && !error && !result && (
             <div className="replay-empty">
               <Film size={34} />
               <h2>{uiText("查找一名玩家的最近战斗")}</h2>
@@ -592,111 +726,16 @@ export default function ReplayPage() {
               )}
               <div className="replay-list">
                 {result.items.map((item) => {
-                  const stats =
-                    result.battlePerformances?.find((entry) => entry.replayId === item.id) ||
-                    (result.latestBattle?.replayId === item.id ? result.latestBattle : undefined);
+                  const stats = scores.get(item.id);
                   return (
-                    <article className="replay-card" key={item.id}>
-                      <div className="replay-card-title">
-                        <span className="replay-icon">
-                          <Film size={20} />
-                        </span>
-                        <div>
-                          <div className="replay-mission-row">
-                            <h3 title={uiText(item.mission)}>
-                              {uiText(missionLabel(item.mission, item.vehicleType))}
-                            </h3>
-                            {stats?.status === 'available' && (
-                              <small
-                                className={`replay-outcome replay-outcome-${stats.outcome || 'unknown'}`}
-                                title={
-                                  uiText(stats.outcomeReason ||
-                                  (stats.outcome === 'unknown'
-                                    ? '回放的结束票数不足以确认胜负，或结果读取暂时失败；重新查询会再次尝试'
-                                    : undefined))
-                                }
-                              >
-                                {uiText(stats.outcome === 'victory'
-                                  ? '胜利'
-                                  : stats.outcome === 'defeat'
-                                    ? '失败'
-                                    : stats.detailsPending
-                                      ? '胜负读取中…'
-                                      : '胜负无法确认')}
-                              </small>
-                            )}
-                            <small
-                              className="replay-room-rating"
-                              title={
-                                uiText(item.roomBattleRating == null
-                                  ? stats?.status === 'unavailable'
-                                    ? stats.reason
-                                    : '此回放缺少可验证的完整匹配权重，无法确认房间最高值'
-                                  : item.roomBattleRatingEstimated
-                                    ? '部分玩家汇总权重缺失，此值取同一回放内已计入载具的最高权重，可能存在阵容调整差异'
-                                    : '按本局双方玩家的最高分房权重计算')
-                              }
-                            >
-                              {uiText(typeof item.roomBattleRating === 'number' &&
-                              Number.isFinite(item.roomBattleRating)
-                                ? `分房权重${item.roomBattleRatingEstimated ? '约' : ''} ${item.roomBattleRating.toFixed(1)}`
-                                : loading && !stats
-                                  ? '权重读取中…'
-                                  : '权重未提供')}
-                            </small>
-                            {(item.playerCountries ?? [])
-                              .filter((id) => replayCountries[id])
-                              .map((id) => (
-                                <small className="replay-country" key={id}>
-                                  <img src={replayCountries[id].flag} alt="" />
-                                  {uiText(replayCountries[id].name)}
-                                </small>
-                              ))}
-                          </div>
-                          <time
-                            dateTime={new Date(item.startTime * 1000).toISOString()}
-                            title={uiText(`按设备时区 ${deviceTimeZone()} 显示`)}
-                          >
-                            {uiText(formatLocalDateTime(item.startTime * 1000))}
-                          </time>
-                        </div>
-                      </div>
-                      <div className="replay-card-meta">
-                        <span>{uiText(modeLabels[item.mode] || item.mode || '模式未提供')}</span>
-                        {uiText(item.vehicleType && (
-                          <span>{uiText(vehicleLabels[item.vehicleType] || item.vehicleType)}</span>
-                        ))}
-                        <span>
-                          <Clock size={14} />
-                          {uiText(durationLabel(item.duration))}
-                        </span>
-                      </div>
-                      <a
-                        className="replay-open"
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >{uiText("打开回放 ")}<ExternalLink size={16} />
-                      </a>
-                      {(result.battlePerformances?.find((stats) => stats.replayId === item.id) ||
-                        (result.latestBattle?.replayId === item.id
-                          ? result.latestBattle
-                          : undefined)) && (
-                        <Scoreboard
-                          key={`${result.nickname}:${item.id}`}
-                          nickname={result.nickname}
-                          onStatistics={recordStatistics}
-                          stats={
-                            (result.battlePerformances?.find(
-                              (stats) => stats.replayId === item.id,
-                            ) || result.latestBattle)!
-                          }
-                        />
-                      )}
-                      {item.vehicleType !== 'aircraft' && (
-                        <SuspicionCheck replayId={item.id} nickname={result.nickname} />
-                      )}
-                    </article>
+                    <ReplayCard
+                      key={item.id}
+                      item={item}
+                      stats={stats}
+                      nickname={result.nickname}
+                      reading={loading && !stats}
+                      onStatistics={recordStatistics}
+                    />
                   );
                 })}
               </div>

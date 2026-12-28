@@ -1663,7 +1663,7 @@ export default function VehicleDetails({
   const [data, setData] = useState<JsonObject | null>(null);
   const [dictionary, setDictionary] = useState<ModNames | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [copied, setCopied] = useState('');
   // Start the two-step manifest lookup as soon as the user aims at the tab.
@@ -1675,7 +1675,8 @@ export default function VehicleDetails({
     if (type === 'aviation' || type === 'helicopter')
       void readJson('vehicle-details/index.json').catch(() => {});
   }, [type]);
-  useEffect(() => {
+  // A layout effect: closed while it is still in the page, the dialog gives the focus back to the card it was opened from.
+  useLayoutEffect(() => {
     const current = dialog.current;
     current?.showModal();
     const overflow = document.body.style.overflow;
@@ -1688,7 +1689,7 @@ export default function VehicleDetails({
   useEffect(() => {
     let alive = true;
     setData(null);
-    setError('');
+    setError(false);
     setLoading(tab !== 'basic');
     if (tab !== 'basic') {
       Promise.all([
@@ -1702,9 +1703,9 @@ export default function VehicleDetails({
             setLoading(false);
           }
         })
-        .catch((error) => {
+        .catch(() => {
           if (alive) {
-            setError(error.message);
+            setError(true);
             setLoading(false);
           }
         });
@@ -1864,7 +1865,7 @@ export default function VehicleDetails({
             </div>
           ) : error ? (
             <div role="alert" className="empty-detail">
-              <p>{uiText(error)}</p>
+              <p>{uiText("数据读取失败")}</p>
               <button onClick={() => setRetry((value) => value + 1)}>{uiText("重试")}</button>
             </div>
           ) : tab === 'basic' ? (

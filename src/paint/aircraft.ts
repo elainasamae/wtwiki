@@ -1,3 +1,4 @@
+import { wrong } from './pictures';
 import * as T from 'three';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import type { Layer } from './brush';
@@ -92,7 +93,7 @@ export function picture(image: string) {
   let found = pictures.get(image);
   if (!found) {
     found = fetch(FOLDER + 'textures/' + image).then(async (answer) => {
-      if (!answer.ok) throw Error('原始贴图加载失败，请重试');
+      if (!answer.ok) throw wrong('原始贴图加载失败，请重试');
       return createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none' });
     });
     // Another try may have more luck.
@@ -202,7 +203,7 @@ export async function aircraftZip(layers: Map<Part, Layer>, id: string, more: Zi
       '',
     ].join('\r\n');
   }
-  if (!any) throw Error('请先在可绘制区域添加图案。');
+  if (!any) throw wrong('请先在可绘制区域添加图案。');
   files[id + '.blk'] = strToU8(config);
   return zipSync({ [folder]: { ...files, ...more } }, { level: 3 });
 }

@@ -10,6 +10,7 @@ const icons: Record<number, string | null> = {
   1: 'https://static-ggc.gaijin.net/units/fr_amx_elc_901.png',
   2: 'https://wt-ugc.cdn.gaijin.net/th/zp/broken.icon.jpg',
   3: 'http://169.254.169.254/latest/meta-data',
+  4: null,
 };
 const pool = {
   async execute(_sql: string, values: unknown[]): Promise<[unknown, unknown]> {
@@ -26,6 +27,8 @@ const png = async (w: number, h: number) => {
 test('only the market CDNs are picture sources', () => {
   assert.equal(iconSource('https://static-ggc.gaijin.net/units/a.png'), 'https://static-ggc.gaijin.net/units/a.png');
   assert.equal(iconSource('https://cdn-live.warthunder.com/uploads/x/Cover.jpg'), 'https://cdn-live.warthunder.com/uploads/x/Cover.jpg');
+  // Older skins (item 912609) still have their picture on the site's former file server, with a space and a "!" in its name.
+  assert.equal(iconSource('https://staticfiles.warthunder.com/upload/image/!2016/April/a%20b.png'), 'https://staticfiles.warthunder.com/upload/image/!2016/April/a%20b.png');
   for (const bad of ['http://static-ggc.gaijin.net/a.png', 'https://static-ggc.gaijin.net:8443/a.png', 'https://user@wt-ugc.cdn.gaijin.net/a', 'https://evil.example/a.png', 'not a url', null])
     assert.equal(iconSource(bad), null);
 });
@@ -51,10 +54,16 @@ test('pictures are shrunk once, kept on disk and failures are not retried at onc
     assert.deepEqual([image.width, image.height], [96, 72]);
     assert.equal((await get('1')).status, 200);
     assert.equal(readdirSync(dir).filter((f) => f.endsWith('.webp')).length, 1);
-    assert.equal((await get('2')).status, 404);
-    assert.equal((await get('2')).status, 404);
-    // Not a market CDN, unknown or invalid ids: never fetched.
-    for (const id of ['3', '99', 'x', '-1']) assert.equal((await get(id)).status, 404);
+    // An item whose picture is gone, on no market CDN or not given gets the stand-in instead of an error, for an hour only.
+    for (const id of ['2', '2', '3', '4']) {
+      const stand = await get(id);
+      assert.deepEqual([stand.status, stand.headers.get('Content-Type'), stand.headers.get('Cache-Control')], [200, 'image/webp', 'public, max-age=3600'], id);
+      const blank = await loadImage(Buffer.from(await stand.arrayBuffer()));
+      assert.deepEqual([blank.width, blank.height], [96, 72]);
+    }
+    assert.equal(readdirSync(dir).filter((f) => f.endsWith('.webp')).length, 1);
+    // Unknown and invalid ids stay errors; none of these is fetched.
+    for (const id of ['99', 'x', '-1']) assert.equal((await get(id)).status, 404);
     assert.deepEqual(fetched, [icons[1], icons[2]]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

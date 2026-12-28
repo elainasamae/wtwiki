@@ -15,6 +15,11 @@ export interface Application {
   reason: string;
   evidence: string;
 }
+/** What a search compares. A UID or name copied from a chat can bring invisible characters or full-width figures with it. */
+export const searchText = (value: string) => value.normalize('NFKC').replace(/\p{Cf}/gu, '').trim().toLocaleLowerCase();
+export const matchesPlayer = (player: Pick<PublicPlayer, 'uid' | 'aliases' | 'reason'>, query: string) =>
+  searchText(`${player.uid} ${player.aliases.join(' ')} ${player.reason}`).includes(searchText(query));
+
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('黑名单格式不正确');

@@ -99,6 +99,9 @@ function installMio(host,root,fab,panel){
     }catch{}
     return null;
   }
+  // On a phone the whole figure stands on the page's content. Until the visitor puts it somewhere it leans in from the
+  // right edge, and a tap opens the chat at once.
+  let aside=false;
   let pos=restore(),key=storeKey(),drag=null,box,at={x:0,y:0},ignoreUntil=0,queued=0;
   function move(x,y,dragging=false){
     const over=dragging?box.size*.55:0;
@@ -155,13 +158,17 @@ function installMio(host,root,fab,panel){
       if(r&&r.top>top+size+10&&r.top<h&&r.bottom>0&&r.right>=w-size-14)bottom=Math.min(bottom,r.top-5);
     }
     size=Math.max(52,Math.min(size,w-16,bottom-top));
+    const lean=!pos&&!drag?.moved&&!carry&&panel.hidden&&sizeKey()==='narrow';
+    if(aside&&!lean){aside=false;if(!pos?.[2])presence.reset()}
+    // As high as what shows of the leaning figure (presence.js).
+    if(lean)size=Math.min(size,66);
     // Explicit drag and dock positions take precedence. Avoidance only
     // changes the default and never feeds back into the saved coordinates.
     let spot;
     if(drag||carry)size=box.size;
-    else if(!pos&&panel.hidden&&!presence.away()){
+    else if(!pos&&panel.hidden&&(lean||!presence.away())){
       spot=MioClearance.place({width:w,top:Math.ceil(top),bottom:Math.floor(bottom),
-        size,x:w-size-5-(w>720?9:1),y:Math.floor(bottom-size),sidebar:side?header:null});
+        size,x:lean?w-size:w-size-5-(w>720?9:1),y:Math.floor(bottom-size),sidebar:side?header:null});
       size=spot.size;
     }
     box={width:w,l:5,t:top,r:Math.max(5,w-size-5),b:Math.max(top,bottom-size),size};
@@ -170,7 +177,8 @@ function installMio(host,root,fab,panel){
     else if(pos)move(box.l+(box.r-box.l)*pos[0],box.t+(box.b-box.t)*pos[1]);
     else if(spot)move(spot.x,spot.y);
     else move(at.x,at.y);
-    if(pos?.[2]&&!drag&&panel.hidden&&!presence.pinned())dock(pos[2],true);
+    if(lean&&!presence.pinned()){aside=true;dock(-1,true)}
+    else if(pos?.[2]&&!drag&&panel.hidden&&!presence.pinned())dock(pos[2],true);
     else if(reduced.matches&&presence.pinned())presence.update(performance.now(),0,at,box,true);
     syncPose();
     if(resize){
@@ -362,7 +370,7 @@ function installMio(host,root,fab,panel){
     const d=drag;drag=null;fab.classList.remove('mio-grab');
     if(d.moved&&!cancelled)trackStroke(d.stroke,e.clientX,e.clientY,performance.now());
     if(fab.hasPointerCapture(e.pointerId))fab.releasePointerCapture(e.pointerId);
-    if(d.pinned&&!d.moved&&!cancelled){
+    if(d.pinned&&!aside&&!d.moved&&!cancelled){
       // Some touch browsers skip the compatibility click after pointer capture.
       // Consume the tap here, and suppress a possible synthetic click on the chat.
       ignoreUntil=performance.now()+650;
@@ -431,6 +439,7 @@ function installMio(host,root,fab,panel){
         if(drag.pinned){
           drag.edgePose={...presence.pose(),grabX:drag.x,grabY:drag.y};
           undock();
+          aside=false;
         }
         drag.moved=true;pickup();
         if(carry?.edge)carryFrame(carry.start,(current||MioRig.DEFAULT).slice());
@@ -449,7 +458,7 @@ function installMio(host,root,fab,panel){
     fab.addEventListener('contextmenu',e=>e.preventDefault());
     fab.addEventListener('click',e=>{
       if(e.detail&&performance.now()<ignoreUntil){e.preventDefault();e.stopImmediatePropagation();return}
-      if(presence.pinned()){
+      if(presence.pinned()&&!aside){
         e.preventDefault();e.stopImmediatePropagation();
         expand();
       }

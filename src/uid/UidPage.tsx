@@ -10,6 +10,7 @@ import { Check, Copy, ExternalLink, Mail, RefreshCw, Search, ShieldCheck, X } fr
 import {
   PUBLIC_SOURCE,
   applicationPayload,
+  matchesPlayer,
   parsePublicList,
   parseDeletedUids,
   mergePlayerLists,
@@ -39,7 +40,7 @@ export default function UidPage() {
   const [source, setSource] = useState<'public' | 'snapshot' | null>(null);
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [form, setForm] = useApplicationDraft();
+  const [form, setForm, unsaved] = useApplicationDraft();
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -144,15 +145,7 @@ export default function UidPage() {
     () => mergePlayerLists(players, sitePlayers, deletedUids),
     [players, sitePlayers, deletedUids],
   );
-  const filtered = useMemo(() => {
-    const search = query.trim().normalize().toLocaleLowerCase();
-    return allPlayers.filter((player) =>
-      `${player.uid} ${player.aliases.join(' ')} ${player.reason}`
-        .normalize()
-        .toLocaleLowerCase()
-        .includes(search),
-    );
-  }, [allPlayers, query]);
+  const filtered = useMemo(() => allPlayers.filter((player) => matchesPlayer(player, query)), [allPlayers, query]);
   const latest = allPlayers.reduce<string | null>(
     (last, player) =>
       player.updatedAt && (!last || Date.parse(player.updatedAt) > Date.parse(last))
@@ -468,6 +461,7 @@ export default function UidPage() {
                   value={form.evidence}
                   onChange={(event) => setForm({ ...form, evidence: event.target.value })}
                 />
+                {unsaved && <p className="uid-form-error" role="alert">{uiText('草稿未保存，请在离开前复制内容。')}</p>}
                 {uiText(formError && (
                   <p className="uid-form-error" role="alert">
                     {uiText(formError)}

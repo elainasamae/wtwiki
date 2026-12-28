@@ -209,3 +209,45 @@ test('account service errors remain clear of the form and a successful retry cle
     await page.unroute('**/api/accounts/session');
   }
 });
+
+test('unconfirmed role, deletion and logout replies never report success', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/binding', route => route.fulfill({ json: { nickname: null, boundAt: null } }));
+  await page.route('**/api/accounts/session', route => route.fulfill({ json: { user: admin } }));
+  await page.route('**/api/accounts/users?*', route =>
+    route.fulfill({ json: { users: [admin, member], total: 2 } }));
+  await page.route('**/api/accounts/users/*/role', route => route.fulfill({ json: { user: member } }));
+  await page.route('**/api/accounts/users/' + member.id, route => route.fulfill({ json: {} }));
+  await page.route('**/api/accounts/logout', route => route.fulfill({ json: { ok: false } }));
+  await page.goto('/account/');
+  const row = page.locator('.account-user-row').filter({ hasText: member.username });
+  await row.getByRole('combobox').selectOption('editor');
+  await row.getByRole('button', { name: '保存权限' }).click();
+  const failure = page.locator('.account-users [role=alert]');
+  await expect(failure).toContainText('暂时无法确认');
+  await expect(row.getByRole('combobox')).toHaveValue('editor');
+  await row.getByRole('button', { name: /删除/ }).click();
+  await page.getByRole('button', { name: '确认删除' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(failure).toContainText('暂时无法确认');
+  await expect(page.locator('.account-users .uid-admin-success')).toHaveCount(0);
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(page.locator('.account-main > [role=alert]')).toContainText('暂时无法确认');
+  await expect(page.locator('.account-profile')).toBeVisible();
+});
+
+test('account errors hide server filenames and still allow a session recheck', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  let fixed = false;
+  await page.route('**/api/accounts/session', route => fixed
+    ? route.fulfill({ json: { user: null } })
+    : route.fulfill({ status: 503, json: { error: '读取 sessions.sqlite 失败' } }));
+  await page.goto('/account/');
+  const error = page.locator('.account-main > [role=alert]');
+  await expect(error).toContainText('请稍后重试');
+  await expect(error).not.toContainText('sessions.sqlite');
+  fixed = true;
+  await page.getByRole('button', { name: '重新检查登录状态' }).click();
+  await expect(error).toHaveCount(0);
+  await expect(page.locator('#account-username')).toBeEnabled();
+});

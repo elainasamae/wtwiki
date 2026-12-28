@@ -264,6 +264,7 @@ test('failed data requests expose a retry and recover', async ({ page }) => {
   });
   await page.goto('/tree/');
   await expect(page.getByRole('alert')).toContainText('数据读取失败');
+  await expect(page.getByRole('alert')).not.toContainText('usa-ground.json');
   await page.getByRole('button', { name: '重新加载' }).click();
   await expect(page.locator('[data-vehicle-id="us_m2a4"]')).toBeVisible();
 });

@@ -160,9 +160,9 @@ test('the heatmap distinguishes missing samples from losses and shows all BR ste
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('nation win rates and player statistics are tabs of one header entry', async ({ page }) => {
+test('the fixed admin sees nation win rates and player statistics as tabs of one header entry', async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
-  await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
+  await page.route('**/api/player-access', (route) => route.fulfill({ status: 204 }));
   await page.route('**/api/stats/nation-winrates**', (route) => route.fulfill({ json: data }));
   await page.goto('/winrates/');
   const tabs = page.getByRole('navigation', { name: '胜率统计' });

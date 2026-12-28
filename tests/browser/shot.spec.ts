@@ -175,6 +175,24 @@ test.describe('mobile interior inspection', () => {
   });
 });
 
+test('the example matchup and tied Leopard searches use the German 2A6 first', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.goto('/models/?tNation=all');
+  const example = page.getByText(/这是示例对战/);
+  await expect(example).toBeVisible();
+  await expect(page).toHaveURL(url => url.searchParams.get('t') === 'germ_leopard_2a6');
+  const picker = page.getByRole('combobox', { name: '目标车辆' });
+  for (const name of ['豹2A6', 'Leopard 2A6']) {
+    await picker.fill(name);
+    await expect(page.getByRole('listbox').getByRole('option').first()).toHaveAttribute('id', /-germ_leopard_2a6$/);
+  }
+  await picker.fill('sw_leopard_2a6nl');
+  await picker.press('Enter');
+  await expect(page).toHaveURL(url => url.searchParams.get('t') === 'sw_leopard_2a6nl');
+  await expect(example).toHaveCount(0);
+});
+
 test('vehicle pickers list every vehicle when opened and filter as you type', async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.goto('/models/?a=ussr_t_90m_2020&t=germ_leopard_2a6&r=1000&tNation=all');
@@ -220,4 +238,66 @@ test('protection keeps the exterior and the current view, and follows the select
   await toggle.click();
   await expect(overview).toHaveCount(0);
   await expect(exterior).toBeVisible();
+});
+
+test('example label follows automatic selection across reload and same-vehicle choices', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const example = page.getByText(/这是示例对战/);
+  for (const [label, id] of [['攻击车辆', 'ussr_t_90m_2020'], ['目标车辆', 'germ_leopard_2a6']]) {
+    await page.goto('/models/');
+    await expect(example).toBeVisible();
+    await page.reload();
+    await expect(example).toBeVisible();
+    const picker = page.getByRole('combobox', { name: label });
+    await picker.fill(id);
+    await picker.press('Enter');
+    await expect(example).toHaveCount(0);
+    await expect(page).toHaveURL(url => url.searchParams.get('a') === 'ussr_t_90m_2020'
+      && url.searchParams.get('t') === 'germ_leopard_2a6');
+  }
+  await page.goto('/models/?a=ussr_t_90m_2020&t=germ_leopard_2a6');
+  await expect(page.locator('.shot-crew-line')).toBeVisible();
+  await expect(example).toHaveCount(0);
+});
+
+test('confirming Chinese composition does not commit a model or steal keyboard focus', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  await page.goto('/models/?tNation=all');
+  const picker = page.getByRole('combobox', { name: '目标车辆' });
+  await picker.fill('豹 ２Ａ６');
+  await expect(page.getByRole('listbox').getByRole('option').first()).toHaveAttribute('id', /-germ_leopard_2a6$/);
+  await picker.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByText(/这是示例对战/)).toBeVisible();
+  await picker.press('Enter');
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await picker.press('ArrowDown');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await picker.press('Escape');
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+});
+
+test('new rank VII and VIII targets load their actual exteriors and textures', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const models = JSON.parse(readFileSync('Data/shot/exterior/index.json', 'utf8'));
+  for (const id of ['it_c1_ariete_hitfact_mk2', 'jp_mmpm', 'ussr_t_80bv_rm', 'fr_vbci_philoctetes', 'cn_vn_20']) {
+    await page.goto('/models/?t=' + id);
+    const model = page.locator('wt-vehicle-exterior[data-ready="true"]');
+    await expect(model).toHaveAttribute('src', '/shot/exterior/' + models[id], { timeout: 20000 });
+    await expect(model.locator('canvas')).toBeVisible();
+    await expect(page).toHaveURL(url => url.searchParams.get('t') === id);
+  }
+});
+
+test('the translated paint workshop link keeps the selected model', async ({ page }) => {
+  await page.goto('/en/models/?t=germ_leopard_2a6');
+  await expect(page.getByRole('link', { name: 'Paint workshop', exact: true }))
+    .toHaveAttribute('href', '/paint/?vehicle=germ_leopard_2a6');
 });

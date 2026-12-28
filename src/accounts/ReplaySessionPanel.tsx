@@ -1,3 +1,4 @@
+import { serviceMessage } from '../shared/service-message';
 import { uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { formatLocalDateTime } from '../shared/local-time';
@@ -28,7 +29,7 @@ async function session(body?: unknown) {
     signal: AbortSignal.timeout(20000),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '授权服务暂时不可用。');
+  if (!response.ok) throw new Error(serviceMessage(result?.error, '授权服务暂时不可用。'));
   return result as Status;
 }
 export default function ReplaySessionPanel() {

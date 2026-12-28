@@ -235,3 +235,13 @@ test('field search accepts the translated label as well as the raw key and Chine
   await input.fill('Masse (kg)');
   await expect(mass.first()).toBeVisible();
 });
+
+test('generated gun names are translated in the ammunition list, detail and uses', async ({ page }) => {
+  await page.goto('/en/gamedata/?q=125mm_2a46m_5_user_cannon');
+  const row = page.locator('.datamine-list tbody tr').first();
+  const gun = '125 mm 2A46M 5 cannon';
+  await expect(row.locator('small')).toContainText(gun);
+  await row.getByRole('button').click();
+  await expect(page.locator('.datamine-detail-heading p')).toHaveText(gun);
+  await expect(page.locator('.datamine-uses li b').first()).toHaveText(gun);
+});

@@ -1,5 +1,5 @@
 import { reviewLabel, watchExpandedTree } from '../shared/desktop-review';
-import { searchMatcher } from '../shared/search-key';
+import { treeMatcher } from '../shared/search-key';
 import { revealMatch } from '../shared/tablet';
 import { chineseVehicleNames, siteLanguage, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
@@ -25,7 +25,8 @@ import { flushSync } from 'react-dom';
 import { registerResearchTool } from './webmcp';
 import './compact-search.css';
 import { followTreeAddress, writeTreeAddress } from './detail-history';
-import { formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
+import { useScrollHint } from './useScrollHint';
+import { findVehicle, formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
 import { canResearch, planResearch } from './planner';
 import { usePlan, type Plan } from './savedPlans';
 import { availableModes, modeLabel, modes, normalizeMode } from './modes';
@@ -76,9 +77,16 @@ function readSettings(): { country: string; type: VehicleType; mode: Mode } {
 }
 const entryParams = new URLSearchParams(location.search);
 const entryCountry = entryParams.get('country');
+const entryVehicle = entryParams.get('vehicle')?.trim();
 const entryType = types.find(t => t.code === entryParams.get('type'))?.code;
 const linkedTree = entryCountry && Object.hasOwn(replayCountries, entryCountry) && entryType;
 const entryMode = modes.find((mode) => mode.code === entryParams.get('mode'))?.code ?? 'rb';
+/** What the page says when it cannot open what the link names. */
+const UNKNOWN_VEHICLE = '没有找到链接里的载具，已打开科技树。';
+const UNKNOWN_TREE = '没有找到链接里的国家或兵种，已打开科技树。';
+const unknownTree =
+  (entryCountry !== null && !Object.hasOwn(replayCountries, entryCountry)) ||
+  (entryParams.has('type') && !entryType);
 const initial = linkedTree
   ? { country: entryCountry, type: entryType, mode: normalizeMode(entryMode, entryType) }
   : readSettings();
@@ -95,8 +103,8 @@ export default function App() {
   const chinese = chineseVehicleNames();
   const [tree, setTree] = useState<TreeData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [indexError, setIndexError] = useState('');
-  const [treeError, setTreeError] = useState('');
+  const [indexError, setIndexError] = useState(false);
+  const [treeError, setTreeError] = useState(false);
   const error = indexError || treeError;
   const [retry, setRetry] = useState(0);
   const [expanded, setExpanded] = useState(new Set<string>());
@@ -104,7 +112,19 @@ export default function App() {
   const [rank, setRank] = useState('all');
   const [zoom, setZoom] = useState(1);
   const [detail, setDetail] = useState<Vehicle | null>(null);
-  const linkedVehicle = useRef(linkedTree ? entryParams.get('vehicle') : null);
+  const linkedVehicle = useRef(linkedTree && entryVehicle ? entryVehicle : null);
+  /** The vehicle of a link that is not in the opened tree, or came without one: looked for in all the others. */
+  const [strayVehicle, setStrayVehicle] = useState(linkedTree ? null : entryVehicle || null);
+  const [goal, setGoal] = useState<FoundVehicle | null>(null);
+  const [notice, setNotice] = useState(entryVehicle === '' ? UNKNOWN_VEHICLE : unknownTree ? UNKNOWN_TREE : '');
+  // Resolving a link is not a change to the visitor's preferred branch. A manual choice supersedes pending lookups.
+  const preserveSettings = useRef(!!linkedTree || !!entryVehicle);
+  function chooseTree() {
+    preserveSettings.current = false;
+    linkedVehicle.current = null;
+    setStrayVehicle(null);
+    setGoal(null);
+  }
   const [quickPlanOpen, setQuickPlanOpen] = useState(false);
   const [targetId, setTargetId] = useState('');
   const [targetQuery, setTargetQuery] = useState('');
@@ -163,6 +183,7 @@ export default function App() {
     };
   }, [quickPlanOpen]);
   useTreeZoom(viewport, zoom, setZoom);
+  useScrollHint(flags, index);
   // On narrow screens the flag row scrolls; keep the selected nation in view.
   useEffect(() => {
     const list = flags.current;
@@ -172,7 +193,7 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    setIndexError('');
+    setIndexError(false);
     Promise.all([loadCountries(), loadNames()])
       .then(([countries, translations]) => {
         if (alive) {
@@ -180,8 +201,8 @@ export default function App() {
           setNames(translations);
         }
       })
-      .catch((error) => {
-        if (alive) setIndexError(error.message);
+      .catch(() => {
+        if (alive) setIndexError(true);
       });
     return () => {
       alive = false;
@@ -190,7 +211,7 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    setTreeError('');
+    setTreeError(false);
     setDetail(null);
     setExpanded(new Set());
     setQuery('');
@@ -203,38 +224,30 @@ export default function App() {
         if (alive) {
           setTree(data);
           if (linkedVehicle.current) {
-            const vehicle = data.vehicles.find(v => v.unit_id === linkedVehicle.current);
+            const id = linkedVehicle.current;
+            const vehicle = data.vehicles.find(v => v.unit_id === id);
             linkedVehicle.current = null;
             if (vehicle) setDetail(vehicle);
+            else setStrayVehicle(id);
           }
           setLoading(false);
           viewport.current?.scrollTo(0, 0);
         }
       })
-      .catch((error) => {
+      .catch(() => {
         if (alive) {
           setTree(null);
           setLoading(false);
-          setTreeError(error.message);
+          setTreeError(true);
         }
       });
     return () => {
       alive = false;
     };
   }, [countryCode, type, retry]);
-  const moved = useRef(false);
   useEffect(() => {
+    if (preserveSettings.current) return;
     try {
-      // Opening a link leaves the last own choice as it is.
-      if (
-        linkedTree &&
-        !moved.current &&
-        countryCode === initial.country &&
-        type === initial.type &&
-        mode === initial.mode
-      )
-        return;
-      moved.current = true;
       localStorage.setItem(
         'wt-settings',
         JSON.stringify({ country: countryCode, type, mode }),
@@ -246,13 +259,15 @@ export default function App() {
   useEffect(() => followTreeAddress(countryCode, type, activeTree?.vehicles, linkedVehicle,
     setDetail, setCountryCode, setType, setMode), [countryCode, type, activeTree]);
   useEffect(() => {
+    if (strayVehicle || (goal && preserveSettings.current)) return;
     writeTreeAddress({ country: countryCode, type, mode }, detail?.unit_id ?? linkedVehicle.current);
-  }, [countryCode, type, mode, detail, activeTree]);
+  }, [countryCode, type, mode, detail, activeTree, strayVehicle, goal]);
 
   const country = index?.countries.find((country) => country.code === countryCode);
   // A saved fleet tree for a nation that has none falls back to its ground tree.
   useEffect(() => {
     if (country && !hasTree(country, type)) {
+      if (linkedTree && preserveSettings.current) setNotice(UNKNOWN_TREE);
       setType('ground');
       setMode((previous) => normalizeMode(previous, 'ground'));
     }
@@ -297,7 +312,7 @@ export default function App() {
 
   const filteredTree = useMemo(() => {
     if (!activeTree) return null;
-    const matches = searchMatcher(query);
+    const matches = treeMatcher(query);
     return {
       ...activeTree,
       vehicles: activeTree.vehicles.filter(
@@ -307,11 +322,11 @@ export default function App() {
       ),
     };
   }, [activeTree, names, query, rank]);
+  useScrollHint(viewport, filteredTree);
   useLayoutEffect(() => {
     if (query.trim() && filteredTree?.vehicles.length && !loading) revealMatch(viewport.current);
   }, [filteredTree, loading, query]);
   /** A vehicle of another tree, chosen among the matches: its tree opens first. */
-  const [goal, setGoal] = useState<FoundVehicle | null>(null);
   const openFound = (found: FoundVehicle) => {
     setGoal(found);
     setQuery('');
@@ -320,6 +335,25 @@ export default function App() {
     setType(found.type);
     setMode((previous) => normalizeMode(previous, found.type));
   };
+  useEffect(() => {
+    if (!strayVehicle || !index || !names) return;
+    let alive = true;
+    const known = Object.hasOwn(names.vehicles, strayVehicle);
+    void (known ? findVehicle(strayVehicle, index.countries) : Promise.resolve(null)).then((found) => {
+      if (!alive) return;
+      setStrayVehicle(null);
+      if (found) openFound(found);
+      else setNotice(UNKNOWN_VEHICLE);
+    }).catch(() => {
+      if (alive) setTreeError(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [strayVehicle, index, names, retry]);
+  useEffect(() => {
+    if (detail) setNotice('');
+  }, [detail]);
   useEffect(() => {
     if (!goal || activeTree?.country_code !== goal.country || activeTree.vehicle_type !== goal.type) return;
     const vehicle = activeTree.vehicles.find((item) => item.unit_id === goal.vehicle.unit_id);
@@ -337,7 +371,7 @@ export default function App() {
   const researchTargets =
     activeTree?.vehicles.filter(canResearch) ?? [];
   // Targets already on the list leave the menu, so the next pick is always one that can be added.
-  const matchesTarget = searchMatcher(targetQuery);
+  const matchesTarget = treeMatcher(targetQuery);
   const matchingTargets = researchTargets.filter(
     (vehicle) =>
       !targetIds.includes(vehicle.unit_id) &&
@@ -422,10 +456,11 @@ export default function App() {
             branches={types.map(item => ({code:item.code, label:item.label, disabled:!hasTree(country,item.code)}))}
             icon={types.map(item => item.code === type ? <item.icon key={item.code} size={17} /> : null)}
             onCountry={item => {
+              chooseTree();
               setCountryCode(item.code);
               if (!hasTree(item,type)) { setType('ground'); setMode(previous => normalizeMode(previous,'ground')); }
             }}
-            onType={next => { setType(next); setMode(previous => normalizeMode(previous,next)); }}
+            onType={next => { chooseTree(); setType(next); setMode(previous => normalizeMode(previous,next)); }}
             searching={!!query} filtered={rank !== 'all' || mode !== 'rb'} />
           <div className="header-controls">
             <div className="mode-control">
@@ -436,7 +471,7 @@ export default function App() {
                     key={item.code}
                     className={mode === item.code ? 'active' : ''}
                     aria-pressed={mode === item.code}
-                    onClick={() => setMode(item.code)}
+                    onClick={() => { chooseTree(); setMode(item.code); }}
                   >
                     {uiText(item.label)} <small>{uiText(item.code.toUpperCase())}</small>
                   </button>
@@ -460,6 +495,7 @@ export default function App() {
                       if (countryCode !== item.code) void loadTree(item.code, hasTree(item, type) ? type : 'ground').catch(() => {});
                     }}
                     onClick={() => {
+                      chooseTree();
                       setCountryCode(item.code);
                       // Nations without a fleet open their ground tree instead.
                       if (!hasTree(item, type)) {
@@ -476,6 +512,7 @@ export default function App() {
                   </button>
                 ))}
               </nav>
+              <span className="scroll-more flag-more" aria-hidden="true" />
               <nav className="branch-tabs" aria-label={uiText("兵种")}>
                 {types.map((item) => (
                   <button
@@ -492,6 +529,7 @@ export default function App() {
                       if (type !== item.code && hasTree(country, item.code)) void loadTree(countryCode, item.code).catch(() => {});
                     }}
                     onClick={() => {
+                      chooseTree();
                       setType(item.code);
                       setMode((previous) => normalizeMode(previous, item.code));
                     }}
@@ -544,7 +582,6 @@ export default function App() {
               <div className="empty-state" role="alert">
                 <Shield size={32} />
                 <h2>{uiText("数据读取失败")}</h2>
-                <p>{uiText(error)}</p>
                 <button className="primary-button" onClick={() => setRetry((value) => value + 1)}>{uiText("重新加载")}</button>
               </div>
             ) : loading || !index || !names ? (
@@ -561,7 +598,7 @@ export default function App() {
                 mode={mode}
                 names={names}
                 chinese={chinese}
-                onOpen={openFound}
+                onOpen={(found) => { chooseTree(); openFound(found); }}
               >
                 <div className="empty-state">
                   <Search size={32} />
@@ -588,7 +625,7 @@ export default function App() {
                   ...(activeTree?.vehicles.map((vehicle) => vehicle.rank_number) ?? [0]),
                 )}
                 onSelect={toggleSelection}
-                onDetails={setDetail}
+                onDetails={(vehicle) => { setStrayVehicle(null); setDetail(vehicle); }}
                 onGroup={(id) =>
                   setExpanded((previous) => {
                     return previous.has(id) ? new Set() : new Set([id]);
@@ -599,6 +636,7 @@ export default function App() {
             {/* Room to scroll the last rows out from under the open quick research panel. */}
             {planOverlap > 0 && <div className="plan-panel-room" style={{ height: planOverlap }} aria-hidden="true" />}
           </div>
+          <span className="scroll-more tree-more" aria-hidden="true" />
           <div className="tree-bottom">
             <div className="zoom-controls">
               <button
@@ -710,6 +748,12 @@ export default function App() {
             </button>
           </div>
         </section>
+        {notice && (
+          <p className="tree-notice" role="status">
+            <span>{uiText(notice)}</span>
+            <button type="button" aria-label={uiText("关闭")} onClick={() => setNotice('')}>×</button>
+          </p>
+        )}
         {quickPlanOpen && (
           <section
             ref={planPanel}

@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Unsent public forms only. The key is independent of the language in the URL. */
-export function createTabDraft<K extends string>(key: string, limits: Record<K, number>) {
+export function createTabDraft<K extends string>(key: string, limits: Record<K, number>, keepOverflow = false) {
   type Fields = Record<K, string>;
   const fields = Object.keys(limits) as K[];
   function sanitize(value: unknown): Fields {
     const result = {} as Fields;
     for (const field of fields) {
       const text = value && typeof value === 'object' ? (value as Fields)[field] : undefined;
-      result[field] = typeof text === 'string' ? text.slice(0, limits[field]) : '';
+      result[field] = typeof text !== 'string' ? '' : keepOverflow ? text : text.slice(0, limits[field]);
     }
     return result;
   }
@@ -22,27 +22,59 @@ export function createTabDraft<K extends string>(key: string, limits: Record<K, 
   }
   return function useTabDraft() {
     const [draft, setDraft] = useState(() => read() ?? empty);
+    const [unsaved, setUnsaved] = useState(() => fields.some(field => draft[field].length > limits[field]));
+    const pending = useRef<Fields | null>(null);
+    const timer = useRef<number | undefined>(undefined);
+    const failed = useRef(unsaved);
+
+    function flush() {
+      window.clearTimeout(timer.current);
+      const next = pending.current;
+      if (!next) return;
+      pending.current = null;
+      // Never restore a prefix that looks like the complete message.
+      const oversized = fields.some(field => next[field].length > limits[field]);
+      try {
+        if (oversized || !fields.some(field => next[field])) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, JSON.stringify(next));
+        failed.current = oversized;
+      } catch {
+        // A previous version would be misleading after a quota failure.
+        try { sessionStorage.removeItem(key); } catch { /* storage blocked */ }
+        failed.current = true;
+      }
+      setUnsaved(failed.current);
+    }
+
     useEffect(() => {
-      // An older copy in the back/forward cache can predate a successful submission.
+      function hide() {
+        if (document.hidden) flush();
+      }
       function resume(event: PageTransitionEvent) {
-        if (!event.persisted) return;
+        // A cached page can predate submission, but may also hold the only unsaved copy.
+        if (!event.persisted || failed.current || pending.current) return;
         const latest = read();
         if (latest) setDraft(latest);
       }
+      document.addEventListener('visibilitychange', hide);
+      window.addEventListener('pagehide', flush);
       window.addEventListener('pageshow', resume);
-      return () => window.removeEventListener('pageshow', resume);
+      return () => {
+        document.removeEventListener('visibilitychange', hide);
+        window.removeEventListener('pagehide', flush);
+        window.removeEventListener('pageshow', resume);
+        flush();
+      };
     }, []);
     function update(value: Fields) {
       const next = sanitize(value);
       setDraft(next);
-      // Save on the input event, even if the very next click navigates away.
-      try {
-        if (fields.some(field => next[field])) sessionStorage.setItem(key, JSON.stringify(next));
-        else sessionStorage.removeItem(key);
-      } catch {
-        // A blocked or full store must not prevent editing or sending.
-      }
+      pending.current = next;
+      window.clearTimeout(timer.current);
+      // Clear synchronously on submission. A pending timer must never resurrect it.
+      if (!fields.some(field => next[field]) || fields.some(field => next[field].length > limits[field])) flush();
+      else timer.current = window.setTimeout(flush, 250);
     }
-    return [draft, update] as const;
+    return [draft, update, unsaved] as const;
   };
 }

@@ -12,7 +12,7 @@ export type ApiKeyMode = 'off' | 'warn' | 'enforce';
 type KeyRecord = { id: string; name: string; hash: string; created?: string; disabled?: boolean };
 
 /** Paths with their own sign-in, or used by the browser extension, which keys never gate. */
-export const OWN_AUTH = [/^\/api\/accounts\//, /^\/api\/binding$/, /^\/api\/replays\/admin\//, /^\/api\/replays\/sync$/, /^\/api\/market\/sync$/, /^\/api\/uid\/admin$/];
+export const OWN_AUTH = [/^\/api\/accounts\//, /^\/api\/binding$/, /^\/api\/player-(access|stats|search)$/, /^\/api\/replays\/admin\//, /^\/api\/replays\/sync$/, /^\/api\/market\/sync$/, /^\/api\/uid\/admin$/];
 
 export const hashKey = (key: string) => createHash('sha256').update(key, 'utf8').digest('hex');
 

@@ -1,12 +1,12 @@
 import { withoutMark } from '../shared/vehicle-display-names';
-import { marketKey } from '../shared/desktop-review';
+import { preparedMatcher, prepareSearchName } from '../shared/search-key';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
-import { closeItem, followItem, initialFilters, itemInAddress, openItem, revealLinked, type SortKey, type Tab } from './item-history';
+import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepList, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type ListFilters, type SortKey, type Tab } from './item-history';
 import { percentText } from './percent-text';
 import { columnLabel, revealMarketDetail } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AreaSeries,
   createChart,
@@ -17,7 +17,7 @@ import {
 } from 'lightweight-charts';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
-import { marketVehicleName } from './vehicle-names';
+import { marketItemSearchNames, marketVehicleName } from './vehicle-names';
 
 // War Thunder items on the Gaijin Market as stock quotes (GET /api/market/overview, /items, /item;
 // the server samples the market every 15 minutes). Favourites, period and colours stay in this browser.
@@ -134,10 +134,21 @@ const store = (key: string, value: unknown) => {
     // Private windows: kept for this visit only.
   }
 };
-const price = (v: number | null | undefined) =>
-  v === null || v === undefined
-    ? '--'
-    : v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const storedFav = () => {
+  const saved = stored<number[]>('fav', []);
+  return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
+};
+/** To write a price takes far longer than to find it again, and the list shows the same ones time after time. */
+const writtenPrices = new Map<number, string>();
+const price = (v: number | null | undefined) => {
+  if (v === null || v === undefined) return '--';
+  let text = writtenPrices.get(v);
+  if (text === undefined) {
+    text = v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    writtenPrices.set(v, text);
+  }
+  return text;
+};
 const pct = (v: number | null | undefined) =>
   v === null || v === undefined || !isFinite(v) ? '--' : `${v > 0 ? '+' : ''}${percentText(v)}%`;
 const arrow = (v: number | null | undefined) =>
@@ -171,9 +182,11 @@ const officialUrl = (appid: number, hash: string) =>
 const safeColor = (color: string | null) =>
   color && /^[0-9a-f]{3,8}$/i.test(color) ? `#${color}` : undefined;
 
+/** Items whose picture did not come: paging and searching do not ask for it again during this visit. */
+const withoutPicture = new Set<number>();
 /** The item's picture (shrunk by the server), underlined in its rarity colour; empty if there is none. */
 function Thumb({ id, color, type, big }: { id: number; color: string | null; type: string | null; big?: boolean }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(() => withoutPicture.has(id));
   return (
     <span className={`market-thumb${big ? ' big' : ''}${type === 'decal' ? ' decal' : ''}`} style={{ borderColor: safeColor(color) }}>
       {!failed && (
@@ -182,7 +195,10 @@ function Thumb({ id, color, type, big }: { id: number; color: string | null; typ
           alt=""
           loading="lazy"
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={() => {
+            withoutPicture.add(id);
+            setFailed(true);
+          }}
         />
       )}
     </span>
@@ -226,6 +242,69 @@ function Spark({ values, change }: { values: (number | null)[]; change: number |
     </svg>
   );
 }
+
+/** An item with what the list shows of the chosen period. */
+type Quote = Item & { change: number | null; changeAmount: number | null; searchFields: ReturnType<typeof prepareSearchName>[] };
+/** One line of the list. It is only drawn anew when something in it is another one: a hundred of them took most of the time of a typed letter. */
+const Row = memo(function Row({
+  item: it,
+  week,
+  selected,
+  starred,
+  onOpen,
+  onStar,
+}: {
+  item: Quote;
+  week: boolean;
+  selected: boolean;
+  starred: boolean;
+  onOpen: (id: number) => void;
+  onStar: (id: number) => void;
+}) {
+  const cls = dir(it.change);
+  return (
+    <tr className={selected ? 'selected' : ''} onClick={() => onOpen(it.id)}>
+      <td>
+        <button
+          type="button"
+          className={`market-star${starred ? ' on' : ''}`}
+          aria-label={uiText(starred ? '移出自选' : '加入自选')}
+          onClick={(e) => {
+            e.stopPropagation();
+            onStar(it.id);
+          }}
+        >
+          {uiText(starred ? '★' : '☆')}
+        </button>
+      </td>
+      <td className="market-name" title={withoutMark(uiText(it.name))}>
+        <Thumb id={it.id} color={it.color} type={it.type} />
+        <button type="button" className="market-open">{uiText(it.name)}</button>
+      </td>
+      <td className={cls}>
+        {uiText(it.price === null ? (
+          <span className="market-soldout">{uiText("售罄")}</span>
+        ) : (
+          price(it.price)
+        ))}
+      </td>
+      <td>
+        <span className={`market-badge ${cls}`}>{uiText(arrow(it.change))}</span>
+      </td>
+      <td className={cls}>
+        {uiText(it.changeAmount === null
+          ? '--'
+          : `${it.changeAmount > 0 ? '+' : ''}${price(it.changeAmount)}`)}
+      </td>
+      <td>{uiText(price(it.buyPrice))}</td>
+      <td>{it.depth}</td>
+      <td>{it.buyDepth}</td>
+      <td>
+        <Spark values={week ? it.spark7 : it.spark} change={it.change} />
+      </td>
+    </tr>
+  );
+});
 
 function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
   const line = css('--line');
@@ -275,6 +354,18 @@ function Sampled({ found, listed }: { found: number; listed: number }) {
     </span>
   );
 }
+
+/** The charts are pictures: they take the colours of the page when they are drawn, so that a change of the theme draws them anew. */
+const watchTheme = (changed: () => void) => {
+  addEventListener('wt-theme-change', changed);
+  return () => removeEventListener('wt-theme-change', changed);
+};
+const shownTheme = () => document.documentElement.dataset.theme;
+const NO_RUNS: Run[] = [];
+/** Whether two answers have the same rounds: most polls bring nothing new. */
+const sameRuns = (a: Run[], b: Run[]) => a.length === b.length && a.at(-1)?.ts === b.at(-1)?.ts;
+/** Milliseconds between two looks for a new round. */
+const POLL = 60000;
 
 const INDEX_DAYS = 18;
 function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
@@ -417,23 +508,26 @@ export default function MarketPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [listings, setItems] = useState<Item[] | null>(null);
   const names = useVehicleNames();
-  const items = useMemo(() => listings?.map(item => ({
-    ...item, ...marketVehicleName(item, names),
-  })) ?? null, [listings, names]);
+  const items = useMemo(() => listings?.map(item => {
+    const vehicle = marketVehicleName(item, names);
+    const name = vehicle?.name ?? item.name;
+    const aliases = vehicle?.searchNames ?? marketItemSearchNames(item, names);
+    const searchFields = [name, aliases, item.hash].filter(Boolean).map(prepareSearchName);
+    return { ...item, name, searchFields };
+  }) ?? null, [listings, names]);
   const [firstRun, setFirstRun] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(initialFilters?.tab ?? 'all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(initialFilters?.sort ?? { key: 'change', dir: -1 });
   const [period, setPeriod] = useState<'change24' | 'change7d'>(() =>
     (initialFilters?.period ?? stored<string>('period', 'change24')) === 'change7d' ? 'change7d' : 'change24');
-  const [search, setSearch] = useState(initialFilters?.search ?? '');
+  const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(initialFilters?.page ?? 0);
-  const [fav, setFav] = useState(() => {
-    const saved = stored<number[]>('fav', []);
-    return new Set<number>(Array.isArray(saved) ? saved.filter(Number.isSafeInteger) : []);
-  });
+  const [fav, setFav] = useState(storedFav);
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
   const [selected, setSelected] = useState(itemInAddress);
+  /** The link this page was opened with has an item the market does not have. */
+  const [unknownItem, setUnknownItem] = useState(unreadableLink);
   const [range, setRange] = useState(() => {
     const days = stored('range', 7);
     return RANGES.some(r => r.days === days) ? days : 7;
@@ -455,26 +549,41 @@ export default function MarketPage() {
   const [retryDetail, setRetryDetail] = useState(0);
   const lastRun = useRef<number | null | undefined>(undefined);
   const active = useRef<AbortController | null>(null);
+  const failed = useRef(false);
+  const asked = useRef(0);
 
   const load = useCallback(async () => {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
+    asked.current = Date.now();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     try {
       // Reuse the initial HTML preloads. Subsequent polls must revalidate even
       // when a visitor still has a response with the former four-hour lifetime.
-      const cache = lastRun.current === undefined ? 'default' : 'no-cache';
-      const overviewResponse = await fetch('/api/market/overview', { signal, cache });
-      if (!overviewResponse.ok) throw Error();
-      const ov: Overview = await overviewResponse.json();
-      if (!ov.status || (ov.status.lastRun !== null && !Number.isFinite(ov.status.lastRun)) ||
-          !Array.isArray(ov.index) || ov.index.some((run) => !Number.isFinite(run?.ts) || !Number.isFinite(run.idx))) throw Error();
-      if (ov.status.lastRun !== lastRun.current) {
+      const cache: RequestCache = lastRun.current === undefined && !failed.current ? 'default' : 'no-cache';
+      const getOverview = async () => {
+        const response = await fetch('/api/market/overview', { signal, cache });
+        if (!response.ok) throw Error();
+        const ov: Overview = await response.json();
+        if (!ov.status || (ov.status.lastRun !== null && !Number.isFinite(ov.status.lastRun)) ||
+            !Array.isArray(ov.index) || ov.index.some((run, i) =>
+              !Number.isFinite(run?.ts) || !Number.isFinite(run.idx) ||
+              (i > 0 && run.ts <= ov.index[i - 1].ts) ||
+              ![run.items, run.up, run.down, run.flat].every(n => Number.isSafeInteger(n) && n >= 0))) throw Error();
+        return ov;
+      };
+      const getList = async () => {
         const response = await fetch('/api/market/items', { signal, cache });
         if (!response.ok) throw Error();
         const list = await response.json();
         if (!Array.isArray(list?.items) || !list.items.every(validQuote)) throw Error();
+        return list;
+      };
+      // Consume both preloads on the first attempt and let either failure unblock Retry.
+      const [ov, firstList] = await Promise.all([getOverview(), lastRun.current === undefined ? getList() : undefined]);
+      if (ov.status.lastRun !== lastRun.current) {
+        const list = firstList ?? await getList();
         if (controller.signal.aborted) return;
         // Mark a poll complete only after both parts of this sample arrived.
         lastRun.current = ov.status.lastRun;
@@ -482,37 +591,51 @@ export default function MarketPage() {
         setFirstRun(list.firstRun);
       }
       if (controller.signal.aborted) return;
-      setOverview(ov);
+      // The chart of the index stays as the reader has dragged it until there is a new round.
+      setOverview((shown) => (shown && sameRuns(shown.index, ov.index) ? { ...ov, index: shown.index } : ov));
       setError('');
     } catch {
-      if (!controller.signal.aborted) setError('行情数据加载失败，请稍后再试。');
+      if (controller.signal.aborted) return;
+      controller.abort(); // Stop the other half of the failed sample before another attempt starts.
+      failed.current = true;
+      setError('行情数据加载失败，请稍后再试。');
     } finally {
       if (active.current === controller) active.current = null;
     }
   }, []);
   useEffect(() => {
     void load();
-    const timer = setInterval(load, 60000);
+    // Nobody sees the prices of a tab in the background; it catches up when it is looked at again.
+    const look = () => {
+      if (!document.hidden && Date.now() - asked.current >= POLL - 1000) void load();
+    };
+    const timer = setInterval(look, POLL);
+    document.addEventListener('visibilitychange', look);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
       active.current?.abort();
       active.current = null;
     };
   }, [load]);
   // "全部" uses the finest step that still covers the item's whole history in a few hundred points.
-  const firstSeen = items?.find((it) => it.id === selected)?.firstSeen;
+  // A linked item may be missing. Its first-seen date also determines the history bucket.
+  const current = items?.find((it) => it.id === selected) ?? null;
+  const historyId = current?.id;
+  const firstSeen = current?.firstSeen;
   const days = range || (firstSeen ? (Date.now() / 1000 - firstSeen) / 86400 : 30);
   const bucket = days <= 1.5 ? 900 : days <= 8 ? 3600 : days <= 31 ? 14400 : 86400;
   useEffect(() => {
     setDetailError(false);
-    if (!selected) return void setDetail(null);
+    if (!historyId) return void setDetail(null);
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
-    fetch(`/api/market/item?id=${selected}&bucket=${bucket}`, { signal })
+    fetch(`/api/market/item?id=${historyId}&bucket=${bucket}`, { signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Detail | null) => {
-        if (d?.item?.id !== selected || !Array.isArray(d.candles) ||
-            !d.candles.every((c) => Number.isFinite(c?.time) &&
+        if (d?.item?.id !== historyId || !Number.isSafeInteger(d.item.appid) || typeof d.item.hash !== 'string' ||
+            !Number.isSafeInteger(d.ticks) || !Array.isArray(d.candles) ||
+            !d.candles.every((c, i) => Number.isFinite(c?.time) && (!i || c.time > d.candles[i - 1].time) &&
               nullableNumber(c.open) && nullableNumber(c.close))) throw Error();
         if (!controller.signal.aborted) setDetail(d);
       })
@@ -522,8 +645,20 @@ export default function MarketPage() {
         setDetailError(true);
       });
     return () => controller.abort();
-  }, [selected, bucket, overview?.status.lastRun, retryDetail]);
+  }, [historyId, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
+  const filters: ListFilters = { tab, sort, period, search, page, kind, branch, country };
+  const shownFilters = useRef(filters);
+  useLayoutEffect(() => {
+    shownFilters.current = filters;
+  });
+  // A choice is kept at once: an older copy would win over the stored choices on a reload right after the click.
+  useEffect(() => keepList(filters), [tab, sort, period, page, kind, branch, country, selected]);
+  // Not at every letter: some browsers allow only so many changes of the address in half a minute.
+  useEffect(() => {
+    const timer = setTimeout(() => keepList(shownFilters.current), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
   useEffect(() => {
     if (selected === null) return;
     // Esc belongs to the search box, a menu or the assistant while one of them is in use.
@@ -541,25 +676,65 @@ export default function MarketPage() {
   useEffect(() => store('kind', kind), [kind]);
   useEffect(() => store('branch', branch), [branch]);
   useEffect(() => store('country', country), [country]);
+  // The watchlist is one for all tabs of this browser. With an old copy of it the next star would take away those of the others.
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (e.key === 'wt-market-fav' || e.key === null) setFav(storedFav());
+    };
+    const returned = (e: PageTransitionEvent) => {
+      if (e.persisted) setFav(storedFav());
+    };
+    addEventListener('storage', changed);
+    addEventListener('pageshow', returned);
+    return () => {
+      removeEventListener('storage', changed);
+      removeEventListener('pageshow', returned);
+    };
+  }, []);
 
-  const toggleFav = (id: number) =>
-    setFav((all) => {
-      const next = new Set(all);
-      if (!next.delete(id)) next.add(id);
-      store('fav', [...next]);
-      return next;
-    });
+  const toggleFav = useCallback(
+    (id: number) =>
+      setFav((all) => {
+        const next = new Set(all);
+        if (!next.delete(id)) next.add(id);
+        store('fav', [...next]);
+        return next;
+      }),
+    [],
+  );
+  const open = useCallback((id: number) => {
+    openItem(id, shownFilters.current);
+    setSelected(id);
+    setUnknownItem(false);
+    requestAnimationFrame(revealMarketDetail);
+  }, []);
 
+  // The same objects while the search and the filters change, so that their lines stay as they are.
+  const quotes = useMemo(
+    () =>
+      items?.map((it): Quote => {
+        const change = it[period];
+        return {
+          ...it,
+          change,
+          changeAmount:
+            change === null || it.price === null ? null : it.price - it.price / (1 + change / 100),
+        };
+      }) ?? null,
+    [items, period],
+  );
+  // The letters show at once, the list follows as soon as it can.
+  const query = useDeferredValue(search);
   const matching = useMemo(() => {
-    const q = marketKey(search);
-    return (items ?? []).filter(
+    const matches = query.trim() ? preparedMatcher(query) : null;
+    return (quotes ?? []).filter(
       (it) =>
-        (!q || marketKey(it.name).includes(q) || marketKey(it.searchNames).includes(q) || marketKey(it.hash).includes(q)) &&
+        (!matches || matches(...it.searchFields)) &&
         (tab !== 'fav' || fav.has(it.id)) &&
-        (tab !== 'gainers' || (it[period] ?? 0) > 0) &&
-        (tab !== 'losers' || (it[period] ?? 0) < 0),
+        (tab !== 'gainers' || (it.change ?? 0) > 0) &&
+        (tab !== 'losers' || (it.change ?? 0) < 0),
     );
-  }, [items, search, tab, fav, period]);
+  }, [quotes, query, tab, fav]);
   // Every choice says how many items the list would hold with it, the search and the other filters staying as they
   // are. The choices themselves, and the room for their counts, come from the whole list: the rows of buttons do not
   // move while typing.
@@ -599,21 +774,12 @@ export default function MarketPage() {
   ].filter((k) => k.id === 'all' || offered.kinds.has(k.id));
   const lost = kinds.reduce((sum, k) => sum + String(k.most ?? k.count).length - String(k.count).length, 0);
   const rows = useMemo(() => {
-    const list = filtered.map((it) => {
-      const change = it[period];
-      return {
-        ...it,
-        change,
-        changeAmount:
-          change === null || it.price === null ? null : it.price - it.price / (1 + change / 100),
-      };
-    });
     let { key, dir: order } = sort;
     if (tab === 'gainers' || tab === 'losers') {
       key = 'change';
       order = tab === 'gainers' ? -1 : 1;
     }
-    return list.sort((a, b) => {
+    return [...filtered].sort((a, b) => {
       const av = a[key];
       const bv = b[key];
       if (av === null && bv === null) return 0;
@@ -625,7 +791,7 @@ export default function MarketPage() {
           : (av as number) - (bv as number)) * order
       );
     });
-  }, [filtered, tab, period, sort]);
+  }, [filtered, tab, sort]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const tableStart = useRef<HTMLDivElement>(null);
   // Only explicit paging should move the viewport. Detail/back restores the prior row.
@@ -640,7 +806,11 @@ export default function MarketPage() {
     Math.min(page, pages - 1) * PAGE,
     (Math.min(page, pages - 1) + 1) * PAGE,
   );
-  const current = items?.find((it) => it.id === selected) ?? null;
+  useEffect(() => {
+    if (!items || selected === null || current || !openedByLink()) return;
+    setUnknownItem(true);
+    replaceWithList(search);
+  }, [items, selected, current, search]);
   const ready = !!current && detail?.item.id === selected;
   useEffect(() => {
     if (ready) revealLinked();
@@ -652,7 +822,7 @@ export default function MarketPage() {
     return chartRange(detail?.candles ?? [], from, { price: quoted, change });
   }, [detail, range, quoted, change]);
 
-  const runs = overview?.index ?? [];
+  const runs = overview?.index ?? NO_RUNS;
   const latest = runs[runs.length - 1];
   const dayBefore = latest
     ? ([...runs].reverse().find((r) => r.ts <= latest.ts - 86400) ?? runs[0])
@@ -661,26 +831,28 @@ export default function MarketPage() {
     latest && dayBefore ? ((latest.idx - dayBefore.idx) / dayBefore.idx) * 100 : null;
   const span = firstRun ? Date.now() / 1000 - firstRun : 0;
   const short = firstRun && span < (period === 'change7d' ? 7 * 86400 : 86400);
-  const colors = greenUp ? 'green' : 'red';
+  const colors = `${greenUp ? 'green' : 'red'} ${useSyncExternalStore(watchTheme, shownTheme)}`;
   const loading = !overview && !error;
-  const header = (key: SortKey, label: string) => (
-    <th
-      className={
-        sort.key === key && tab !== 'gainers' && tab !== 'losers'
-          ? `sorted ${sort.dir === 1 ? 'asc' : ''}`
-          : ''
-      }
-      onClick={() => {
-        setSort((s) => ({
-          key,
-          dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
-        }));
-        if (tab !== 'fav') setTab('all');
-      }}
-    >
-      <span>{uiText(label)}</span>
-    </th>
-  );
+  const header = (key: SortKey, label: string) => {
+    const sorted = sort.key === key && tab !== 'gainers' && tab !== 'losers';
+    return (
+      <th
+        scope="col"
+        aria-sort={sorted ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
+        className={sorted ? 'sorted ' + (sort.dir === 1 ? 'asc' : 'desc') : ''}
+        onClick={() => {
+          setSort((s) => ({
+            key,
+            dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
+          }));
+          if (tab !== 'fav') setTab('all');
+          setPage(0);
+        }}
+      >
+        <button type="button" className="market-sort"><span>{uiText(label)}</span></button>
+      </th>
+    );
+  };
 
   return (
     <div className={`uid-page market-page${greenUp ? ' green-up' : ''}`}>
@@ -698,6 +870,12 @@ export default function MarketPage() {
             {uiText(error)} <button type="button" onClick={() => void load()}>{uiText("重新加载")}</button>
           </p>
         ))}
+        {unknownItem && (
+          <p className="market-notice" role="status">
+            <span>{uiText("没有找到链接里的商品，已打开商品列表。")}</span>
+            <button type="button" aria-label={uiText("关闭")} onClick={() => setUnknownItem(false)}>×</button>
+          </p>
+        )}
         <section className="market-top" aria-label={uiText("市场指数")}>
           <div className="market-index" aria-busy={loading}>
             <span>{uiText("市场指数")}</span>
@@ -765,6 +943,7 @@ export default function MarketPage() {
                 type="search"
                 placeholder={uiText("搜索商品…")}
                 aria-label={uiText("搜索商品")}
+                maxLength={SEARCH_LENGTH}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -853,59 +1032,17 @@ export default function MarketPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((it) => {
-                    const cls = dir(it.change);
-                    return (
-                      <tr
-                        key={it.id}
-                        className={selected === it.id ? 'selected' : ''}
-                        onClick={() => {
-                          openItem(it.id, { tab, sort, period, search, page, kind, branch, country });
-                          setSelected(it.id);
-                          requestAnimationFrame(revealMarketDetail);
-                        }}
-                      >
-                        <td>
-                          <button
-                            type="button"
-                            className={`market-star${fav.has(it.id) ? ' on' : ''}`}
-                            aria-label={uiText(fav.has(it.id) ? '移出自选' : '加入自选')}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFav(it.id);
-                            }}
-                          >
-                            {uiText(fav.has(it.id) ? '★' : '☆')}
-                          </button>
-                        </td>
-                        <td className="market-name" title={withoutMark(uiText(it.name))}>
-                          <Thumb id={it.id} color={it.color} type={it.type} />
-                          <button type="button" className="market-open">{uiText(it.name)}</button>
-                        </td>
-                        <td className={cls}>
-                          {uiText(it.price === null ? (
-                            <span className="market-soldout">{uiText("售罄")}</span>
-                          ) : (
-                            price(it.price)
-                          ))}
-                        </td>
-                        <td>
-                          <span className={`market-badge ${cls}`}>{uiText(arrow(it.change))}</span>
-                        </td>
-                        <td className={cls}>
-                          {uiText(it.changeAmount === null
-                            ? '--'
-                            : `${it.changeAmount > 0 ? '+' : ''}${price(it.changeAmount)}`)}
-                        </td>
-                        <td>{uiText(price(it.buyPrice))}</td>
-                        <td>{it.depth}</td>
-                        <td>{it.buyDepth}</td>
-                        <td>
-                          <Spark values={period === 'change7d' ? it.spark7 : it.spark} change={it[period]} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {shown.map((it) => (
+                    <Row
+                      key={it.id}
+                      item={it}
+                      week={period === 'change7d'}
+                      selected={selected === it.id}
+                      starred={fav.has(it.id)}
+                      onOpen={open}
+                      onStar={toggleFav}
+                    />
+                  ))}
                 </tbody>
               </table>
               {!rows.length && (

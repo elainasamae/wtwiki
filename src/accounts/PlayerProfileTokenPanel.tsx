@@ -1,3 +1,4 @@
+import { serviceMessage } from '../shared/service-message';
 import { uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { formatLocalDateTime } from '../shared/local-time';
@@ -29,7 +30,7 @@ async function call(body?: unknown) {
     signal: AbortSignal.timeout(30000),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || '玩家档案服务暂时不可用。');
+  if (!response.ok) throw new Error(serviceMessage(result?.error, '玩家档案服务暂时不可用。'));
   return result as Status & { test?: Test };
 }
 
@@ -63,7 +64,8 @@ export default function PlayerProfileTokenPanel() {
       setToken('');
       setMessage(done);
     } catch (error) {
-      setError((error as Error).name === 'TimeoutError' ? '暂时无法确认操作结果，请刷新后重试。' : (error as Error).message);
+      setError(error instanceof TypeError || error instanceof SyntaxError || (error as Error).name === 'TimeoutError'
+        ? '暂时无法确认操作结果，请刷新后重试。' : (error as Error).message);
     } finally {
       setBusy(false);
     }
@@ -79,7 +81,7 @@ export default function PlayerProfileTokenPanel() {
           <span>{uiText("最近保存：")}{uiText(formatLocalDateTime(status.updatedAt, '尚未保存'))}</span>
           {status.lastTest && (
             <span>{uiText("最近测试：")}{uiText(formatLocalDateTime(status.lastTest.at, ''))} ·{' '}
-              {uiText(status.lastTest.ok ? `成功（${status.lastTest.how}）` : `失败：${status.lastTest.error ?? '未知原因'}`)}
+              {uiText(status.lastTest.ok ? `成功（${status.lastTest.how}）` : `失败：${serviceMessage(status.lastTest.error, '未知原因')}`)}
             </span>
           )}
         </div>

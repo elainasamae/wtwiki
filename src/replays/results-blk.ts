@@ -5,8 +5,17 @@ export type ResultBlock = {
   fields: Map<string, string | number | boolean>;
   children: ResultBlock[];
 };
-export function decodeResultsBlk(bytes: Uint8Array): ResultBlock {
-  if (bytes.length > 524288 || bytes[0] !== 1) throw new Error('UNSUPPORTED_RESULTS');
+export type BlkLimits = {
+  bytes: number;
+  names: number;
+  blocks: number;
+  fields: number;
+  /** Keep the first value of a field that stands several times in a block, instead of refusing the file. */
+  repeated?: boolean;
+};
+const RESULTS_LIMITS: BlkLimits = { bytes: 524288, names: 8192, blocks: 8192, fields: 32768 };
+export function decodeResultsBlk(bytes: Uint8Array, limits = RESULTS_LIMITS): ResultBlock {
+  if (bytes.length > limits.bytes || bytes[0] !== 1) throw new Error('UNSUPPORTED_RESULTS');
   let cursor = 1;
   const take = (length: number) => {
     if (!Number.isSafeInteger(length) || length < 0 || cursor + length > bytes.length)
@@ -27,13 +36,13 @@ export function decodeResultsBlk(bytes: Uint8Array): ResultBlock {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const nameCount = leb();
   const nameBytes = take(leb());
-  if (!nameCount || nameCount > 8192 || nameBytes.at(-1) !== 0) throw new Error('INVALID_RESULTS');
+  if (!nameCount || nameCount > limits.names || nameBytes.at(-1) !== 0) throw new Error('INVALID_RESULTS');
   const names = decoder.decode(nameBytes).split('\0');
   names.pop();
   if (names.length !== nameCount) throw new Error('INVALID_RESULTS');
   const blockCount = leb();
   const fieldCount = leb();
-  if (!blockCount || blockCount > 8192 || fieldCount > 32768) throw new Error('INVALID_RESULTS');
+  if (!blockCount || blockCount > limits.blocks || fieldCount > limits.fields) throw new Error('INVALID_RESULTS');
   const payload = take(leb());
   const definitions = take(fieldCount * 8);
   const fields = new DataView(definitions.buffer, definitions.byteOffset, definitions.byteLength);
@@ -62,7 +71,7 @@ export function decodeResultsBlk(bytes: Uint8Array): ResultBlock {
       const nameId = fields.getUint32(at, true) & 0xffffff;
       const type = fields.getUint8(at + 3);
       const data = fields.getUint32(at + 4, true);
-      if (nameId >= names.length || result.fields.has(names[nameId]))
+      if (nameId >= names.length || (!limits.repeated && result.fields.has(names[nameId])))
         throw new Error('INVALID_RESULTS');
       let value: string | number | boolean | undefined;
       if (type === 1) {
@@ -81,8 +90,8 @@ export function decodeResultsBlk(bytes: Uint8Array): ResultBlock {
       else if (type === 12) {
         if (data + 8 > payload.length) throw new Error('INVALID_RESULTS');
         value = values.getBigInt64(data, true).toString();
-      } else if (type < 4 || type > 11) throw new Error('INVALID_RESULTS');
-      if (value !== undefined) result.fields.set(names[nameId], value);
+      } else if (type < 4 || (type > 11 && type !== 13)) throw new Error('INVALID_RESULTS');
+      if (value !== undefined && !result.fields.has(names[nameId])) result.fields.set(names[nameId], value);
     }
     blocks.push(result);
     edges.push({ first, count: childCount });

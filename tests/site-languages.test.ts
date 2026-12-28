@@ -52,6 +52,11 @@ test('every language translates every interface string and keeps its placeholder
   }
 });
 
+test('no text is stored with spaces around it, as it is looked up without them', () => {
+  for (const { code } of prefixedLocales)
+    assert.deepEqual(Object.keys(messages(code)).filter((source) => source !== source.trim()), [], code);
+});
+
 test('penetration headings are whole phrases with a translation in every language', () => {
   for (const [mechanism, title] of Object.entries(penetrationTitles)) {
     assert.ok(labels[mechanism], mechanism);

@@ -11,14 +11,16 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
-.player-data {
+.player-data,
+.career-stats {
   margin-top: 22px;
   padding: 22px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
-.player-data h2 {
+.player-data h2,
+.career-stats h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -26,7 +28,8 @@
   margin: 0 0 16px;
   font-size: 22px;
 }
-.player-data h2 small {
+.player-data h2 small,
+.career-stats h2 small {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
@@ -120,6 +123,147 @@
 .player-table td:nth-child(-n + 4) {
   text-align: left;
 }
+.player-table.career-table :is(th, td):nth-child(n + 2) {
+  text-align: right;
+}
+.career-table tbody th {
+  font-weight: 600;
+}
+.career-table .player-flag {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.career-table.career-nations {
+  width: auto;
+  min-width: min(100%, 420px);
+}
+.career-stats h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+.career-stats .career-notice {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.career-stats .career-head + .career-notice {
+  margin-top: 14px;
+}
+.career-retry {
+  margin-top: 12px;
+}
+.career-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.career-head > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.career-stats .career-head h2 {
+  gap: 4px 8px;
+  margin: 0;
+}
+.career-tag {
+  color: var(--muted);
+  font-weight: 500;
+}
+.career-avatar {
+  display: grid;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+.career-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.career-head dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.career-head dl div {
+  display: flex;
+  gap: 6px;
+}
+.career-head dt {
+  color: var(--text-secondary);
+}
+.career-head dd {
+  margin: 0;
+}
+.career-part {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 20px 0 8px;
+}
+.career-part h3 {
+  margin: 0;
+}
+/* A nickname nobody has gets one answer, not a second one about its battles. */
+.uid-main:has(.career-stats[data-status='not_found']) .player-data:has(> .player-note[role='status']) {
+  display: none;
+}
+.career-similar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.career-similar button {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.player-name {
+  position: relative;
+  min-width: 0;
+}
+.player-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 320px;
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-floating);
+  box-shadow: var(--shadow-float, 0 8px 24px rgb(0 0 0 / 0.18));
+  list-style: none;
+}
+.player-suggestions li {
+  padding: 9px 10px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.player-suggestions li:is(:hover, [aria-selected='true']) {
+  background: var(--accent-soft);
+}
 .player-table td.player-index {
   color: var(--muted);
 }
@@ -179,7 +323,8 @@
   .player-search {
     grid-template-columns: 1fr;
   }
-  .player-data {
+  .player-data,
+  .career-stats {
     padding: 16px;
   }
 }

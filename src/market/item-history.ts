@@ -2,7 +2,7 @@ import { revealMarketDetail } from '../shared/tablet';
 
 export type Tab = 'all' | 'gainers' | 'losers' | 'fav';
 export type SortKey = 'name' | 'price' | 'change' | 'changeAmount' | 'buyPrice' | 'depth' | 'buyDepth';
-interface ListFilters {
+export interface ListFilters {
   tab: Tab;
   sort: { key: SortKey; dir: 1 | -1 };
   period: 'change24' | 'change7d';
@@ -21,13 +21,41 @@ export const initialFilters: ListFilters | undefined = history.state?.marketFilt
 let listTop: number = history.state?.marketList ?? 0;
 let show: (id: number | null) => void = () => {};
 
-export const itemInAddress = () => Number(new URLSearchParams(location.search).get('item')) || null;
+export function itemInAddress() {
+  const raw = new URLSearchParams(location.search).get('item');
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
 let linked = itemInAddress() !== null;
+/** The link had an item that no item can have (?item=abc). */
+export const unreadableLink = !linked && new URLSearchParams(location.search).has('item');
+export const openedByLink = () => linked;
 
-function address(id: number | null) {
+// The search stands in the address of the list (?q=), so a reload and a shared link show the same items. The address of
+// an item does not have it: there the snapshot above brings it back.
+export const SEARCH_LENGTH = 100;
+const searchInAddress = () => (new URLSearchParams(location.search).get('q') ?? '').slice(0, SEARCH_LENGTH);
+export const initialSearch = linked ? (initialFilters?.search ?? searchInAddress()) : searchInAddress();
+/** Keeps the list as it stands with this step of the history: a reload brings back its ranking, order and page as well. */
+export function keepList(filters: ListFilters) {
+  const state = history.state;
+  const next = address(itemInAddress(), filters.search);
+  if (location.href === next.href && JSON.stringify(state?.marketFilters) === JSON.stringify(filters)) return;
+  history.replaceState({ ...state, marketFilters: filters }, '', next);
+}
+
+function address(id: number | null, search = '') {
   const url = new URL(location.href);
-  if (id === null) url.searchParams.delete('item');
-  else url.searchParams.set('item', String(id));
+  if (id === null) {
+    url.searchParams.delete('item');
+    const text = search.trim().slice(0, SEARCH_LENGTH);
+    if (text) url.searchParams.set('q', text);
+    else url.searchParams.delete('q');
+  } else {
+    url.searchParams.set('item', String(id));
+    url.searchParams.delete('q');
+  }
   return url;
 }
 
@@ -50,6 +78,7 @@ function changed() {
 /** Calls back with the item in the address whenever Back, Forward or closeItem() changed it. */
 export function followItem(callback: typeof show) {
   show = callback;
+  if (unreadableLink) history.replaceState(history.state, '', address(null, initialSearch));
   // Beside the item the list never went away: the browser must not scroll it when it comes back.
   history.scrollRestoration = 'manual';
   addEventListener('popstate', changed);
@@ -63,7 +92,7 @@ export function openItem(id: number, marketFilters: ListFilters) {
   if (history.state?.marketList !== undefined) history.replaceState(step, '', address(id));
   else {
     // A link straight to an item has no list behind it yet.
-    history.replaceState({ ...history.state, marketFilters }, '', address(null));
+    history.replaceState({ ...history.state, marketFilters }, '', address(null, marketFilters.search));
     history.pushState(step, '', address(id));
   }
 }
@@ -71,7 +100,13 @@ export function openItem(id: number, marketFilters: ListFilters) {
 /** The same as Back; the item of a link has no list behind it and gives its own step to the list. */
 export function closeItem() {
   if (history.state?.marketList !== undefined) return history.back();
-  history.replaceState(null, '', address(null));
+  replaceWithList(history.state?.marketFilters?.search ?? initialSearch);
+}
+
+/** A stale item restored on reload must not send the visitor back to a different page. */
+export function replaceWithList(search: string) {
+  linked = false;
+  history.replaceState({ ...history.state, marketList: undefined }, '', address(null, search));
   changed();
 }
 

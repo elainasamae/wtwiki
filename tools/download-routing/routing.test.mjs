@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createConnectProxy } from './connect-proxy.mjs';
-import { classify, publicAddresses, isPublicIPv4 } from './policy.mjs';
+import { classify, PLAYER_HOSTS, publicAddresses, isPublicIPv4 } from './policy.mjs';
 
 test('primary first, failure fallback, cooldown, automatic recovery',async()=>{
  let time=0,broken=true;const calls=[];
@@ -387,17 +387,108 @@ test('preload wiring persists cooldown and restores it in a fresh offline proces
  run(true);
 });
 
-test('public userinfo 403 is returned without switching egress', async () => {
-  for (const path of ['/zh/community/userinfo/', '/zh/community/userinfo']) {
+test('public userinfo and player lookup 403 is returned without switching egress', async () => {
+  for (const address of ['https://warthunder.com/zh/community/userinfo/', 'https://warthunder.com/zh/community/userinfo']) {
     const calls = [];
     const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
       calls.push(options.dispatcher);
       return new Response('Access challenge', { status: 403 });
     }});
-    const response = await router.fetch(`https://warthunder.com${path}?nick=Pilot`, { redirect: 'error' });
+    const response = await router.fetch(`${address}?nick=Pilot`, { redirect: 'error' });
     assert.equal(response.status, 403);
     assert.equal(await response.text(), 'Access challenge');
     assert.deepEqual(calls, ['p']);
     assert.equal(router.counters.fallback, 0);
   }
+  const calls = [];
+  const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
+    calls.push(options.dispatcher);
+    return new Response('Access challenge', { status: 403 });
+  }});
+  const response = await router.fetch('https://char-lw-nl-005-2.warthunder.com/json?nick=Pilot', { redirect: 'error' });
+  assert.equal(response.status, 403);
+  assert.equal(await response.text(), 'Access challenge');
+  assert.deepEqual(calls, ['d']);
+  assert.equal(router.counters.primary, 0);
+  assert.equal(router.counters.fallback, 0);
+  assert.equal(router.counters.direct, 1);
+});
+
+test('a login of the player lookup may take longer than a download and goes directly out once', async () => {
+  const calls = [];
+  const logs = [];
+  const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', attemptTimeoutMs: 10, rateLimits: new Map(), log: row => logs.push(row), fetchImpl: async (request, options) => {
+    calls.push([options.dispatcher, await request.text()]);
+    await new Promise((resolve, reject) => {
+      setTimeout(resolve, 60);
+      options.signal.addEventListener('abort', () => reject(options.signal.reason));
+    });
+    return Response.json({ status: 'OK' });
+  }});
+  const response = await router.fetch('https://auth.gaijinent.com/login.php', { method: 'POST', body: 'login=a', redirect: 'error' });
+  assert.deepEqual(await response.json(), { status: 'OK' });
+  assert.deepEqual(calls, [['d', 'login=a']]);
+  assert.equal(router.counters.primary, 0);
+  assert.equal(router.counters.fallback, 0);
+  assert.equal(router.counters.direct, 1);
+  assert.ok(router.counters.bytesDirect > 0);
+  assert.ok(logs.some(row => row.event === 'download_response' && row.route === 'direct' && row.status === 200));
+});
+
+test('all PLAYER_HOSTS use direct egress only and respect 429 cooldowns without retry or primary calls', async () => {
+  for (const host of PLAYER_HOSTS) {
+    const calls = [];
+    const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
+      calls.push([options.dispatcher, request.method]);
+      return new Response('ok', { status: 200 });
+    }});
+    const method = host === 'char-lw-nl-005-2.warthunder.com' ? 'GET' : 'POST';
+    const response = await router.fetch(`https://${host}/json`, { method, body: method === 'POST' ? '{}' : undefined, redirect: 'error' });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), 'ok');
+    assert.deepEqual(calls, [['d', method]]);
+    assert.equal(router.counters.primary, 0);
+    assert.equal(router.counters.fallback, 0);
+    assert.equal(router.counters.direct, 1);
+  }
+  const calls = [];
+  let time = 1000;
+  const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', now: () => time, rateLimits: new Map(), fetchImpl: async (request, options) => {
+    calls.push(options.dispatcher);
+    return new Response('limited', { status: 429, headers: { 'retry-after': '10' } });
+  }});
+  assert.equal((await router.fetch('https://auth.gaijinent.com/login.php', { method: 'POST', body: 'login=a' })).status, 429);
+  time = 2000;
+  const blocked = await router.fetch('https://auth.gaijinent.com/login.php', { method: 'POST', body: 'login=a' });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '9');
+  assert.deepEqual(calls, ['d']);
+  assert.equal(router.counters.primary, 0);
+  assert.equal(router.counters.cooldownBlocked, 1);
+});
+
+test('PLAYER_HOSTS errors never fall back to primary or open circuits', async () => {
+  for (const status of [500, 503]) {
+    const calls = [];
+    const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
+      calls.push(options.dispatcher);
+      return new Response('err', { status });
+    }});
+    const response = await router.fetch('https://char-lw-nl-005-3.warthunder.com/json', { method: 'GET' });
+    assert.equal(response.status, status);
+    assert.deepEqual(calls, ['d']);
+    assert.equal(router.counters.primary, 0);
+    assert.equal(router.counters.fallback, 0);
+    assert.equal(router.circuits.size, 0);
+  }
+  const calls = [];
+  const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
+    calls.push(options.dispatcher);
+    throw Error('network down');
+  }});
+  await assert.rejects(router.fetch('https://contact-proxy-01.gaijin.net/json', { method: 'POST', body: '{}' }), /network down/);
+  assert.deepEqual(calls, ['d']);
+  assert.equal(router.counters.primary, 0);
+  assert.equal(router.counters.fallback, 0);
+  assert.equal(router.circuits.size, 0);
 });

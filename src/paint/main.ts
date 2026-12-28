@@ -401,7 +401,7 @@ function dress(mat: T.MeshStandardMaterial, part: Part, shade: boolean, home?: '
       const place = 'float coverage = clamp(';
       const twice = 'vExteriorCloth * 2.0 - 0.5';
       if (![place, twice].every((text) => shader.fragmentShader.includes(text)))
-        throw Error('模型着色器已更新');
+        throw wrong('模型着色器已更新');
       shader.uniforms.baseLay = baseLay;
       shader.fragmentShader =
         'uniform vec2 baseLay;\n' +
@@ -526,18 +526,15 @@ async function start() {
     if (persisted && gone) location.reload();
   });
   // Asked for while the model loads. Without an answer there are no drafts, and leaving the page asks first.
-  const stored = Promise.all([
-    store.load().catch(() => {
-      draftStatus('浏览器无法读取草稿 · 请在离开前下载工程文件或导出涂装');
-      return undefined;
-    }),
-    store.receive().catch(() => undefined),
-  ]);
+  const stored = store.load().catch(() => {
+    draftStatus('浏览器无法读取草稿 · 请在离开前下载工程文件或导出涂装');
+    return undefined;
+  });
   const special = Object.hasOwn(pinned, id);
   const armor = Object.hasOwn(armorModels, id)
     ? (armorModels as Record<string, { source: string; file: string; refits: Refit[] }>)[id]
     : undefined;
-  if (armor && armor.source !== vehicle.file) throw Error('防护改装模型版本不匹配');
+  if (armor && armor.source !== vehicle.file) throw wrong('防护改装模型版本不匹配');
   const editSize = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
   const cacheKey = preparationKey(armor?.file ?? vehicle.file, editSize, bindings);
   const prepared = !skins ? readPrepared(cacheKey) : undefined;
@@ -547,7 +544,7 @@ async function start() {
       : special
         ? (import.meta.env?.VITE_PAINT_MODELS ?? '/shot/exterior/')
         : '/shot/exterior/') + (armor?.file ?? vehicle.file),
-    new AbortController().signal,
+    AbortSignal.timeout(60000),
   );
   const { model } = loaded;
   ({ dispose } = loaded);
@@ -569,7 +566,7 @@ async function start() {
   for (const mat of materials) openPart(bindings[mat.name]);
   for (const sheet of textures.values()) allot(renderer, sheet);
   if (layers.size !== new Set(Object.values(bindings)).size)
-    throw Error('模型材质已更新，请检查贴图映射');
+    throw wrong('模型材质已更新，请检查贴图映射');
   model.updateMatrixWorld(true);
   // Every modification can be fitted, removed and painted by itself.
   const refits = (armor?.refits ?? []).map(({ id, name }, i) => {
@@ -2724,7 +2721,7 @@ async function start() {
         return [...(shift ? [] : [start]), ...beside.map((wall) => wall.middle)];
       });
       return from.flatMap((middle) =>
-        projector.rooms({ ...start, placement: lay(middle, outwards) }).flatMap((room) => {
+        projector.rooms({ ...start, placement: lay(middle, outwards) }, 0.6).flatMap((room) => {
           if (room.width < item.width * 0.6) return [];
           const known = new Map<number, Placement | undefined>();
           const look = (width: number) => uprightAt(start, placement!, room.center, side, width);
@@ -3131,7 +3128,7 @@ async function start() {
         only: locked,
         placement,
       };
-    for (const room of projector.rooms(laid)) {
+    for (const room of projector.rooms(laid, 0.99)) {
       const { center } = room;
       if (room.width < width * 0.99 || center.distanceTo(from) > height * 1.5 + 0.35) continue;
       const seen = pickSurface(
@@ -3535,7 +3532,7 @@ async function start() {
   /** The shade at which a part's texture leaves the paint unchanged; the whole model has one. */
   function neutral() {
     const [look] = looks.values();
-    if (!look) throw Error('未加载迷彩材质，请等模型显示后重试');
+    if (!look) throw wrong('未加载迷彩材质，请等模型显示后重试');
     return look.neutral;
   }
   const ownPixels = new Map<Part, Uint8ClampedArray>();
@@ -3917,7 +3914,7 @@ async function start() {
   type Looks = ReturnType<typeof partLooks>;
   /** What the places of a part need as a look of their own (restore.ts), if it has any that take camouflage. */
   function looksOf(part: Part, most: T.Texture, ranked: boolean, possible?: Uint8Array): Looks | undefined {
-    if (!looks.size) throw Error('未加载迷彩材质，请等模型显示后重试');
+    if (!looks.size) throw wrong('未加载迷彩材质，请等模型显示后重试');
     const near = meshes.flatMap((mesh) => {
       const { name } = mesh.material as T.Material,
         inside = sheer.value ? insides.get(name) : undefined,
@@ -4088,7 +4085,7 @@ async function start() {
     } catch (error) {
       reviewing.value = true;
       clearReview();
-      status.textContent = '检查失败 · ' + String(error);
+      status.textContent = '检查失败 · ' + paintFailure(error, '请稍后重试');
     }
   };
   const pictures = pictureFiles(),
@@ -4253,8 +4250,7 @@ async function start() {
       stage.dataset.state = state;
     }
   }
-  const faultOf = (error: unknown) =>
-    error instanceof Error && 'said' in error ? error.message : '无法打开这个文件';
+  const faultOf = (error: unknown) => paintFailure(error, '无法打开这个文件');
   const visible = () => !get('save').disabled || decals.length > 0;
   /** Asks before a file changes what is on the screen. */
   function askToBring(title: string, go: string) {
@@ -4411,7 +4407,7 @@ async function start() {
         (risk.shared ? ' · 共用贴图可能串色，请检查导出冲突' : '') +
         (risk.linkedCount ? ' · 已保留主动联动' : '');
     } catch (error) {
-      status.textContent = String(error);
+      status.textContent = paintFailure(error, '导出失败，请稍后重试');
     }
   };
   let greeting = '在' + (skins ? '机身' : '装甲') + '表面拖动试画';
@@ -4422,7 +4418,8 @@ async function start() {
   } catch {
     /* no storage */
   }
-  const [draft, parcel] = await stored;
+  // receive() consumes the imported file. Leave it in storage until the model is usable.
+  const [draft, parcel] = await Promise.all([stored, store.receive().catch(() => undefined)]);
   const backupMessage = '草稿已保存到备用存储，空间有限 · 建议导出备份';
   if (store.backedUp()) draftStatus(backupMessage);
   // Where the browser gave no answer yet it may do so later; each attempt to store begins anew.
@@ -4483,8 +4480,17 @@ async function start() {
   // What it was loaded with is enough to begin; small screens stay with it.
   if (skins && !small) sharpen(meshes, bindings, skins, render).catch(() => {});
 }
+function paintFailure(error: unknown, fallback: string) {
+  return error instanceof Error && 'said' in error ? error.message : fallback;
+}
+
 start().catch((error) => {
-  status.textContent = '加载失败 · ' + String(error);
-  get('notice').textContent = '加载失败，请检查 WebGL 后刷新页面';
+  status.textContent = '加载失败 · ' + paintFailure(error, '请检查网络连接和 WebGL 设置后重试');
+  const notice = get('notice');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = '重新加载';
+  retry.onclick = () => location.reload();
+  notice.replaceChildren('模型加载失败', retry);
   stage.dataset.state = 'error';
 });

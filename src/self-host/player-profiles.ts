@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { isFixedAdmin } from '../accounts/fixed-admin';
 import { accountIdentity, type AccountEnv } from '../accounts/server';
 import { parseToken, tokenExpiry } from './market';
 
@@ -151,7 +152,7 @@ export function createPlayerProfiles(options: { tokenFile: string; fetcher?: Fet
       if (!['GET', 'POST'].includes(request.method)) return reply({ error: '不支持此操作。' }, 405);
       const user = await accountIdentity(request, env).catch(() => null);
       if (!user) return reply({ error: '请先登录。' }, 401);
-      if (user.role !== 'admin' || user.username.toLowerCase() !== 'admin')
+      if (!isFixedAdmin(user))
         return reply({ error: '仅固定管理员 admin 可以管理玩家档案 Token。' }, 403);
       if (request.method === 'GET') return reply(status());
       if (request.headers.get('Origin') !== new URL(request.url).origin) return reply({ error: '请从本站提交。' }, 403);

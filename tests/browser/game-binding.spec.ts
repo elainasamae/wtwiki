@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
 
 const user = { id: 'u1', username: 'member1', role: 'member', createdAt: '2026-10-01T00:00:00Z' };
 
@@ -18,7 +19,7 @@ test('an account binds, replaces and removes its game nickname; replay pages sta
   await panel.getByLabel('游戏昵称').fill('popPower');
   await panel.getByRole('button', { name: '绑定', exact: true }).click();
   await expect(panel).toContainText('popPower');
-  await expect(panel.getByRole('link', { name: '查看数据' })).toHaveAttribute('href', '/player/?nickname=popPower');
+  await expect(panel.getByRole('link', { name: '查看数据' })).toHaveCount(0);
   // Replace it.
   await panel.getByRole('button', { name: '换绑' }).click();
   await panel.getByLabel('游戏昵称').fill('Other_Player');
@@ -26,7 +27,7 @@ test('an account binds, replaces and removes its game nickname; replay pages sta
   await expect(panel.locator('b')).toHaveText('Other_Player');
   expect(writes.map((w) => w.method)).toEqual(['PUT', 'PUT']);
 
-  // The replay and player pages start with the bound nickname (the address still wins).
+  // The replay page starts with the bound nickname (the address still wins).
   await page.goto('/replays/');
   await expect(page.getByLabel('玩家昵称', { exact: true })).toHaveValue('Other_Player');
   await page.getByLabel('玩家昵称', { exact: true }).fill('someone');
@@ -34,15 +35,19 @@ test('an account binds, replaces and removes its game nickname; replay pages sta
   await expect(page.getByLabel('玩家昵称', { exact: true })).toHaveValue('Other_Player');
   await page.goto('/replays/?nickname=Third');
   await expect(page.getByLabel('玩家昵称', { exact: true })).toHaveValue('Third');
-  await page.route('**/api/replays?**', (route) => route.fulfill({ json: { nickname: 'x', total: 0, since: null, battles: [] } }));
-  await page.goto('/player/');
-  await expect(page.getByLabel('玩家昵称')).toHaveValue('Other_Player');
-
   // Remove it.
   await page.goto('/account/');
   await panel.getByRole('button', { name: '解绑' }).click();
   await expect(panel.getByLabel('游戏昵称')).toBeVisible();
   expect(writes.at(-1)?.method).toBe('DELETE');
+});
+
+test('the fixed admin can use the bound nickname on the player page', async ({ page }) => {
+  await allowPlayerPage(page);
+  await page.route('**/api/binding', (route) => route.fulfill({ json: { nickname: 'Other_Player', boundAt: null } }));
+  await page.route('**/api/replays?**', (route) => route.fulfill({ json: { nickname: 'x', total: 0, since: null, battles: [] } }));
+  await page.goto('/player/');
+  await expect(page.getByLabel('玩家昵称')).toHaveValue('Other_Player');
 });
 
 test('signed out, the replay page does not depend on a binding', async ({ page }) => {

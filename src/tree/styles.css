@@ -757,6 +757,12 @@ h1 small {
   color: var(--text-secondary);
   text-align: center;
 }
+.empty-state.search-warning {
+  min-height: auto;
+  padding: 12px;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
 .empty-state h2 {
   font-size: 18px;
   color: var(--text);
@@ -2375,3 +2381,38 @@ body {
 /* Custom battle ratings: keep research selection separate from equipped modifications. */
 .mod-caption { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .mod-br-badge { display: inline-block; color: var(--accent-hover); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 3px; padding: 1px 4px; font: 600 11px/1.2 'Barlow Condensed', sans-serif; white-space: nowrap; }
+
+/* What the link names does not exist: said above the plan, whatever the layout of the page. */
+.tree-notice {
+  position: fixed;
+  z-index: 40;
+  right: 12px;
+  bottom: calc(var(--wt-dock-h, 64px) + 12px);
+  left: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: fit-content;
+  max-width: min(520px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--surface-floating, var(--surface));
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.18);
+  color: var(--text);
+  font-size: 14px;
+}
+.tree-notice button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.scroll-more {
+  display: none;
+}

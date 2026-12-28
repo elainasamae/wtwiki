@@ -1,5 +1,6 @@
 import type {
   CountriesIndex,
+  Country,
   DetailTab,
   JsonObject,
   ModNames,
@@ -77,6 +78,24 @@ export async function loadTree(country: string, type: VehicleType): Promise<Tree
       ...ratings.vehicles[vehicle.unit_id],
     })),
   };
+}
+/** The tree a vehicle stands in, by its id alone; null when none of them has it. */
+export async function findVehicle(id: string, countries: Country[]) {
+  const trees = await Promise.allSettled(
+    countries.flatMap(({ code, types }) =>
+      (Object.keys(types ?? { ground: 1 }) as VehicleType[]).map((type) => loadTree(code, type)),
+    ),
+  );
+  for (const result of trees) {
+    if (result.status === 'rejected') continue;
+    const { country_code: country, vehicle_type: type, vehicles } = result.value;
+    const vehicle = vehicles.find((item) => item.unit_id === id);
+    if (vehicle) return { country, type, vehicle };
+  }
+  // A missing branch may contain this vehicle. Leave the link available for Retry.
+  const failure = trees.find((result) => result.status === 'rejected');
+  if (failure) throw failure.reason;
+  return null;
 }
 const files: Record<Exclude<DetailTab, 'basic' | 'modifications'>, string> = {
   equipment: 'vehicle-auxiliary-equipment.json',

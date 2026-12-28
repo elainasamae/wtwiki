@@ -1,9 +1,11 @@
+import { serviceMessage } from '../shared/service-message';
 import { localizedSiteHref, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, UserRound, LogOut } from 'lucide-react';
 import { accountTimestamp, formatLocalDate } from '../shared/local-time';
 import type { AccountUser } from './server';
+import { isFixedAdmin } from './fixed-admin';
 import ReplaySessionPanel from './ReplaySessionPanel';
 import MarketTokenPanel from './MarketTokenPanel';
 import PlayerProfileTokenPanel from './PlayerProfileTokenPanel';
@@ -26,7 +28,11 @@ async function request(path: string, method = 'GET', body?: unknown) {
     signal: AbortSignal.timeout(15000),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '操作失败，请稍后重试。');
+  if (!response.ok) throw new Error(serviceMessage(data?.error, '操作失败，请稍后重试。'));
+  // These operations return { ok: true }. A 2xx with an incomplete body
+  // cannot confirm that the account change took effect.
+  if ((method === 'DELETE' || path === 'logout' || path === 'password') && data?.ok !== true)
+    throw new TypeError();
   return data;
 }
 function failureText(error: unknown) {
@@ -79,6 +85,11 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
   useEffect(() => {
     if (deleting) deleteDialog.current?.showModal();
   }, [deleting]);
+  /** Closed before it goes away: only then the focus returns to the button that opened it. */
+  function closeDelete() {
+    deleteDialog.current?.close();
+    setDeleting(null);
+  }
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -115,7 +126,8 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
     setSuccess('');
     try {
       const nextRole = drafts[user.id] || user.role;
-      await request(`users/${user.id}/role`, 'PATCH', { role: nextRole });
+      const data = await request(`users/${user.id}/role`, 'PATCH', { role: nextRole });
+      if (data?.user?.id !== user.id || data.user.role !== nextRole) throw new TypeError();
       setSuccess(`${user.username} 的权限已设为${roles[nextRole]}。`);
       setRevision((n) => n + 1);
       changed();
@@ -133,13 +145,13 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
     setSuccess('');
     try {
       await request(`users/${target.id}`, 'DELETE', {});
-      setDeleting(null);
+      closeDelete();
       setSuccess(`${target.username} 已删除，其登录会话已失效。`);
       if (page > 1 && users.length === 1) setPage((p) => p - 1);
       setRevision((n) => n + 1);
     } catch (error) {
       setError(failureText(error));
-      setDeleting(null);
+      closeDelete();
     } finally {
       setBusy('');
     }
@@ -267,7 +279,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
           aria-describedby="delete-user-description"
           onCancel={(event) => {
             event.preventDefault();
-            if (!busy) setDeleting(null);
+            if (!busy) closeDelete();
           }}
         >
           <h2 id="delete-user-title">{uiText("删除用户 ")}{deleting.username}？</h2>
@@ -277,7 +289,7 @@ function Users({ changed, currentUserId }: { changed: () => void; currentUserId:
               className="uid-apply-jump"
               autoFocus
               disabled={!!busy}
-              onClick={() => setDeleting(null)}
+              onClick={closeDelete}
             >{uiText("取消")}</button>
             <button
               className="uid-apply-jump account-delete"
@@ -546,8 +558,8 @@ export default function AccountPage() {
                   <LogOut size={16} />{uiText(" 退出登录")}</button>
               </div>
             </section>
-            <GameBindingPanel />
-            {user.role === 'admin' && user.username.toLowerCase() === 'admin' && (
+            <GameBindingPanel canQueryPlayers={isFixedAdmin(user)} />
+            {isFixedAdmin(user) && (
               <>
                 <ReplaySessionPanel />
                 <MarketTokenPanel />

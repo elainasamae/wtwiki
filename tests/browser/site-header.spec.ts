@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { siteLocales } from '../../src/shared/site-locales';
 import { setTheme } from './theme-helper';
+import { allowPlayerPage } from './player-access';
 
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } });
 
@@ -28,6 +29,7 @@ const destinations = pages
   .sort();
 
 test.beforeEach(async ({ page }) => {
+  await allowPlayerPage(page);
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
 });

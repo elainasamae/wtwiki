@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import { entryPreloads } from './tools/entry-preloads.mjs';
+import { DEFAULT_ATTACKER, DEFAULT_TARGET, modern, resolveVehicle } from './config/shot-defaults';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -135,8 +136,15 @@ function pageSpeedPlugin(): Plugin {
     .digest('hex')
     .slice(0, 8);
   // Use the current catalogue. Never pin a release-specific asset name in the page source.
-  const groundId = 'sw_leopard_2a6nl';
-  const groundFile = JSON.parse(readFileSync(resolve('Data/shot/exterior/index.json'), 'utf8'))[groundId];
+  const models = JSON.parse(readFileSync(resolve('Data/shot/exterior/index.json'), 'utf8'));
+  const targets = JSON.parse(readFileSync(resolve('Data/shot/targets.json'), 'utf8')).targets.filter(modern);
+  const attackers = JSON.parse(readFileSync(resolve('Data/shot/attackers.json'), 'utf8')).attackers.filter(modern);
+  const { id: groundId } = resolveVehicle(targets, '', DEFAULT_TARGET, models);
+  const { id: attackerId } = resolveVehicle(attackers, '', DEFAULT_ATTACKER);
+  if (groundId !== DEFAULT_TARGET || attackerId !== DEFAULT_ATTACKER) {
+    console.warn('Example vehicles unavailable. Using %s against %s. Check config/shot-defaults.ts.', attackerId, groundId);
+  }
+  const groundFile = models[groundId];
   return {
     name: 'wtwiki-page-speed',
     apply: 'build',

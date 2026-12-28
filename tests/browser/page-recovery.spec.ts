@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
 
 test.beforeEach(async ({ page }) => {
   // Never contact the public feeds, mail provider or account services.
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: {} }));
+  await allowPlayerPage(page);
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
   page.on('pageerror', (error) => {
     throw error;
@@ -309,16 +311,16 @@ test.describe('local battle dates', () => {
         json: route.request().url().includes('history=1') ? { battles } : { items: [] },
       }),
     );
-    await page.route('**/api/player-profile?*', (route) =>
+    await page.route('**/api/player-stats?*', (route) =>
       route.fulfill({
         json: {
           status: 'available',
-          profile: { nickname: 'A', level: 1, squadron: { tag: { broken: true } } },
+          stats: { nickname: 'A', level: 1, squadron: { tag: { broken: true } }, modes: { arcade: { battles: 'x' } } },
         },
       }),
     );
     await page.goto('/player/?nickname=A&from=2026-02-30&to=2026-03-29&lang=zh#keep');
-    await expect(page.locator('.official-profile-details')).toContainText('未公开');
+    await expect(page.getByRole('region', { name: '生涯统计' })).toContainText('这名玩家还没有完成过对战。');
     await expect(page).not.toHaveURL(/from=/);
     expect(new URL(page.url()).searchParams.get('lang')).toBe('zh');
     expect(new URL(page.url()).hash).toBe('#keep');
@@ -517,4 +519,40 @@ test('3D retries an invalid seeker type before calculating a flight', async ({ p
   await failure.getByText('重新加载').click();
   await expect(page.locator('#missile')).toHaveValue('us_aim_120a');
   await expect(page.locator('#missile optgroup option').first()).toBeAttached();
+});
+
+test('missing example vehicles use available alternatives and explain the substitution', async ({ page }) => {
+  for (const [key, id] of [['targets', 'germ_leopard_2a6'], ['attackers', 'ussr_t_90m_2020']]) {
+    await page.route('**/shot/' + key + '.json', async route => {
+      const data = await (await route.fetch()).json();
+      data[key] = data[key].filter((vehicle: { id: string }) => vehicle.id !== id);
+      await route.fulfill({ json: data });
+    });
+  }
+  await page.goto('/models/');
+  await expect(page.getByText(/原载具不可用/)).toBeVisible();
+  await expect(page.locator('.shot-crew-line')).toContainText('乘员');
+  await expect(page.getByText(/这是示例对战/)).toHaveCount(0);
+  await expect(page).toHaveURL(url => !!url.searchParams.get('t') && !!url.searchParams.get('a')
+    && !url.search.includes('germ_leopard_2a6') && !url.search.includes('ussr_t_90m_2020'));
+});
+
+test('an incomplete aircraft catalogue can be retried from the missing tab', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/shot/aircraft/index.json', async route => {
+    const rows = await (await route.fetch()).json();
+    reads++;
+    const json = reads === 1 ? rows.filter((item: { kind: string }) => item.kind === 'aviation')
+      : reads === 2 ? [null] : rows;
+    await route.fulfill({ json });
+  });
+  await page.goto('/models/?kind=helicopter&aircraft=ah_64d');
+  const retry = page.locator('.shot-empty[role=alert] button');
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect.poll(() => reads).toBe(2);
+  await retry.click();
+  await expect(page.locator('.air-layout .shot-picker input')).toHaveValue(/AH-64D/i);
+  await expect(page).toHaveURL(/aircraft=ah_64d/);
+  expect(reads).toBe(3);
 });

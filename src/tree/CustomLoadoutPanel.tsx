@@ -1,5 +1,5 @@
 import { uiText } from '../shared/site-language';
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, RotateCcw, Save, Search, X } from 'lucide-react';
 import { loadCustomLoadout } from './customLoadoutData';
 import { previewCustomLoadoutSelection, validateCustomLoadout } from './customLoadout';
@@ -122,7 +122,7 @@ function ConfirmChanges({ data, proposal, chinese, onCancel, onConfirm }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     cancelRef.current?.focus();

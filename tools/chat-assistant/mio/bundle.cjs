@@ -1,6 +1,7 @@
 /* Append only the mascot hook to the deployed standalone widget. The original chat service and panel logic stay untouched. */
 const fs=require('node:fs'),path=require('node:path'),{transformSync}=require('esbuild');
-const read=file=>fs.readFileSync(path.resolve(__dirname,file),'utf8');
+// A Windows checkout has CRLF; the script is the same on every system.
+const read=file=>fs.readFileSync(path.resolve(__dirname,file),'utf8').replace(/\r\n/g,'\n');
 function bundle(original){
  const marker="    if (cfg.openOnLoad) setOpen(true);";
  if(original.split(marker).length!==2||original.includes('/*mio-standing*/'))throw Error('Unknown or already patched widget');

@@ -75,10 +75,13 @@ function ModelCanvas({ item, loadout }: { item: Aircraft; loadout?: AircraftLoad
 
 let catalogue: Promise<Aircraft[]> | undefined;
 function loadCatalogue() {
-  return catalogue ??= fetch('/shot/aircraft/index.json').then(async response => {
+  return catalogue ??= fetch('/shot/aircraft/index.json', { signal: AbortSignal.timeout(30000) }).then(async response => {
     if (!response.ok) throw Error('机型列表加载失败');
     const items: Aircraft[] = await response.json();
-    if (!items.length) throw Error('机型列表为空');
+    if (!Array.isArray(items) || !items.length || items.some(item =>
+      !item || !['aviation', 'helicopter'].includes(item.kind) ||
+      ![item.id, item.name, item.nation, item.rank, item.file].every(value => typeof value === 'string' && value.trim())))
+      throw Error('机型列表加载失败');
     return items;
   }).catch(error => { catalogue = undefined; throw error; });
 }
@@ -93,9 +96,16 @@ function AircraftGarage({ kind, id, nation, select }: {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    loadCatalogue().then(data => { if (active) setItems(data); }).catch(() => { if (active) setFailed(true); });
+    loadCatalogue().then(data => {
+      if (!active) return;
+      if (!data.some(item => item.kind === kind)) {
+        // A partial catalogue must not pin the missing tab to a resolved promise.
+        catalogue = undefined;
+        setFailed(true);
+      } else setItems(data);
+    }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [retry]);
+  }, [kind, retry]);
   const aircraft = items.filter(item => item.kind === kind);
   const current = aircraft.find(item => item.id === id) ?? aircraft.find(item => item.id === defaults[kind]) ?? aircraft[0];
   const filter = nation === ALL_NATIONS || aircraft.some(item => item.nation === nation) ? nation : current?.nation ?? '';

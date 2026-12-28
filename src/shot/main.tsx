@@ -19,13 +19,11 @@ import type { ExteriorDamageHistory } from './exteriorDamage';
 import { replayPartGroups } from './hitInspectionStyle';
 import { ReplayCrewStatus } from './ReplayCrewStatus';
 import { GroundVehiclePicker } from './VehiclePicker';
+import { DEFAULT_ATTACKER, DEFAULT_TARGET, modern, resolveVehicle } from '../../config/shot-defaults';
 import { GaragePage } from './GaragePage';
 import './styles.css';
 
 interface Attacker { id: string; name: string; type?: string; rank?: number; weapon: string; shells: Shell[] }
-// For now only modern vehicles (tech-tree rank VII and above) are offered; the data keeps all ranks.
-const MIN_RANK = 7;
-const modern = (vehicle: { rank?: number }) => (vehicle.rank ?? 0) >= MIN_RANK;
 const VIEWS: [CameraView, string][] = [['oblique', '斜侧'], ['front', '正面'], ['side', '侧面'], ['rear', '后方'], ['top', '俯视']];
 const STATE_LABELS = { ok: '完好', damaged: '受损', destroyed: '摧毁' } as const;
 const OUTCOME_LABELS = { miss: '未命中', ricochet: '跳弹', noPen: '未击穿', pen: '击穿' } as const;
@@ -50,6 +48,15 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
     return Number.isFinite(requested) && requested > 0
       ? Math.max(10, Math.min(2500, Math.round(requested / 10) * 10)) : 1000;
   });
+  // The URL is populated even for automatic selections. Only this history entry
+  // remembers that origin, so opening a shared URL is an explicit selection.
+  const [automatic, setAutomatic] = useState(() =>
+    (!params.has('a') && !params.has('t')) || history.state?.shotExample === true);
+  const [substituted, setSubstituted] = useState(false);
+  function selectVehicle() {
+    setAutomatic(false);
+    setSubstituted(false);
+  }
   const [attempt, setAttempt] = useState(0);
   const [viewMode, setViewMode] = useState<'exterior' | 'protection' | 'xray'>('exterior');
   const [exteriorShot, setExteriorShot] = useState<{ count: number; hit: boolean; history: ExteriorDamageHistory } | null>(null);
@@ -77,8 +84,12 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
           attackerList.some(a => !a.id || !a.name || !a.shells?.length ||
             a.shells.some(s => !s.table?.[0]?.length || !s.distances?.length))) throw Error();
         setTargets(targetList); setAttackers(attackerList); setBullets(a.bullets ?? {});
-        setTargetId((id) => id && targetList.some((x) => x.id === id) ? id : (targetList.find((x) => x.name === '豹 2A6') ?? targetList[0]).id);
-        setAttackerId((id) => id && attackerList.some((x) => x.id === id) ? id : (attackerList.find((x) => x.name === 'T-90M') ?? attackerList[0]).id);
+        const target = resolveVehicle(targetList, targetId, DEFAULT_TARGET, exteriorAssets);
+        const attacker = resolveVehicle(attackerList, attackerId, DEFAULT_ATTACKER);
+        setTargetId(target.id);
+        setAttackerId(attacker.id);
+        setSubstituted(target.substituted || attacker.substituted);
+        if (target.substituted || attacker.substituted) setAutomatic(false);
       })
       .catch(() => { if (!controller.signal.aborted) setError('模拟数据加载失败'); });
     fetch('/shot/damage-model.json', { signal }).then((r) => (r.ok ? r.json() : null))
@@ -126,8 +137,8 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
       set('a', attackerId); set('s', shell?.name); set('t', targetId);
     }
     set('r', String(range));
-    history.replaceState(history.state, '', url);
-  }, [attacker, attackerId, shell, target, targetId, range]);
+    history.replaceState({ ...history.state, shotExample: automatic }, '', url);
+  }, [automatic, attacker, attackerId, shell, target, targetId, range]);
   // A new matchup invalidates the previous result.
   useEffect(() => { setResult(null); setStats(null); lastShot.current = null; }, [attackerId, shell, targetId, range, model]);
 
@@ -167,18 +178,23 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
           <h1>{uiText("载具模型")}</h1>
           {uiText(switcher)}
           <GroundViewModes value={groundView} onChange={setGroundView} />
-          <a href={target?.id ? '/paint/?vehicle='+encodeURIComponent(target.id) : '/paint/'} style={{display:'inline-flex',alignItems:'center',minHeight:38,padding:'0 15px',background:'var(--tile)',color:'var(--text)',borderRadius:12,fontSize:14,fontWeight:500,textDecoration:'none'}}>涂装工坊</a>
+          <a href={target?.id ? '/paint/?vehicle='+encodeURIComponent(target.id) : '/paint/'} style={{display:'inline-flex',alignItems:'center',minHeight:38,padding:'0 15px',background:'var(--tile)',color:'var(--text)',borderRadius:12,fontSize:14,fontWeight:500,textDecoration:'none'}}>{uiText('涂装工坊')}</a>
           <p>{uiText("点击车体在当前视角观看命中轨迹。拖动可旋转查看，点击「重播」可再次播放。当前开放 Ⅶ 级及以上车辆。")}</p>
         </div>
+        {substituted && <p role="status" className="shot-muted">{uiText('原载具不可用，已改用其他载具。')}</p>}
         {error ? <div role="alert" className="shot-empty">{uiText(error)}<button onClick={() => setAttempt(n => n + 1)}>{uiText("重试")}</button></div> : groundView !== 'exterior' && target ? (
           <GroundInspection key={target.id} mode={groundView} source={modelFiles} armorClasses={damageModel?.classes}
             id={target.id} name={vehicleNames.label(target.id, target.name)}
-            picker={<GroundVehiclePicker side="target" items={targets} value={targetId} onChange={setTargetId} />} />
+            picker={<GroundVehiclePicker side="target" items={targets} value={targetId} onChange={id => { selectVehicle(); setTargetId(id); }} />} />
         ) : !model || !target || !attacker ? <div role="status" className="shot-empty">{uiText("正在加载模拟数据…")}</div> : (
           <div className="shot-layout">
             <section className="shot-panel shot-controls" aria-label={uiText("射击设置")}>
+              {automatic && !substituted && (
+                <p className="shot-muted">{uiText('这是示例对战。可在下方更换攻击车辆和目标车辆。')}</p>
+              )}
               <h2>{uiText("攻击方")}</h2>
               <GroundVehiclePicker side="attacker" items={attackers} value={attackerId} onChange={(id) => {
+                selectVehicle();
                 if (id !== attackerId) setResult(null);
                 setAttackerId(id);
                 setShellName('');
@@ -203,6 +219,7 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
               </label>
               <h2>{uiText("目标")}</h2>
               <GroundVehiclePicker side="target" items={targets} value={targetId} onChange={(id) => {
+                selectVehicle();
                 if (id !== targetId) {
                   setResult(null);
                   setViewMode(showProtection && exteriorAssets[id] ? 'protection' : 'exterior');
