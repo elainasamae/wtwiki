@@ -360,6 +360,27 @@ test('a reload right after a choice keeps that choice', async ({ page }) => {
   expect(await page.evaluate(() => history.state.marketFilters)).toMatchObject({ kind: 'skin', tab: 'gainers', search: '涂装' });
 });
 
+test('a filtered watchlist distinguishes no matches from no saved items', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/');
+  const star = page.locator('.market-board .market-star').first();
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '自选 ★' }).click();
+  const search = page.getByRole('searchbox', { name: '搜索商品' });
+  const status = page.locator('.market-board [role=status]');
+  await search.fill('黄金箱');
+  await expect(status).toHaveText('没有符合条件的商品。');
+  await search.clear();
+  await expect(page.locator('.market-name')).toHaveText(['虎式坦克涂装']);
+  await page.locator('.market-name').click();
+  const detailStar = page.locator('.market-detail .market-star');
+  await expect(detailStar).toHaveAttribute('aria-pressed', 'true');
+  await detailStar.click();
+  await expect(detailStar).toHaveAttribute('aria-pressed', 'false');
+  await expect(status).toContainText('自选为空');
+});
+
 test('stars set in two tabs all stay', async ({ context }) => {
   const [one, two] = [await context.newPage(), await context.newPage()];
   for (const page of [one, two]) {

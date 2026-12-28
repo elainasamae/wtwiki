@@ -269,6 +269,7 @@ const Row = memo(function Row({
           type="button"
           className={`market-star${starred ? ' on' : ''}`}
           aria-label={uiText(starred ? '移出自选' : '加入自选')}
+          aria-pressed={starred}
           onClick={(e) => {
             e.stopPropagation();
             onStar(it.id);
@@ -725,16 +726,21 @@ export default function MarketPage() {
   );
   // The letters show at once, the list follows as soon as it can.
   const query = useDeferredValue(search);
+  // Count saved listings before applying search and filters. Outside the watchlist, starring
+  // one row leaves the list (and its sort order and counts) unchanged.
+  const candidates = useMemo(
+    () => tab === 'fav' ? quotes?.filter((it) => fav.has(it.id)) : quotes,
+    [quotes, tab, fav],
+  );
   const matching = useMemo(() => {
     const matches = query.trim() ? preparedMatcher(query) : null;
-    return (quotes ?? []).filter(
+    return (candidates ?? []).filter(
       (it) =>
         (!matches || matches(...it.searchFields)) &&
-        (tab !== 'fav' || fav.has(it.id)) &&
         (tab !== 'gainers' || (it.change ?? 0) > 0) &&
         (tab !== 'losers' || (it.change ?? 0) < 0),
     );
-  }, [quotes, query, tab, fav]);
+  }, [candidates, query, tab]);
   // Every choice says how many items the list would hold with it, the search and the other filters staying as they
   // are. The choices themselves, and the room for their counts, come from the whole list: the rows of buttons do not
   // move while typing.
@@ -1046,12 +1052,12 @@ export default function MarketPage() {
                 </tbody>
               </table>
               {!rows.length && (
-                <p className="market-status">
+                <p className="market-status" role="status">
                   {uiText(!items
                     ? error ? '' : '正在加载行情…'
                     : !items.length
                       ? '还没有行情数据，等待第一次抓取完成。'
-                      : tab === 'fav'
+                      : tab === 'fav' && !candidates?.length
                         ? '自选为空，点商品前面的 ☆ 加入自选。'
                         : '没有符合条件的商品。')}
                 </p>
@@ -1111,6 +1117,7 @@ export default function MarketPage() {
                       className={`market-star big${fav.has(current.id) ? ' on' : ''}`}
                       onClick={() => toggleFav(current.id)}
                       aria-label={uiText("自选")}
+                      aria-pressed={fav.has(current.id)}
                     >
                       {uiText(fav.has(current.id) ? '★' : '☆')}
                     </button>
