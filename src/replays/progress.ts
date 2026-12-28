@@ -40,10 +40,13 @@ export function streamReplayResults(
         signal.removeEventListener('abort', onAbort);
       };
       const onAbort = () => {
-        if (requestSignal.aborted && !closed) {
-          cancel();
-          writer.close();
-        }
+        if (closed) return;
+        // Some downloads resolve with an unavailable score on abort. End the stream
+        // here so those workers cannot turn a timeout into a successful final result.
+        if (!requestSignal.aborted)
+          emit({ type: 'error', error: '部分战绩读取超时，已显示读取成功的结果，可稍后重新查询。' });
+        cancel();
+        writer.close();
       };
       cancel = () => {
         closed = true;
@@ -51,6 +54,7 @@ export function streamReplayResults(
         cleanup();
       };
       signal.addEventListener('abort', onAbort, { once: true });
+      if (signal.aborted) return onAbort();
       const run = async () => {
         const result: ReplayResult = {
           nickname: query.nickname,
@@ -153,14 +157,12 @@ export function streamReplayResults(
         emit({ type: 'done', value: withCardFields(result, query.limit) });
       };
       void run()
-        .catch(() =>
-          emit({
-            type: 'error',
-            error: signal.aborted
-              ? '部分战绩读取超时，已显示读取成功的结果，可稍后重新查询。'
-              : '部分战绩暂时无法读取，已显示的结果仍可查看。',
-          }),
-        )
+        .catch(() => {
+          if (closed) return;
+          emit({ type: 'error', error: '部分战绩暂时无法读取，已显示的结果仍可查看。' });
+          cancel();
+          writer.close();
+        })
         .finally(() => {
           cleanup();
           if (!closed) {

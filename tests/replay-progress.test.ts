@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { streamReplayResults } from '../src/replays/progress';
 import { readReplayStream } from '../src/replays/client-response';
 import { withCardFields } from '../src/replays/card';
-import type { BattlePerformance, Replay, ReplayUpdate } from '../src/replays/core';
+import { replayTimeoutMs, type BattlePerformance, type Replay, type ReplayUpdate } from '../src/replays/core';
 
 const items: Replay[] = Array.from({ length: 20 }, (_, i) => ({
   id: String(20 - i),
@@ -204,6 +204,51 @@ test('filtered streaming counts only available scores, including zero; detail fa
       (s) => s.status === 'available' && s.score === 0 && !s.detailsPending,
     ),
   );
+});
+
+test('a detail timeout keeps the scoreboard without reporting a completed lookup', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 1, mode: 'all' },
+    async () => items.slice(0, 1),
+    async (item, summary, signal) => {
+      if (summary) return stats(item, true);
+      // A stopped download may resolve to an unavailable score rather than reject.
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return { status: 'unavailable', replayId: item.id, reason: 'timeout' };
+    },
+    false,
+    true,
+    new AbortController().signal,
+  );
+  const updates: Extract<ReplayUpdate, { type: 'result' }>[] = [];
+  await assert.rejects(readReplayStream(response, (update) => {
+    updates.push(update);
+    if (update.phase === 'details' && !update.loaded) t.mock.timers.tick(replayTimeoutMs(1));
+  }), /读取超时/);
+  assert.equal(updates.at(-1)?.value.battlePerformances?.[0].status, 'available');
+  assert.equal(updates.at(-1)?.loaded, 0);
+});
+
+test('a failed stream stops sibling downloads before they can fetch more battles', async () => {
+  const signals: AbortSignal[] = [];
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 20, mode: 'all' },
+    async () => items,
+    async (item, _summary, signal) => {
+      signals.push(signal);
+      if (item.id === items[0].id) throw Error('failed');
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return stats(item);
+    },
+    false,
+    true,
+    new AbortController().signal,
+  );
+  // The HTTP server drains the stream, independently of the browser's reader.
+  assert.match(await response.text(), /暂时无法读取/);
+  assert.equal(signals.length, 3);
+  assert.ok(signals.every(signal => signal.aborted));
 });
 
 test('stream cancellation aborts pending downloads and stops launching later work', async () => {
