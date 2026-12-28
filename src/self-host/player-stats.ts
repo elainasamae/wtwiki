@@ -81,6 +81,11 @@ const CLASSES: Record<Branch, string[]> = {
 const MODES = [['arcade', 'arcade', 'arcade'], ['realistic', 'realistic', 'historical'], ['simulator', 'hardcore', 'simulation']] as const;
 
 const validNick = (nick: string) => !!nick && nick.length <= 64 && !/[\u0000-\u001f\u007f]/.test(nick);
+const isPlainObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const parseUid = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? String(value)
+    : typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value) ? value
+    : null;
 const child = (block: DataBlock | undefined, name: string) => block?.children.find((one) => one.name === name);
 const text = (block: DataBlock | undefined, name: string, longest = 200) => {
   const value = block?.fields.get(name);
@@ -302,9 +307,12 @@ export function createPlayerStats(
         headers: { 'User-Agent': AGENT, action: 'cln_find_users_by_nick_prefix_json', token, appid: '1067', 'Content-Type': 'application/octet-stream' },
         body: JSON.stringify({ nick: prefix, max_count: MAX_FOUND, ignore_case: true }),
       }), deadline).then(({ json }) => {
-        if (!json || typeof json !== 'object') throw new Error('UNREADABLE_NAMES');
-        const players = Object.entries(json).flatMap(([uid, nick]) => (/^\d{1,20}$/.test(uid) && typeof nick === 'string' && validNick(nick) ? [{ uid, nick }] : []))
+        if (!isPlainObject(json)) throw new Error('UNREADABLE_NAMES');
+        const entries = Object.entries(json);
+        if (entries.some(([uid, nick]) => !/^\d{1,20}$/.test(uid) || typeof nick !== 'string')) throw new Error('UNREADABLE_NAMES');
+        const players = entries.flatMap(([uid, nick]) => (typeof nick === 'string' && validNick(nick) ? [{ uid, nick }] : []))
           .sort((a, b) => a.nick.length - b.nick.length || (a.nick < b.nick ? -1 : 1));
+        if (entries.length > 0 && players.length === 0) throw new Error('UNREADABLE_NAMES');
         // Kept: the names of the same length, which can be the one looked for, and those that are suggested.
         const same = players.filter(({ nick }) => nick.length <= prefix.length).length;
         const found = { players: players.slice(0, Math.max(same, MAX_SUGGESTIONS)), complete: players.length < MAX_FOUND, at: now() };
@@ -324,14 +332,14 @@ export function createPlayerStats(
       headers: { 'User-Agent': AGENT, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ nicks: [nickname] }),
     }, deadline).catch(() => null);
-    if (answer?.status !== 200 || answer.json?.status !== 'OK' || typeof answer.json.result !== 'object') {
+    const body = answer?.status === 200 && isPlainObject(answer.json) && answer.json.status === 'OK' ? answer.json.result : null;
+    if (!isPlainObject(body) || Object.values(body).some((value) => parseUid(value) === null)) {
       // The search finds exact names as well. A refusal here says nothing about the JWT: the game servers judge it.
       nickServerFrom = now() + 5 * MINUTE;
-      log(JSON.stringify({ event: 'player_lookup_without_nick_server', reason: answer ? `HTTP_${answer.status}` : 'NO_ANSWER' }));
+      log(JSON.stringify({ event: 'player_lookup_without_nick_server', reason: answer ? (answer.status === 200 ? 'UNREADABLE_NICK' : `HTTP_${answer.status}`) : 'NO_ANSWER' }));
       return null;
     }
-    const uid = answer.json.result && Object.hasOwn(answer.json.result, nickname) ? String(answer.json.result[nickname]) : '';
-    return /^[1-9]\d{0,19}$/.test(uid) ? uid : '';
+    return Object.hasOwn(body, nickname) ? parseUid(body[nickname]) : '';
   }
   /** "Defyn" and "defyn" are two players: only the exact name is the player, the others are named as similar. */
   async function findPlayer(nickname: string, deadline: AbortSignal): Promise<{ uid: string } | { similar: string[] }> {

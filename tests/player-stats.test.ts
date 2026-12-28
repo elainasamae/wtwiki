@@ -361,9 +361,64 @@ test('an active lookup blocks excess uncached searches under the shared cap', as
 });
 
 test('an error of the search is no empty list', async () => {
-  for (const answer of [() => refusal('BAD_ACTION'), () => new Response('<html>', { status: 200 }), () => new Response('', { status: 503 })]) {
+  for (const answer of [
+    () => refusal('BAD_ACTION'),
+    () => new Response('<html>', { status: 200 }),
+    () => new Response('', { status: 503 }),
+    () => Response.json({ error: 'rate limited' }),
+    () => Response.json({ status: 'ERROR', message: 'boom' }),
+    () => Response.json({ result: {} }),
+    () => Response.json([]),
+    () => Response.json(null),
+    () => Response.json('error'),
+    () => Response.json({ 1001: null }),
+    () => Response.json({ 1001: { nick: 'popPower' } }),
+    () => Response.json({ 1001: '' }),
+    () => Response.json({ 1001: 'popPower', error: 'partial' }),
+  ]) {
     const { search } = service({ answer: ({ service: name }) => (name === 'search' ? answer() : undefined) });
-    assert.deepEqual([(await search('pop')).code, (await search('pop')).body.status], [503, 'unavailable']);
+    const result = await search('pop');
+    assert.deepEqual([result.code, result.body.status], [503, 'unavailable']);
+  }
+});
+
+test('malformed upstream 200 JSON is never cached as not_found', async () => {
+  let malformed = true;
+  const { gaijin, get, search, state } = service({
+    answer: ({ service: name }) => (malformed && name === 'search' ? Response.json({ error: 'temporary' }) : undefined),
+  });
+  const firstSearch = await search('Nobody_here');
+  assert.deepEqual([firstSearch.code, firstSearch.body.status], [503, 'unavailable']);
+  const firstLookup = await get('Nobody_here');
+  assert.deepEqual([firstLookup.code, firstLookup.body.status], [503, 'unavailable']);
+  assert.match(state.logs.join('\n'), /UNREADABLE_NAMES/);
+  malformed = false;
+  const secondSearch = await search('Nobody_here');
+  assert.deepEqual([secondSearch.code, secondSearch.body.status, secondSearch.body.names], [200, 'available', []]);
+  const secondLookup = await get('Nobody_here');
+  assert.deepEqual([secondLookup.code, secondLookup.body.status], [404, 'not_found']);
+  assert.ok(gaijin.count('search') >= 2, 'malformed answer was not cached');
+});
+
+test('malformed nick server 200 responses count as unknown and keep TOO_MANY_NAMES protection', async () => {
+  const players = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [String(5000 + index), `Ace_${index}`]));
+  for (const payload of [
+    { status: 'OK', result: null },
+    { status: 'OK', result: [] },
+    { status: 'OK', result: { Ace_: null } },
+    { status: 'OK', result: { Ace_: 0 } },
+    { status: 'OK', result: { error: 'bad' } },
+    null,
+    [],
+  ]) {
+    const { get, state } = service({
+      players,
+      answer: ({ service: name }) => (name === 'nick' ? Response.json(payload) : undefined),
+    });
+    const result = await get('Ace_');
+    assert.deepEqual([result.code, result.body.status], [503, 'unavailable'], JSON.stringify(payload));
+    assert.match(state.logs.join('\n'), /UNREADABLE_NICK/);
+    assert.match(state.logs.join('\n'), /TOO_MANY_NAMES/);
   }
 });
 
