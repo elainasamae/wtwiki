@@ -35,9 +35,9 @@
 | `WT_GAIJIN_EMAIL`、`WT_GAIJIN_PASSWORD` | 专用服务账号，建议新建且**不开两步验证**：JWT 有效 30 天，到期前 1 小时自动重新登录。开了两步验证的账号无法自动登录。 |
 | `WT_GAIJIN_JWT` | 可选，现成的 JWT。有它时先用它；只配置它时到期后需要手动更换。 |
 
-两组都没有时接口返回 503 `not_configured`。密码含 `#`、`$`、空格或引号时，在 env 文件里用单引号括起。
+两组都没有（或仅配置了已过期、无法解析的 `WT_GAIJIN_JWT`）时接口返回 503 `not_configured`；仅配置 `WT_GAIJIN_JWT` 且在运行期间过期后同样变为 `not_configured`。密码含 `#`、`$`、空格或引号时，在 env 文件里用单引号括起。
 
-登录只在第一次查询时发生，同时的查询共用一次登录，JWT 只留在内存里。大量登录会让服务器 IP 被封，所以失败后暂停登录，且每次加倍：`IP_ADDRESS_FORBIDDEN`、403、429 从 15 分钟起（最长 12 小时，遵守 `Retry-After`）；密码错误、冻结、需要两步验证从 1 小时起（最长 24 小时）；网络错误从 1 分钟起（最长 1 小时）。日志只有代码：`gaijin_account_login`、`gaijin_account_login_paused`、`gaijin_account_jwt_refused`、`player_lookup_paused`、`player_lookup_failed`、`player_lookup_without_nick_server`。
+登录只在第一次查询时发生，同时的查询共用一次登录，JWT 只留在内存里。大量登录会让服务器 IP 被封，所以失败后暂停登录，且每次加倍：`IP_ADDRESS_FORBIDDEN`、403、429 从 15 分钟起（最长 12 小时，遵守 `Retry-After`）；密码错误、冻结、需要两步验证从 1 小时起（最长 24 小时）；网络错误从 1 分钟起（最长 1 小时）。日志只有代码：`gaijin_account_login`、`gaijin_account_login_paused`、`gaijin_account_jwt_refused`、`gaijin_account_jwt_unreadable`、`gaijin_account_jwt_expired`、`player_lookup_paused`、`player_lookup_failed`、`player_lookup_without_nick_server`。
 
 ## 上游
 

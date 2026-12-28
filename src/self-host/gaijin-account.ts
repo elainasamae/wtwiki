@@ -39,12 +39,13 @@ export function createGaijinAccount(
   const { env = process.env as GaijinAccountEnv, fetcher = fetch, now = Date.now, log = console.warn } = options;
   const email = env.WT_GAIJIN_EMAIL?.trim() ?? '', password = env.WT_GAIJIN_PASSWORD ?? '';
   const canLogin = !!email && !!password;
-  const configured = canLogin || !!env.WT_GAIJIN_JWT?.trim();
+  const hasJwt = !!env.WT_GAIJIN_JWT?.trim();
   let current = readJwt(env.WT_GAIJIN_JWT);
   let pending: Promise<void> | null = null;
   let failures = 0, failedAt = -Infinity, pausedUntil = 0, mintedAt = -Infinity;
   const tell = (event: string, fields: Record<string, unknown> = {}) => log(JSON.stringify({ event: `gaijin_account_${event}`, ...fields }));
-  if (configured && !current && env.WT_GAIJIN_JWT?.trim()) tell('jwt_unreadable');
+  if (hasJwt && !current) tell('jwt_unreadable');
+  else if (!canLogin && current && now() >= current.until) tell('jwt_expired');
 
   /** No login for `first`, twice as long after each further failure up to `most`, and at least as long as asked for. */
   function pause(reason: string, first: number, most: number, asked = 0) {
@@ -88,7 +89,9 @@ export function createGaijinAccount(
   }
 
   return {
-    configured,
+    get configured() {
+      return canLogin || (!!current && now() < current.until);
+    },
     /** The JWT for the next request, or null while there is none to be had. */
     async token(): Promise<string | null> {
       if (current && now() < current.until - MARGIN) return current.jwt;

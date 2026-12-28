@@ -62,9 +62,28 @@ test('a ready JWT needs no login; after its end the account logs in, if there is
   assert.equal(both.logins(), 1);
 
   const broken = setup({ WT_GAIJIN_JWT: 'not-a-jwt' });
-  assert.equal(broken.account.configured, true);
+  assert.equal(broken.account.configured, false);
   assert.equal(await broken.account.token(), null);
   assert.match(broken.state.logs.join(), /jwt_unreadable/);
+  assert.ok(!broken.state.logs.join().includes('not-a-jwt'));
+
+  const expiredToken = jwt(start - MINUTE, 'old');
+  const expired = setup({ WT_GAIJIN_JWT: expiredToken });
+  assert.equal(expired.account.configured, false);
+  assert.equal(await expired.account.token(), null);
+  assert.match(expired.state.logs.join(), /jwt_expired/);
+  assert.ok(!expired.state.logs.join().includes(expiredToken));
+
+  const bothBroken = setup({ ...LOGIN, WT_GAIJIN_JWT: 'not-a-jwt' });
+  assert.equal(bothBroken.account.configured, true);
+  assert.ok(await bothBroken.account.token());
+  assert.equal(bothBroken.logins(), 1);
+  assert.match(bothBroken.state.logs.join(), /jwt_unreadable/);
+
+  const valid = setup({ WT_GAIJIN_JWT: ready });
+  assert.equal(valid.account.configured, true);
+  valid.state.now += 2 * DAY;
+  assert.equal(valid.account.configured, false, 'expires dynamically without login credentials');
 });
 
 for (const [name, answer, first] of [

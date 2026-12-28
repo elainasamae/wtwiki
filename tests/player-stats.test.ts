@@ -179,6 +179,28 @@ test('only the fixed admin sees the 503 when the service account is not configur
   assert.equal(gaijin.asked.length, 0);
 });
 
+test('corrupt or expired JWT-only config reports not_configured without request log noise', async () => {
+  const expiredToken = jwt(Date.parse(at) - MINUTE, 'expired');
+  for (const [token, event] of [['bad-jwt-secret', /jwt_unreadable/], [expiredToken, /jwt_expired/]] as const) {
+    const { gaijin, get, search, state } = service({ env: { WT_GAIJIN_JWT: token } });
+    for (const result of [await get('popPower'), await search('pop')]) {
+      assert.deepEqual([result.code, result.body.status], [503, 'not_configured']);
+    }
+    const logs = state.logs.join('\n');
+    assert.match(logs, event);
+    assert.doesNotMatch(logs, /player_lookup_failed|NO_JWT/);
+    assert.ok(!logs.includes(token));
+    assert.equal(gaijin.asked.length, 0);
+  }
+  const activeToken = jwt(Date.parse(at) + MINUTE, 'active');
+  const expiring = service({ env: { WT_GAIJIN_JWT: activeToken } });
+  assert.equal((await expiring.get('popPower')).code, 200);
+  expiring.state.now += 2 * MINUTE;
+  const afterExpiry = await expiring.get('poppower');
+  assert.deepEqual([afterExpiry.code, afterExpiry.body.status], [503, 'not_configured']);
+  assert.doesNotMatch(expiring.state.logs.join('\n'), /player_lookup_failed|NO_JWT/);
+});
+
 test('a refused login is no missing player and is not tried again at once', async () => {
   const { gaijin, get, state } = service({ answer: ({ service: name }) => (name === 'login' ? Response.json({ status: 'ERROR', error: 'IP_ADDRESS_FORBIDDEN' }) : undefined) });
   for (const nick of ['popPower', 'poppower', 'popPower2']) assert.deepEqual([(await get(nick)).code, (await get(nick)).body.status], [503, 'unavailable']);
