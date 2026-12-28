@@ -1,7 +1,8 @@
 import { createReplayHandler, type ReplayEnv } from './server';
 import { createTrackHandler } from './replay-tracks';
 import { handleBlacklist, type BlacklistEnv } from '../uid/server';
-import { accountIdentity, handleAccounts } from '../accounts/server';
+import { accountIdentity, handleAccounts, requireFixedAdmin } from '../accounts/server';
+import { splitLanguagePath } from '../shared/site-locales';
 
 type Env = ReplayEnv &
   BlacklistEnv & {
@@ -48,8 +49,29 @@ export default {
       return trackQuery(request, async () => (await accountIdentity(request, env))?.role === 'admin');
     if (path.startsWith('/api/accounts/')) return handleAccounts(request, env);
     if (path.startsWith('/api/uid/')) return handleBlacklist(request, env);
+    // Nginx checks this before serving player HTML. Static previews check it before mounting.
+    if (path === '/api/player-access') {
+      const denied = await requireFixedAdmin(request, env);
+      return denied ?? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+    }
     if (path.startsWith('/api/') || path.startsWith('/server/') || path.startsWith('/.openai/'))
       return new Response('Not found', { status: 404 });
+    let assetPath: string;
+    try {
+      assetPath = splitLanguagePath(decodeURIComponent(path).replace(/\/{2,}/g, '/')).path;
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
+    if (/^\/player(?:\/|$)/.test(assetPath)) {
+      const denied = await requireFixedAdmin(request, env);
+      if (denied) return denied;
+      const page = await env.ASSETS.fetch(request);
+      const headers = new Headers(page.headers);
+      headers.set('Cache-Control', 'private, no-store');
+      headers.set('CDN-Cache-Control', 'no-store');
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return new Response(page.body, { status: page.status, headers });
+    }
     const asset = await env.ASSETS.fetch(request);
     // The hosted bundle stores complete immutable JSON in compressed assets.
     if (asset.status === 404 && request.method === 'GET' &&

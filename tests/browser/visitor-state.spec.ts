@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -80,6 +81,7 @@ test('registration rechecks a retained confirmation after a mode switch', async 
 });
 
 test('player query needs a non-whitespace nickname', async ({ page }) => {
+  await allowPlayerPage(page);
   await page.goto('/player/');
   const input = page.locator('.replay-name input');
   const submit = page.locator('.replay-search-actions [type=submit]');

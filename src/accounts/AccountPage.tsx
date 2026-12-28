@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, UserRound, LogOut } from 'lucide-react';
 import { accountTimestamp, formatLocalDate } from '../shared/local-time';
 import type { AccountUser } from './server';
+import { isFixedAdmin } from './fixed-admin';
 import ReplaySessionPanel from './ReplaySessionPanel';
 import MarketTokenPanel from './MarketTokenPanel';
 import PlayerProfileTokenPanel from './PlayerProfileTokenPanel';
@@ -557,8 +558,8 @@ export default function AccountPage() {
                   <LogOut size={16} />{uiText(" 退出登录")}</button>
               </div>
             </section>
-            <GameBindingPanel />
-            {user.role === 'admin' && user.username.toLowerCase() === 'admin' && (
+            <GameBindingPanel canQueryPlayers={isFixedAdmin(user)} />
+            {isFixedAdmin(user) && (
               <>
                 <ReplaySessionPanel />
                 <MarketTokenPanel />

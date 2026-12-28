@@ -5,7 +5,7 @@ import { bindNickname, readBinding, unbindNickname, type GameBinding } from '../
 import { formatLocalDate } from '../shared/local-time';
 
 /** One game nickname per account: replay and player pages start with it, and its battles are kept for good. */
-export default function GameBindingPanel() {
+export default function GameBindingPanel({ canQueryPlayers }: { canQueryPlayers: boolean }) {
   const [binding, setBinding] = useState<GameBinding | null>();
   const [attempt, setAttempt] = useState(0);
   const [draft, setDraft] = useState('');
@@ -57,7 +57,9 @@ export default function GameBindingPanel() {
             {uiText(binding.boundAt && <small>{uiText("绑定于 ")}{uiText(formatLocalDate(binding.boundAt))}</small>)}
           </div>
           <div className="account-actions">
-            <a className="uid-secondary" href={localizedSiteHref(`/player/?nickname=${encodeURIComponent(binding.nickname)}`)}>{uiText("查看数据")}</a>
+            {canQueryPlayers && (
+              <a className="uid-secondary" href={localizedSiteHref(`/player/?nickname=${encodeURIComponent(binding.nickname)}`)}>{uiText("查看数据")}</a>
+            )}
             <button type="button" className="uid-secondary" disabled={busy} onClick={() => setEditing(true)}>
               <Link2 size={16} />{uiText(" 换绑")}</button>
             <button type="button" className="uid-secondary" disabled={busy} onClick={() => void run(unbindNickname, '已解除绑定。')}>

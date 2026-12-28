@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
+
+test.beforeEach(async ({ page }) => allowPlayerPage(page));
 
 const battle = (replayId: string, startTime: number, outcome: string, used: [string, string][], kills: number, aiKills: number, deaths: number) => ({
   status: 'available', replayId, userId: '1', gameVersion: '2.59', startTime, mission: '[Domination] Poland', mode: 'realistic', vehicleType: 'tank',

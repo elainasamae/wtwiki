@@ -2,12 +2,42 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/replays/worker';
 import { mysqlBlacklistDatabase } from '../src/self-host/mysql-blacklist';
+import { siteLocales } from '../src/shared/site-locales';
+import { playerAccounts, playerCookie } from './helpers/player-session';
 const origin = 'https://wtwiki.pw';
 const assets = {
   async fetch() {
     return new Response('assets');
   },
 };
+test('the player page and its Nginx access check require the fixed admin before reading assets', async () => {
+  let reads = 0;
+  const ASSETS = { fetch: async () => { reads++; return new Response('player HTML'); } };
+  const check = '/api/player-access';
+  const paths = [check, '/player', '/player/index.html', '/%70layer/', '/zh-tw/player/index.html',
+    ...siteLocales.map(({ prefix }) => `${prefix}/player/?nickname=popPower`)];
+  for (const path of paths) {
+    for (const [accounts, cookie] of [
+      [playerAccounts(), ''], [playerAccounts('other'), playerCookie],
+      [playerAccounts('admin', 'member'), playerCookie], [{}, playerCookie],
+    ] as const) {
+      const request = new Request(origin + path, { headers: { Cookie: cookie } });
+      const response = await worker.fetch(request, { ASSETS, ...accounts });
+      assert.equal(response.status, 403, path);
+      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+      assert.deepEqual(await response.json(), { error: '无权访问。' });
+    }
+  }
+  assert.equal(reads, 0);
+  for (const path of paths) {
+    const request = new Request(origin + path, { headers: { Cookie: playerCookie } });
+    const response = await worker.fetch(request, { ASSETS, ...playerAccounts('Admin') });
+    assert.equal(response.status, path === check ? 204 : 200);
+    assert.match(response.headers.get('Cache-Control')!, /no-store/);
+    assert.equal(await response.text(), path === check ? '' : 'player HTML');
+  }
+  assert.equal(reads, paths.length - 1);
+});
 test('old HTML entry points redirect to the standalone origin without losing the path or query', async () => {
   for (const path of [
     '/',

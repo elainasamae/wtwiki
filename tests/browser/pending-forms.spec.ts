@@ -74,7 +74,10 @@ test('an empty JSON reply does not confirm unbinding', async ({ page }) => {
   await expect(panel.getByRole('textbox')).toBeVisible();
 });
 
-test('bound player link keeps the account language and encodes the nickname', async ({ page }) => {
+test('the fixed admin’s bound player link keeps the account language and encodes the nickname', async ({ page }) => {
+  await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/accounts/session', (route) =>
+    route.fulfill({ json: { user: { id: 'u1', username: 'admin', role: 'admin' } } }));
   await page.route('**/api/binding', (route) => route.fulfill({ json: bound }));
   await page.goto('/account/?lang=en');
   await expect(page.locator('.account-binding a')).toHaveAttribute(

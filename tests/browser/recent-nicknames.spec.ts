@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
 
 const result = (nickname: string) => ({
   nickname,
@@ -32,6 +33,7 @@ test('the replay page remembers this browser’s last nickname, battle count and
   await page.goto('/replays/?nickname=Other');
   await expect(name).toHaveValue('Other');
   // The player page offers the same nicknames.
+  await allowPlayerPage(page);
   await page.goto('/player/');
   await expect(page.getByLabel('玩家昵称')).toHaveValue('Second_Player');
   await page.getByLabel('玩家昵称').click();

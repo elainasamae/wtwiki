@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { uiText } from '../shared/site-language';
+import { playerRequest } from './access';
 
 const MIN_PREFIX = 2;
 const MOST = 10;
@@ -31,7 +32,7 @@ export function NicknameField({ value, known, bound, onChange, onChoose }: {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       if (Date.now() < quietUntil.current) return;
-      void fetch(`/api/player-search?${new URLSearchParams({ prefix })}`, { credentials: 'omit', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]) })
+      void playerRequest(`/api/player-search?${new URLSearchParams({ prefix })}`, AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]))
         .then(async (response) => {
           const data = await response.json().catch(() => null);
           if (!response.ok || !Array.isArray(data?.names)) {

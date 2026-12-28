@@ -40,7 +40,7 @@ test('programs need a valid key; the site pages and signed-in endpoints do not',
     assert.ok(gate('/api/replays', h({ referer: 'https://wtwiki.pw.evil.example/' })).refuse);
     assert.ok(gate('/api/replays', h({ 'sec-fetch-site': 'cross-site' })).refuse);
     // Endpoints with their own sign-in, and the extension.
-    for (const path of ['/api/accounts/session', '/api/binding', '/api/replays/admin/session', '/api/replays/sync', '/api/uid/admin']) {
+    for (const path of ['/api/accounts/session', '/api/binding', '/api/player-access', '/api/player-stats', '/api/player-search', '/api/replays/admin/session', '/api/replays/sync', '/api/uid/admin']) {
       const own = h({ authorization: 'Bearer scoped-fixture', 'x-api-key': 'wtk_bad' });
       assert.deepEqual(gate(path, own), {}, path);
       assert.equal(own.get('authorization'), 'Bearer scoped-fixture', path);

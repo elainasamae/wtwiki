@@ -2,15 +2,26 @@ import { expect, test, type Page } from '@playwright/test';
 import { createGaijinAccount } from '../../src/self-host/gaijin-account';
 import { createPlayerStats } from '../../src/self-host/player-stats';
 import { createGaijin } from '../helpers/gaijin';
+import { playerAccounts, playerSession } from '../helpers/player-session';
+import { requireFixedAdmin } from '../../src/accounts/server';
 
-// The page asks the real service of the server; only Gaijin behind it is replaced.
+// Exercise the real access check and query handlers with a mock account service and Gaijin.
 async function lookup(page: Page, options: Parameters<typeof createGaijin>[0] & { configured?: boolean } = {}) {
+  await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.context().addCookies([{ name: '__Host-wt_session', value: playerSession, url: 'https://127.0.0.1/', secure: true, httpOnly: true }]);
+  const accounts = playerAccounts();
+  await page.route('**/api/player-access', async (route) => {
+    const request = new Request(route.request().url(), { headers: await route.request().allHeaders() });
+    const denied = await requireFixedAdmin(request, accounts);
+    await route.fulfill({ status: denied?.status ?? 204 });
+  });
   const gaijin = createGaijin(options);
   const env = options.configured === false ? {} : { WT_GAIJIN_EMAIL: 'service@example.test', WT_GAIJIN_PASSWORD: 'secret' };
   const service = createPlayerStats({ fetcher: gaijin.fetcher, log: () => {}, account: createGaijinAccount({ env, fetcher: gaijin.fetcher, log: () => {} }) });
   for (const [path, answer] of [['player-stats', service.handler], ['player-search', service.search]] as const)
     await page.route(`**/api/${path}?**`, async (route) => {
-      const response = await answer(new Request(route.request().url()));
+      const request = new Request(route.request().url(), { headers: await route.request().allHeaders() });
+      const response = await answer(request, accounts);
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() }).catch(() => undefined); // The page left for another player.
     });
   await page.route('https://avatars.warthunder.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#789"/></svg>' }));
@@ -23,6 +34,35 @@ async function lookup(page: Page, options: Parameters<typeof createGaijin>[0] & 
 const career = (page: Page, name = '生涯统计') => page.getByRole('region', { name });
 const cells = (page: Page, table: string, row: string) =>
   career(page).getByRole('table', { name: table }).getByRole('row').filter({ has: page.getByRole('rowheader', { name: row, exact: true }) }).getByRole('cell');
+
+test('a denied or unavailable access check redirects without starting a player query', async ({ page }) => {
+  const queries: string[] = [];
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (['/api/binding', '/api/replays', '/api/player-stats', '/api/player-search'].includes(path)) queries.push(path);
+    return route.fulfill({ status: 503, json: {} });
+  });
+  for (const status of [403, 503, 200]) {
+    await page.route('**/api/player-access', (route) => route.fulfill({ status }));
+    await page.goto('/en/player/?nickname=popPower');
+    await expect(page).toHaveURL(/\/en\/winrates\/$/);
+    await expect(page.locator('.stats-tabs')).toBeVisible();
+    await expect(page.locator('.stats-tabs a[href*="/player/"]')).toHaveCount(0);
+  }
+  expect(queries).toEqual([]);
+});
+
+test('an expired session redirects on the next lookup without contacting Gaijin', async ({ page }) => {
+  const gaijin = await lookup(page);
+  await page.goto('/player/');
+  const field = page.getByLabel('玩家昵称');
+  await expect(field).toBeVisible();
+  await page.context().clearCookies();
+  await field.fill('popPower');
+  await field.press('Enter');
+  await expect(page).toHaveURL(/\/winrates\/$/);
+  expect(gaijin.asked).toEqual([]);
+});
 
 for (const width of [390, 1440])
   test(`a player never seen before is shown like on the official page at ${width}px`, async ({ page }) => {

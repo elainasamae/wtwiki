@@ -3,6 +3,7 @@ import { RefreshCw, UserRound } from 'lucide-react';
 import { siteLanguage, uiText } from '../shared/site-language';
 import { replayCountries } from '../replays/countries';
 import type { Branch, PlayerCounters, PlayerStats, PlayerStatsMode } from '../self-host/player-stats';
+import { playerRequest } from './access';
 
 type State =
   | { status: 'loading' | 'no_profile' | 'busy' | 'unavailable' | 'not_configured' }
@@ -66,9 +67,8 @@ function ProfileRequest({ nickname, onPick }: { nickname: string; onPick: (nickn
     void (async () => {
       let next: State = { status: 'unavailable' };
       try {
-        const response = await fetch(`/api/player-stats?${new URLSearchParams({ nickname })}`, {
-          credentials: 'omit', cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
-        });
+        const response = await playerRequest(`/api/player-stats?${new URLSearchParams({ nickname })}`,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]));
         const data = await response.json();
         // Only the service's own answer says that a player is missing, not any 404.
         if (data?.status === 'not_found')

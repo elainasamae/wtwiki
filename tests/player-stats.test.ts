@@ -5,6 +5,7 @@ import { decodeDataBlock } from '../src/self-host/data-block';
 import { createPlayerStats, parsePlayerStats, type PlayerStats } from '../src/self-host/player-stats';
 import { bbf3, fat, type Block } from './helpers/data-block';
 import { createGaijin, jwt, profile, refusal } from './helpers/gaijin';
+import { playerAccounts, playerCookie } from './helpers/player-session';
 
 const MINUTE = 60_000, DAY = 86400_000;
 const LOGIN: GaijinAccountEnv = { WT_GAIJIN_EMAIL: 'service@example.test', WT_GAIJIN_PASSWORD: 'secret-password' };
@@ -23,12 +24,57 @@ function service({ env = LOGIN, limits, ...gaijinOptions }: Options = {}) {
     return { code: response.status, retry: response.headers.get('Retry-After'), cache: response.headers.get('Cache-Control'),
       body: (await response.json()) as { status: string; stale?: boolean; stats?: PlayerStats; similar?: string[]; names?: string[]; error?: string } };
   };
-  const request = (path: string, client: string, method = 'GET') => new Request(`https://site.test${path}`, { method, headers: { 'CF-Connecting-IP': client } });
-  return { state, gaijin,
-    get: (nickname: string, client = '1.1.1.1') => send(stats.handler(request(`/api/player-stats?${new URLSearchParams({ nickname })}`, client))),
-    search: (prefix: string, client = '1.1.1.1') => send(stats.search(request(`/api/player-search?${new URLSearchParams({ prefix })}`, client))),
-    post: (path: 'handler' | 'search') => send(stats[path](request('/api/x?nickname=popPower&prefix=pop', '1', 'POST'))) };
+  const accounts = playerAccounts();
+  const request = (path: string, client: string, method = 'GET') => new Request(`https://site.test${path}`, { method, headers: { 'CF-Connecting-IP': client, Cookie: playerCookie } });
+  return { state, gaijin, stats,
+    get: (nickname: string, client = '1.1.1.1') => send(stats.handler(request(`/api/player-stats?${new URLSearchParams({ nickname })}`, client), accounts)),
+    search: (prefix: string, client = '1.1.1.1') => send(stats.search(request(`/api/player-search?${new URLSearchParams({ prefix })}`, client), accounts)),
+    post: (path: 'handler' | 'search') => send(stats[path](request('/api/x?nickname=popPower&prefix=pop', '1', 'POST'), accounts)) };
 }
+
+test('only the fixed admin can query or read cached results, even with a program key', async () => {
+  const { stats, gaijin, get, search } = service();
+  async function checkDenied() {
+    for (const [accounts, cookie] of [
+      [playerAccounts(), ''],
+      [playerAccounts(), `__Host-wt_session=${'b'.repeat(64)}`],
+      [playerAccounts('member', 'member'), playerCookie],
+      [playerAccounts('admin', 'editor'), playerCookie],
+      [playerAccounts('another-admin'), playerCookie],
+      [{}, playerCookie],
+    ] as const) {
+      for (const [handle, path] of [[stats.handler, 'player-stats?nickname=popPower'], [stats.search, 'player-search?prefix=pop']] as const) {
+        const headers = { Cookie: cookie, 'X-API-Key': 'fixture-key', 'Sec-Fetch-Site': 'same-origin' };
+        const response = await handle(new Request(`https://site.test/api/${path}`, { headers }), accounts);
+        assert.equal(response.status, 403);
+        assert.equal(response.headers.get('Cache-Control'), 'no-store');
+        assert.deepEqual(await response.json(), { error: '无权访问。' });
+      }
+    }
+  }
+  await checkDenied();
+  assert.equal(gaijin.asked.length, 0);
+  assert.equal((await get('popPower')).code, 200);
+  assert.equal((await search('pop')).code, 200);
+  const calls = gaijin.asked.length;
+  await checkDenied();
+  assert.equal(gaijin.asked.length, calls);
+});
+
+test('the fixed admin can query popPower using only the configured mock JWT', async () => {
+  const token = jwt(Date.parse(at) + 2 * DAY);
+  const { gaijin, get, state } = service({ env: { WT_GAIJIN_JWT: token } });
+  const { code, body } = await get('popPower');
+  assert.equal(code, 200);
+  assert.equal(body.status, 'available');
+  assert.deepEqual([body.stats?.nickname, body.stats?.uid, body.stats?.level, body.stats?.modes.realistic?.battles],
+    ['popPower', '1001', 20, 1000]);
+  assert.deepEqual(body.stats, read(profile('popPower', '1001'), { pilotIcon: 'cardicon_77' }));
+  assert.deepEqual(gaijin.asked.map(({ service }) => service).sort(), ['card', 'nick', 'profile']);
+  assert.ok(gaijin.asked.every((call) => call.token === token));
+  assert.deepEqual(gaijin.errors, []);
+  assert.ok(!JSON.stringify([body, state.logs]).includes(token));
+});
 
 test('reads identity, modes, vehicle classes and nations of a profile', () => {
   const stats = read(profile('popPower', '1001'), { pilotIcon: 'cardicon_77' })!;
@@ -119,8 +165,13 @@ test('an account without a game profile is told apart from a missing player', as
   }
 });
 
-test('without a service account the answer says so, and no other source is asked', async () => {
-  const { gaijin, get, search } = service({ env: {} });
+test('only the fixed admin sees the 503 when the service account is not configured', async () => {
+  const { gaijin, get, search, stats } = service({ env: {} });
+  for (const handle of [stats.handler, stats.search]) {
+    const denied = await handle(new Request('https://site.test/api/x?nickname=popPower&prefix=pop'), playerAccounts());
+    assert.equal(denied.status, 403);
+    assert.deepEqual(await denied.json(), { error: '无权访问。' });
+  }
   for (const { code, body } of [await get('popPower'), await search('pop')]) {
     assert.deepEqual([code, body.status], [503, 'not_configured']);
     assert.match(body.error!, /尚未配置/);

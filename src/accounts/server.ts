@@ -1,3 +1,5 @@
+import { isFixedAdmin } from './fixed-admin';
+
 export type AccountEnv = {
   ACCOUNT_API_URL?: string;
   ACCOUNT_API_KEY?: string;
@@ -21,6 +23,13 @@ export function sessionFrom(request: Request) {
   return value && /^[a-f0-9]{64}$/.test(value) ? value : '';
 }
 export class AccountUnavailable extends Error {}
+
+/** A missing session and a failed identity check must both deny access. */
+export async function requireFixedAdmin(request: Request, env: AccountEnv) {
+  const user = await accountIdentity(request, env).catch(() => null);
+  return isFixedAdmin(user) ? null : reply({ error: '无权访问。' }, 403);
+}
+
 function reply(body: unknown, status = 200, cookie?: string) {
   const headers = new Headers({
     'Content-Type': 'application/json; charset=utf-8',

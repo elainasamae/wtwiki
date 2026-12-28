@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { allowPlayerPage } from './player-access';
 
 test.beforeEach(async ({ page }) => {
   // Never contact the public feeds, mail provider or account services.
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: {} }));
+  await allowPlayerPage(page);
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
   page.on('pageerror', (error) => {
     throw error;

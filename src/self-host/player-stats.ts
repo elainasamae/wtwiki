@@ -5,6 +5,7 @@
 // https://furro404.github.io/WT_KNOWLEDGE_DOCS/05-char-server-api/ and the client's scripts/user/userInfoStats.nut.
 // The requests need the site's own account (gaijin-account.ts). Without one every question is answered
 // "not_configured"; there is no other source. Penalties and the last login, which the answer also holds, are not read.
+import { requireFixedAdmin, type AccountEnv } from '../accounts/server';
 import { decodeDataBlock, isDataBlock, type DataBlock } from './data-block';
 import { createGaijinAccount, type GaijinAccount } from './gaijin-account';
 
@@ -387,7 +388,7 @@ export function createPlayerStats(
   }
 
   const reply = (body: unknown, status: number, headers: Record<string, string> = {}) =>
-    Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
+    Response.json(body, { status, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff', ...headers } });
   const busy = (seconds: number) => reply({ status: 'busy', error: '查询过于频繁，请稍后再试。' }, 429, { 'Retry-After': String(seconds) });
   const unavailable = () => reply({ status: 'unavailable', error: 'Gaijin 接口暂时无法访问，请稍后再试。' }, 503);
   /** The answers that need no upstream: a wrong method, or a server without an account. */
@@ -398,9 +399,10 @@ export function createPlayerStats(
   const clientOf = (request: Request) => request.headers.get('CF-Connecting-IP') || 'unknown';
 
   return {
-    lookup,
     /** GET /api/player-stats?nickname= */
-    async handler(request: Request) {
+    async handler(request: Request, env: AccountEnv) {
+      const denied = await requireFixedAdmin(request, env);
+      if (denied) return denied;
       const nickname = new URL(request.url).searchParams.get('nickname')?.trim() ?? '';
       const refused = refuse(request);
       if (refused?.status === 405) return refused;
@@ -415,7 +417,9 @@ export function createPlayerStats(
         : reply({ status: 'no_profile', error: '这个账号没有战争雷霆的游戏数据。' }, 404);
     },
     /** GET /api/player-search?prefix=: nicknames that start like this, for the suggestions while typing. */
-    async search(request: Request) {
+    async search(request: Request, env: AccountEnv) {
+      const denied = await requireFixedAdmin(request, env);
+      if (denied) return denied;
       const prefix = new URL(request.url).searchParams.get('prefix')?.trim() ?? '';
       const refused = refuse(request);
       if (refused?.status === 405) return refused;
