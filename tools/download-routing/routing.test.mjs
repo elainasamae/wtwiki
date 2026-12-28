@@ -387,8 +387,8 @@ test('preload wiring persists cooldown and restores it in a fresh offline proces
  run(true);
 });
 
-test('public userinfo and player statistics 403 is returned without switching egress', async () => {
-  for (const address of ['https://warthunder.com/zh/community/userinfo/', 'https://warthunder.com/zh/community/userinfo', 'https://thunderskill.com/en/stat/Pilot/export/json']) {
+test('public userinfo and player lookup 403 is returned without switching egress', async () => {
+  for (const address of ['https://warthunder.com/zh/community/userinfo/', 'https://warthunder.com/zh/community/userinfo', 'https://char-lw-nl-005-2.warthunder.com/json']) {
     const calls = [];
     const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', rateLimits: new Map(), fetchImpl: async (request, options) => {
       calls.push(options.dispatcher);
@@ -400,4 +400,19 @@ test('public userinfo and player statistics 403 is returned without switching eg
     assert.deepEqual(calls, ['p']);
     assert.equal(router.counters.fallback, 0);
   }
+});
+
+test('a login of the player lookup may take longer than a download and goes out once', async () => {
+  const calls = [];
+  const router = createRoutedFetch({ primaryDispatcher: 'p', directDispatcher: 'd', attemptTimeoutMs: 10, rateLimits: new Map(), fetchImpl: async (request, options) => {
+    calls.push([options.dispatcher, await request.text()]);
+    await new Promise((resolve, reject) => {
+      setTimeout(resolve, 60);
+      options.signal.addEventListener('abort', () => reject(options.signal.reason));
+    });
+    return Response.json({ status: 'OK' });
+  }});
+  const response = await router.fetch('https://auth.gaijinent.com/login.php', { method: 'POST', body: 'login=a', redirect: 'error' });
+  assert.deepEqual(await response.json(), { status: 'OK' });
+  assert.deepEqual(calls, [['p', 'login=a']]);
 });

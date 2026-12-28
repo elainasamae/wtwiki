@@ -9,6 +9,11 @@ export function isGameCdnHost(host) {
   return typeof host === 'string' && host.length <= 253 &&
     /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+cdn\.gaijin\.net$/.test(host);
 }
+// The player lookup (src/self-host/player-stats.ts): login, nickname search and public profiles.
+export const PLAYER_HOSTS = new Set([
+  'auth.gaijinent.com','nick-server.gaijin.net','contact-proxy-01.gaijin.net','contact-proxy-02.gaijin.net',
+  'char-lw-nl-005-2.warthunder.com','char-lw-nl-005-3.warthunder.com','char-lw-nl-005-4.warthunder.com','char-lw-nl-005-5.warthunder.com',
+]);
 class SourceHosts extends Set {
   has(host) { return super.has(host) || isGameCdnHost(host) || /^aws-yup-distr-[0-9]+\.gaijinent\.com$/.test(host); }
 }
@@ -18,7 +23,7 @@ export const SOURCE_HOSTS = new SourceHosts([
   'market-proxy.gaijin.net','static-ggc.gaijin.net','wt-ugc.cdn.gaijin.net',
   'cdn-live.warthunder.com','static.encyclopedia.warthunder.com','companion-app.warthunder.com',
   'api.github.com','raw.githubusercontent.com','wiki.warthunder.com',
-  'thunderskill.com', // Career statistics of players (src/self-host/player-stats.ts).
+  ...PLAYER_HOSTS,
 ]);
 export function isPublicIPv4(ip) {
   if (net.isIP(ip) !== 4) return false; // IPv6 deliberately disabled, including mapped/transition addresses.

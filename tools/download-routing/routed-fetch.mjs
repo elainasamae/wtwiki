@@ -1,7 +1,7 @@
 import { chownSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { SOURCE_HOSTS, YUP_MASTER_HOSTS, classify } from './policy.mjs';
+import { PLAYER_HOSTS, SOURCE_HOSTS, YUP_MASTER_HOSTS, classify } from './policy.mjs';
 
 const sharedRateLimits=new Map();
 const DEFAULT_RATE_LIMIT_MS=60000;
@@ -143,7 +143,9 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
       const attempt=async(dispatcher,primary)=>{
         const controller=new AbortController();
         const signal=AbortSignal.any([request.signal,controller.signal]);
-        const timer=setTimeout(()=>controller.abort(new DOMException('Download headers timeout','TimeoutError')),primary?attemptTimeoutMs:20000);
+        // The player lookup has time limits of its own, and a login alone takes about four seconds.
+        const patient=!primary || PLAYER_HOSTS.has(url.hostname);
+        const timer=setTimeout(()=>controller.abort(new DOMException('Download headers timeout','TimeoutError')),patient?20000:attemptTimeoutMs);
         const options={dispatcher,redirect:'manual',signal};
         if(body!==undefined)options.body=body;
         // GET/HEAD and the approved form are repeatable; other streams are consumed exactly once.
@@ -169,8 +171,8 @@ export function createRoutedFetch({fetchImpl=globalThis.fetch,primaryDispatcher,
         counters.primary++;
         try {
           response=await attempt(primaryDispatcher,true);responsePrimary=true;
-          // An access challenge of a public profile or of the player statistics must not be retried from a different egress.
-          const profileDenied=response.status===403 && (url.hostname==='thunderskill.com' ||
+          // A refusal of a public profile or of the site's own game account must not be retried from a different egress.
+          const profileDenied=response.status===403 && (PLAYER_HOSTS.has(url.hostname) ||
             url.hostname==='warthunder.com' && /^\/zh\/community\/userinfo\/?$/.test(url.pathname));
           if(replayable && !profileDenied && (RETRY.has(response.status)||response.status>=500)){
             await response.body?.cancel();response=undefined;responsePrimary=false;throw Error('PRIMARY_STATUS');
