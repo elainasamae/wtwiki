@@ -315,6 +315,51 @@ test('suggestions have a limit of their own and never take the lookups with them
   assert.equal((await get('popPower')).code, 200);
 });
 
+test('search and lookup share the concurrency cap without breaking dedupe', async () => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const { gaijin, get, search } = service({
+    limits: { concurrent: 1, searchesPerClient: 2 },
+    answer: ({ service: name, about }) =>
+      name === 'search' && about === 'pop'
+        ? gate.then(() => Response.json({ 1001: 'popPower', 1002: 'poppower', 1003: 'popPower2' }))
+        : undefined,
+  });
+  const first = search('pop');
+  const duplicate = search('POP');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const excessSearch = await search('zz');
+  const excessLookup = await get('Pilot@live');
+  assert.deepEqual([excessSearch.code, excessSearch.body.status, excessSearch.retry], [429, 'busy', '2']);
+  assert.deepEqual([excessLookup.code, excessLookup.body.status, excessLookup.retry], [429, 'busy', '2']);
+  release();
+  const [one, two] = await Promise.all([first, duplicate]);
+  assert.deepEqual([one.code, two.code], [200, 200]);
+  assert.deepEqual(one.body.names, ['popPower', 'poppower', 'popPower2']);
+  assert.deepEqual(two.body.names, one.body.names);
+  assert.equal(gaijin.count('search'), 1, 'duplicate in-flight search is merged');
+  assert.equal((await search('zz')).code, 200, 'slot is released and concurrency rejection did not consume quota');
+});
+
+test('an active lookup blocks excess uncached searches under the shared cap', async () => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const { get, search } = service({
+    limits: { concurrent: 1 },
+    answer: ({ service: name, about }) =>
+      name === 'profile' && about === '1004'
+        ? gate.then(() => new Response(fat(profile('Pilot@live', '1004'))))
+        : undefined,
+  });
+  const active = get('Pilot@live');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const blocked = await search('zz');
+  assert.deepEqual([blocked.code, blocked.body.status, blocked.retry], [429, 'busy', '2']);
+  release();
+  assert.equal((await active).code, 200);
+  assert.equal((await search('zz')).code, 200);
+});
+
 test('an error of the search is no empty list', async () => {
   for (const answer of [() => refusal('BAD_ACTION'), () => new Response('<html>', { status: 200 }), () => new Response('', { status: 503 })]) {
     const { search } = service({ answer: ({ service: name }) => (name === 'search' ? answer() : undefined) });

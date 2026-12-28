@@ -228,6 +228,7 @@ export function createPlayerStats(
   const names = new Map<string, Names>();
   const pending = new Map<string, Promise<Found | Failure>>();
   const searching = new Map<string, Promise<Names>>();
+  let activeSearches = 0;
   const lookupLimit = createLimit(perClient, perMinute, now), searchLimit = createLimit(searchesPerClient, searchesPerMinute, now);
   // During an outage or a refusal nobody asks again for a while: no visitor waits for the timeout in vain.
   let pausedUntil = 0, unanswered = 0, nickServerFrom = 0;
@@ -374,7 +375,7 @@ export function createPlayerStats(
     let work = pending.get(nickname);
     if (!work) {
       if (pausedUntil > now()) return fallback({ failed: true });
-      if (pending.size >= concurrent) return fallback({ busy: 2 });
+      if (pending.size + activeSearches >= concurrent) return fallback({ busy: 2 });
       const wait = lookupLimit(client);
       if (wait) return fallback({ busy: wait });
       work = retrieve(nickname).then((answer) => {
@@ -426,16 +427,22 @@ export function createPlayerStats(
       if (!validNick(prefix) || prefix.length < MIN_PREFIX) return reply({ status: 'invalid', error: `请输入昵称开头的至少 ${MIN_PREFIX} 个字符。` }, 400);
       if (refused) return refused;
       const key = prefix.toLowerCase(), kept = names.get(key);
-      if (!(kept && now() - kept.at < NAMES_FOR) && !searching.has(key)) {
+      const isCachedOrPending = (kept && now() - kept.at < NAMES_FOR) || searching.has(key);
+      if (!isCachedOrPending) {
         if (pausedUntil > now()) return unavailable();
+        if (pending.size + activeSearches >= concurrent) return busy(2);
         const wait = searchLimit(clientOf(request));
         if (wait) return busy(wait);
       }
+      const track = !isCachedOrPending;
+      if (track) activeSearches++;
       try {
         const { players } = await findPlayers(prefix, AbortSignal.timeout(timeoutMs * 2.25));
         return reply({ status: 'available', names: players.slice(0, MAX_SUGGESTIONS).map(({ nick }) => nick) }, 200);
       } catch {
         return unavailable();
+      } finally {
+        if (track) activeSearches--;
       }
     },
   };
