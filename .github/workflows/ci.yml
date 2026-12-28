@@ -15,6 +15,7 @@ jobs:
         with:
           sparse-checkout: |
             .github
+            config
             db
             deploy
             docs
@@ -56,6 +57,7 @@ jobs:
         with:
           sparse-checkout: |
             .github
+            config
             db
             deploy
             docs
