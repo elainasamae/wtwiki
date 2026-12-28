@@ -4379,47 +4379,41 @@ async function start() {
     });
   }
   get('save').onclick = async () => {
-    if (!(await atRest('正在生成涂装…'))) return;
+    if (!(await atRest('正在生成涂装…')) || get('save').disabled) return;
     try {
-      // The painting goes along, so that it can be opened again.
-      const painting = shownOnly(history);
-      await pictures.write(imagesOf(painting));
-      const packed = written(painting, 0, false),
-        more: Zippable = packed
-          ? { [vehicle.folder + ENDING]: [projectFile(packed), { level: 0 }] }
-          : {};
-      const risk = await takeTime('生成涂装', (step) => prepare(false, step));
-      const { flat, wide } = risk;
-      const url = URL.createObjectURL(
-        new Blob(
-          [
-            (skins
-              ? await aircraftZip(flat, id, more)
-              : skinZip(
-                  flat,
-                  id,
-                  new Map([...looks].map(([name, { tile }]) => [name, tile.image as ImageBitmap])),
-                  sheer.value,
-                  !!base,
-                  more,
-                )
-            ).slice(),
-          ],
-          { type: 'application/zip' },
-        ),
-      );
-      const a = document.createElement('a');
-      a.download = vehicle.folder + '.zip';
-      a.href = url;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      if (packed) exported = history.at(-1);
+      const name = vehicle.folder + '.zip';
+      // Encoding decal images and fetching aircraft textures can both yield to input.
+      // Keep the project and the skin on the same edit until the ZIP is ready.
+      const risk = await takeTime('生成涂装', async (step) => {
+        const last = history.at(-1),
+          painting = shownOnly(history);
+        await pictures.write(imagesOf(painting));
+        const packed = written(painting, 0, false),
+          more: Zippable = packed
+            ? { [vehicle.folder + ENDING]: [projectFile(packed), { level: 0 }] }
+            : {};
+        const report = await prepare(false, step);
+        await step(0.99, '打包涂装');
+        const zip = skins
+          ? await aircraftZip(report.flat, id, more)
+          : skinZip(
+              report.flat,
+              id,
+              new Map([...looks].map(([name, { tile }]) => [name, tile.image as ImageBitmap])),
+              sheer.value,
+              !!base,
+              more,
+            );
+        download(new Blob([zip.slice()], { type: 'application/zip' }), name);
+        if (packed) exported = last;
+        return report;
+      });
       const { cut } = unfinished();
       status.textContent =
         '已导出 ' +
-        a.download +
+        name +
         ' · 解压到 UserSkins 后刷新游戏涂装' +
-        (wide ? '，涂装大小须为 200%、旋转为 0' : '') +
+        (risk.wide ? '，涂装大小须为 200%、旋转为 0' : '') +
         // A hand's breadth is worth a look.
         (risk.direct >= 60 ? ' · 约 ' + risk.direct + ' cm² 可能与预览不同' : '') +
         (cut.length ? ' · 有 ' + cut.length + ' 个贴花被切掉一部分' : '') +

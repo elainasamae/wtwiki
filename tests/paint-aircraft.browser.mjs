@@ -49,11 +49,22 @@ async function check(page, id) {
       await page.screenshot({ clip: box, path: `${process.env.PAINT_SHOTS}/${id}-${view}.png` });
   }
   assert(painted >= 2, id + ': ' + painted + ' of 3 strokes');
+  // Fetching full-size aircraft textures is asynchronous, even after the preview is ready.
+  await page.evaluate(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download.endsWith('.zip'))
+        window.lockedUntilDownload = document.querySelector('.paint-app').inert;
+      return click.call(this);
+    };
+  });
   const pending = page.waitForEvent('download');
   await page.click('#save');
   const files = unzipSync(await readFile(await (await pending).path())),
     folder = 'WTWIKI_' + id + '/',
     config = new TextDecoder().decode(files[folder + id + '.blk']);
+  assert.equal(await page.evaluate(() => window.lockedUntilDownload), true);
+  assert.equal(await page.locator('.paint-app').evaluate(app => app.inert), false);
   // The game lays such a texture over the aircraft as it is.
   assert(!/camo_skin_tex|scale|set_tex/.test(config), config);
   const parts = [...config.matchAll(/from:t="([^"]+)\*"\r\n {2}to:t="([^"]+)"/g)];
