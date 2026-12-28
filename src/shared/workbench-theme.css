@@ -948,6 +948,7 @@ html[data-wt-scroll-capture] #site-header-root{position:absolute!important;heigh
 @media (max-width:389px) and (min-height:471px){:root[data-theme] .app-shell .main .mode-tabs > *{padding:0 7px}}
 @media (max-width:800px){
  :root[data-theme] .market-page :is(.market-tabs,.market-kinds,.market-periods,.market-pager) button,:root[data-theme] .market-page :is(.market-toolbar select,.market-toolbar input,.market-colors,.market-filter-row select){height:40px}
+ :root[data-theme] .market-page .market-columns{min-height:40px}
  :root[data-theme] .market-page .market-close{width:40px;height:40px}
  :root[data-theme] .market-page .market-table .market-star{min-width:40px;min-height:40px;margin-left:-8px}
 }
