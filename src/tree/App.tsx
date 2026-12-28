@@ -182,7 +182,7 @@ export default function App() {
       window.removeEventListener('resize', measure);
     };
   }, [quickPlanOpen]);
-  useTreeZoom(viewport, zoom, setZoom);
+  const zoomAtCenter = useTreeZoom(viewport, zoom, setZoom);
   useScrollHint(flags, index);
   // On narrow screens the flag row scrolls; keep the selected nation in view.
   useEffect(() => {
@@ -642,7 +642,7 @@ export default function App() {
               <button
                 aria-label={uiText("缩小科技树")}
                 disabled={zoom <= MIN_TREE_ZOOM}
-                onClick={() => setZoom((value) => Math.max(MIN_TREE_ZOOM, +(value - 0.1).toFixed(1)))}
+                onClick={() => zoomAtCenter(+(zoom - 0.1).toFixed(1))}
               >
                 <Minus size={14} />
               </button>
@@ -650,11 +650,11 @@ export default function App() {
               <button
                 aria-label={uiText("放大科技树")}
                 disabled={zoom >= MAX_TREE_ZOOM}
-                onClick={() => setZoom((value) => Math.min(MAX_TREE_ZOOM, +(value + 0.1).toFixed(1)))}
+                onClick={() => zoomAtCenter(+(zoom + 0.1).toFixed(1))}
               >
                 <Plus size={14} />
               </button>
-              <button aria-label={uiText("重置缩放")} onClick={() => setZoom(1)}>
+              <button aria-label={uiText("重置缩放")} onClick={() => zoomAtCenter(1)}>
                 <RotateCcw size={13} />
               </button>
               <button className="tree-expand" type="button" aria-pressed={expandedView}
