@@ -1,6 +1,6 @@
 // Run alongside npm run preview:paint. A painting is still there after a reload, a crash and a look at another vehicle, and
 // an exported skin opens again: the skin exported afterwards is the same, byte for byte, and every step can be undone.
-// PAINT_ONLY=tank,sheer,files,refits,aircraft,fonts,limits,without runs some of the parts: an export takes many seconds on a busy computer.
+// PAINT_ONLY=typing,tank,sheer,files,refits,aircraft,fonts,limits,without runs some of the parts: an export takes many seconds on a busy computer.
 import { chromium } from '@playwright/test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { readFile } from 'node:fs/promises';
@@ -176,6 +176,25 @@ async function check(context, page, id, count, names) {
   return { page, file: before };
 }
 const jobs = {
+  async typing() {
+    const context = await browser.newContext({ viewport }),
+      id = 'ussr_2s38',
+      page = await open(context, id);
+    await page.click('#addText');
+    await page.fill('#words', '战');
+    await page.fill('#words', '战车');
+    assert(await page.locator('#words').evaluate((input) => document.activeElement === input));
+    // No Enter, blur or other interaction before saving the draft.
+    await page.waitForTimeout(800);
+    await page.reload({ waitUntil: 'commit' });
+    await ready(page, id);
+    assert.deepEqual(await layers(page), ['战车']);
+    await page.click('#undo');
+    assert.deepEqual(await layers(page), ['123'], 'one undo for the whole text edit');
+    await page.click('#redo');
+    assert.deepEqual(await layers(page), ['战车']);
+    await context.close();
+  },
   // Strokes for both sides, the rubber, a lock, linked wheels; a picture on both sides and a text; undone steps.
   async tank() {
     const context = await browser.newContext({ viewport }),

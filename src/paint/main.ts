@@ -2339,7 +2339,14 @@ async function start() {
     return area;
   }
   function commit() {
-    const last = [...history].reverse().find((action) => 'decals' in action);
+    let last;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const action = history[i];
+      if ('decals' in action) {
+        last = action;
+        break;
+      }
+    }
     if (last ? last.decals === decals : !decals.length) return;
     history.push({ decals });
     future.length = 0;
@@ -2405,9 +2412,20 @@ async function start() {
   };
   /** What became of a text without anything to read, for the message after placing it. */
   let refilled = '';
+  // A tab can be hidden or reloaded without a blur. Drafts read history, so keep
+  // the current text there, replacing just this edit until the field loses focus.
+  let typing: Action | undefined;
+  function typeWords() {
+    const before = decals;
+    updateText();
+    if (decals === before) return;
+    if (typing && history.at(-1) === typing) history[history.length - 1] = { decals };
+    else commit();
+    typing = history.at(-1);
+  }
   words.oninput = (e) => {
     if ((e as InputEvent).isComposing) return;
-    updateText();
+    typeWords();
     if (!words.value.trim()) status.textContent = '文字不能为空';
   };
   // The field cuts off what is too long and joins lines without a word.
@@ -2418,12 +2436,13 @@ async function start() {
       status.textContent = '最多 ' + words.maxLength + ' 个字，超出的部分没有放入';
     else if (/[\r\n]/.test(data)) status.textContent = '文字只有一行，换行已去掉';
   });
-  words.addEventListener('compositionend', updateText);
+  words.addEventListener('compositionend', typeWords);
   words.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.isComposing) words.blur();
   };
   words.onblur = () => {
-    updateText();
+    typeWords();
+    typing = undefined;
     const { content = '' } = current()?.lettering ?? {};
     if (content && !words.value.trim())
       status.textContent = refilled = '文字不能为空，已恢复为“' + content + '”';
