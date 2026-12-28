@@ -331,10 +331,27 @@ test('a prefix finds names in any case, the shortest first', async () => {
 test('suggestions have a limit of their own and never take the lookups with them', async () => {
   const { get, search } = service({ limits: { searchesPerClient: 2 } });
   await search('po');
-  await search('pop');
-  assert.equal((await search('popp')).code, 429);
+  await search('pi');
+  assert.equal((await search('zz')).code, 429);
   assert.equal((await search('po')).code, 200);
   assert.equal((await get('popPower')).code, 200);
+});
+
+test('a complete broader prefix cache is reused without spending quota or upstream calls', async () => {
+  const { gaijin, search } = service({ limits: { searchesPerClient: 1 } });
+  const broader = await search('po');
+  assert.deepEqual([broader.code, broader.body.names], [200, ['popPower', 'poppower', 'popPower2']]);
+  const narrower = await search('popp');
+  assert.deepEqual([narrower.code, narrower.body.names], [200, ['popPower', 'poppower', 'popPower2']]);
+  const empty = await search('popz');
+  assert.deepEqual([empty.code, empty.body.names], [200, []]);
+  assert.equal(gaijin.count('search'), 1);
+
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(2000 + i), `ace_${i}`]));
+  const saturated = service({ players: many, limits: { searchesPerClient: 2 } });
+  await saturated.search('ac');
+  assert.equal((await saturated.search('ace_1')).code, 200);
+  assert.equal(saturated.gaijin.count('search'), 2, 'truncated broader cache is not reused');
 });
 
 test('search and lookup share the concurrency cap without breaking dedupe', async () => {

@@ -181,8 +181,8 @@ async function readBytes(response: Response) {
 type Found = { stats: PlayerStats } | { missing: 'player' | 'profile'; similar: string[] };
 type Failure = { failed: true } | { busy: number };
 type Player = { uid: string; nick: string };
-/** Names with the same beginning, shortest first; `complete`: there are no others. */
-type Names = { players: Player[]; complete: boolean; at: number };
+/** Names with the same beginning, shortest first; `complete`: list was not capped by MAX_FOUND; `allStored`: every match is kept in `players`. */
+type Names = { players: Player[]; complete: boolean; allStored: boolean; at: number };
 /** The code of an answer that refuses the question (TOKEN_EXPIRED, OBSOLETE_USER_PROFILE …). */
 class Refusal extends Error {}
 
@@ -296,10 +296,21 @@ export function createPlayerStats(
       throw new Error('UNREADABLE_BLOCK');
     }
   };
+  const findCachedNames = (key: string): Names | null => {
+    const exact = names.get(key);
+    if (exact && now() - exact.at < NAMES_FOR) return exact;
+    for (let len = key.length - 1; len >= MIN_PREFIX; len--) {
+      const broader = names.get(key.slice(0, len));
+      if (broader && now() - broader.at < NAMES_FOR && broader.allStored) {
+        return { players: broader.players.filter(({ nick }) => nick.toLowerCase().startsWith(key)), complete: true, allStored: true, at: broader.at };
+      }
+    }
+    return null;
+  };
   /** Players whose name starts like this, in any case. */
   async function findPlayers(prefix: string, deadline: AbortSignal): Promise<Names> {
-    const key = prefix.toLowerCase(), kept = names.get(key);
-    if (kept && now() - kept.at < NAMES_FOR) return kept;
+    const key = prefix.toLowerCase(), kept = findCachedNames(key);
+    if (kept) return kept;
     let work = searching.get(key);
     if (!work) {
       work = ask(CONTACT_HOSTS, (token) => ({
@@ -315,7 +326,9 @@ export function createPlayerStats(
         if (entries.length > 0 && players.length === 0) throw new Error('UNREADABLE_NAMES');
         // Kept: the names of the same length, which can be the one looked for, and those that are suggested.
         const same = players.filter(({ nick }) => nick.length <= prefix.length).length;
-        const found = { players: players.slice(0, Math.max(same, MAX_SUGGESTIONS)), complete: players.length < MAX_FOUND, at: now() };
+        const keptPlayers = players.slice(0, Math.max(same, MAX_SUGGESTIONS));
+        const complete = players.length < MAX_FOUND;
+        const found: Names = { players: keptPlayers, complete, allStored: complete && keptPlayers.length === players.length, at: now() };
         keep(names, key, found);
         return found;
       }).finally(() => searching.delete(key));
@@ -434,8 +447,8 @@ export function createPlayerStats(
       if (refused?.status === 405) return refused;
       if (!validNick(prefix) || prefix.length < MIN_PREFIX) return reply({ status: 'invalid', error: `请输入昵称开头的至少 ${MIN_PREFIX} 个字符。` }, 400);
       if (refused) return refused;
-      const key = prefix.toLowerCase(), kept = names.get(key);
-      const isCachedOrPending = (kept && now() - kept.at < NAMES_FOR) || searching.has(key);
+      const key = prefix.toLowerCase();
+      const isCachedOrPending = !!findCachedNames(key) || searching.has(key);
       if (!isCachedOrPending) {
         if (pausedUntil > now()) return unavailable();
         if (pending.size + activeSearches >= concurrent) return busy(2);

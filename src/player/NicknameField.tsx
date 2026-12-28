@@ -1,10 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { uiText } from '../shared/site-language';
 import { playerRequest } from './access';
-
-const MIN_PREFIX = 2;
-const MOST = 10;
-const PAUSE = 60_000;
+import {
+  lookupPrefixCache,
+  storePrefixCache,
+  suggestionPauseMs,
+  SUGGESTION_DEBOUNCE_MS,
+  SUGGESTION_LIMIT,
+  SUGGESTION_MIN_PREFIX,
+  type PrefixCache,
+} from './prefix-cache';
 
 /** The nickname input with suggestions: names used in this browser, then players whose name starts like the text. */
 export function NicknameField({ value, known, bound, onChange, onChoose }: {
@@ -20,15 +25,16 @@ export function NicknameField({ value, known, bound, onChange, onChoose }: {
   // A list opened by a click shows the names of this browser, whatever stands in the field.
   const [typed, setTyped] = useState(false);
   const [active, setActive] = useState(-1);
-  const [found, setFound] = useState<{ prefix: string; names: string[] }>({ prefix: '', names: [] });
+  const [, setCacheVersion] = useState(0);
+  const prefixCache = useRef<PrefixCache>(new Map());
   // After a refusal the page types on without suggestions for a while.
   const quietUntil = useRef(0);
   const prefix = value.trim(), folded = prefix.toLowerCase();
+  const cached = typed && prefix.length >= SUGGESTION_MIN_PREFIX ? lookupPrefixCache(prefixCache.current, folded) : null;
 
   useEffect(() => {
-    if (!open || !typed || prefix.length < MIN_PREFIX || found.prefix === folded) return;
-    // A short list held every name with that beginning: the longer text asks for a part of it.
-    if (found.prefix && folded.startsWith(found.prefix) && found.names.length < MOST) return;
+    if (!open || !typed || prefix.length < SUGGESTION_MIN_PREFIX) return;
+    if (lookupPrefixCache(prefixCache.current, folded)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       if (Date.now() < quietUntil.current) return;
@@ -36,20 +42,21 @@ export function NicknameField({ value, known, bound, onChange, onChoose }: {
         .then(async (response) => {
           const data = await response.json().catch(() => null);
           if (!response.ok || !Array.isArray(data?.names)) {
-            quietUntil.current = Date.now() + PAUSE;
+            quietUntil.current = Date.now() + suggestionPauseMs(response.status, response.headers.get('Retry-After'));
             return;
           }
           const names = data.names.filter((name: unknown) => typeof name === 'string' && name);
-          if (!controller.signal.aborted) setFound({ prefix: folded, names });
+          storePrefixCache(prefixCache.current, folded, names);
+          if (!controller.signal.aborted) setCacheVersion((version) => version + 1);
         })
         .catch(() => undefined);
-    }, 250);
+    }, SUGGESTION_DEBOUNCE_MS);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [open, typed, prefix, folded, found]);
+  }, [open, typed, prefix, folded]);
 
   // Names found for a shorter text still fit while the next answer is on its way.
   const fits = (name: string) => name !== prefix && (!typed || name.toLowerCase().startsWith(folded));
-  const names = [...new Set([...known, ...(typed && found.prefix && folded.startsWith(found.prefix) ? found.names : [])].filter(fits))].slice(0, MOST);
+  const names = [...new Set([...known, ...(cached ? cached.names : [])].filter(fits))].slice(0, SUGGESTION_LIMIT);
   const shown = open && names.length > 0;
   // A new text or a list opened again starts without a choice.
   useEffect(() => setActive(-1), [value, shown]);
