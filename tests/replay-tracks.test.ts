@@ -96,6 +96,28 @@ test('the track API validates input and reports replays the CDN no longer has', 
   assert.equal(post.status, 405);
 });
 
+test('cancelling the track stream stops prefetched parts and frees the parser for a retry', async () => {
+  const signals: AbortSignal[] = [];
+  let retry = false;
+  const handler = createTrackHandler(async (_input, init) => {
+    if (retry) return new Response(null, { status: 404 });
+    const signal = init!.signal!;
+    signals.push(signal);
+    await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()));
+    throw signal.reason;
+  });
+  const request = () => new Request('https://site.test/api/replays/track?replay=123456&view=air');
+  const response = await handler(request());
+  assert.ok(signals.length > 1);
+  await response.body!.cancel();
+  assert.ok(signals.every(signal => signal.aborted));
+  await new Promise<void>(resolve => setImmediate(resolve));
+  retry = true;
+  const next = await handler(request());
+  assert.equal(next.status, 200);
+  assert.match(await next.text(), /找不到这场回放/);
+});
+
 test('the timeline shows a life up to the chosen moment, interpolating the current position', () => {
   const life = { vehicle: 'v', vehicleName: 'v', startMs: 10000, endMs: 30000, died: true, points: [100, 0, 0, 200, 100, 50, 300, 200, 50] };
   assert.equal(lifeAt(life, 5000), undefined);
