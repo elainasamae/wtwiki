@@ -749,7 +749,9 @@ export default function MarketPage() {
     const inKind = (it: Item) => kind === 'all' || kindOf(it) === kind;
     const inCountry = (it: Item) => country === 'all' || it.country === country;
     const branches = countBy(all.filter(inKind), branchOf);
-    const showBranches = kind !== 'all' && branches.size > 1;
+    // A saved filter must stay visible and clearable even if the next sample
+    // has stopped listing that entire branch or kind.
+    const showBranches = kind !== 'all' && (branches.size > 1 || branch !== 'all');
     const inBranch = (it: Item) => !showBranches || branch === 'all' || branchOf(it) === branch;
     const ofCountry = matching.filter(inCountry);
     const ofKind = matching.filter((it) => inKind(it) && inBranch(it));
@@ -777,7 +779,7 @@ export default function MarketPage() {
       count: counts.kinds.get(k.id) ?? 0,
       most: offered.kinds.get(k.id),
     })),
-  ].filter((k) => k.id === 'all' || offered.kinds.has(k.id));
+  ].filter((k) => k.id === 'all' || k.id === kind || offered.kinds.has(k.id));
   const lost = kinds.reduce((sum, k) => sum + String(k.most ?? k.count).length - String(k.count).length, 0);
   const rows = useMemo(() => {
     let { key, dir: order } = sort;
@@ -1003,7 +1005,7 @@ export default function MarketPage() {
                 <div className="market-kinds" role="group" aria-label={uiText("载具类型")}>
                   {[
                     ['all', '全部'] as [string, string],
-                    ...BRANCHES.filter(([id]) => offered.branches.has(id)),
+                    ...BRANCHES.filter(([id]) => id === branch || offered.branches.has(id)),
                   ].map(([id, label]) => (
                     <button
                       key={id}

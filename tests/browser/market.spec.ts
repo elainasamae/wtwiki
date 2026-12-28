@@ -126,6 +126,30 @@ test('market items filter by kind, the vehicle a skin is for, and nation', async
   await expect(names).toHaveCount(5);
 });
 
+test('a saved market filter stays visible at zero when its listings disappear', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/');
+  const kinds = page.getByRole('group', { name: '商品类型' });
+  const branches = page.getByRole('group', { name: '载具类型' });
+  await kinds.getByRole('button', { name: /^涂装/ }).click();
+  await branches.getByRole('button', { name: /^空战/ }).click();
+  await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
+
+  let remaining = items.items.filter(it => it.id !== 5);
+  await page.route('**/api/market/items', route => route.fulfill({ json: { ...items, items: remaining } }));
+  await page.reload();
+  await expect(branches.locator('[aria-pressed=true]')).toHaveText('空战0');
+  await expect(page.getByText('没有符合条件的商品。')).toBeVisible();
+  await branches.getByRole('button', { name: '全部', exact: true }).click();
+  await expect(page.locator('.market-name')).toHaveText(['虎式坦克涂装']);
+
+  remaining = remaining.filter(it => it.type !== 'skin');
+  await page.reload();
+  await expect(kinds.locator('[aria-pressed=true]')).toHaveText('涂装0');
+  await kinds.getByRole('button', { name: /^全部/ }).click();
+  await expect(page.locator('.market-name')).toHaveCount(3);
+});
+
 async function quotes(page: import('@playwright/test').Page, list: object = items) {
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
