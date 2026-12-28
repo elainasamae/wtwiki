@@ -151,6 +151,13 @@ export type ReplayResult = {
 };
 export type ReplayUpdate =
   | {
+      type: 'batch';
+      value: ReplayResult;
+      phase: 'stats';
+      loaded: number;
+      total: number;
+    }
+  | {
       type: 'patch';
       item: Replay;
       performance?: BattlePerformance;

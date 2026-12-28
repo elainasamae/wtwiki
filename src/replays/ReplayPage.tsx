@@ -389,7 +389,7 @@ export default function ReplayPage() {
   async function search(event: React.SyntheticEvent, performance = false) {
     event.preventDefault();
     if (loading || wrongDates) return;
-    const params = new URLSearchParams({ nickname, limit, mode, details: '1', stream: '1' });
+    const params = new URLSearchParams({ nickname, limit, mode, details: '1', stream: '1', batches: '1' });
     if (performance) params.set('performance', 'all');
     if (onlyWithPerformance) params.set('onlyWithPerformance', '1');
     if (country) params.set('country', country);

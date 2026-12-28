@@ -21,6 +21,7 @@ export function streamReplayResults(
   /** Which usable scoreboards to keep when filtering (nation / vehicle); default: any usable one. */
   matches?: (performance: BattlePerformance) => boolean,
   scanLimit?: number,
+  batches = false,
 ) {
   const controller = new AbortController();
   const signal = AbortSignal.any([requestSignal, controller.signal]);
@@ -62,8 +63,11 @@ export function streamReplayResults(
           items: [],
         };
         const stats = new Map<string, BattlePerformance>();
-        const update = (phase: 'stats' | 'details', loaded: number, changed?: string) => {
-          for (const item of result.items) {
+        const update = (phase: 'stats' | 'details', loaded: number, changed?: Replay, fresh?: Replay[]) => {
+          // Only opted-in clients can append pages. Older clients still get full snapshots.
+          const batch = batches && fresh && fresh.length < result.items.length ? fresh : undefined;
+          const items = batch ?? result.items;
+          for (const item of changed ? [changed] : items) {
             const value = stats.get(item.id);
             if (value) {
               item.roomBattleRating = value.roomBattleRating ?? null;
@@ -71,22 +75,16 @@ export function streamReplayResults(
               item.playerCountries = value.playerCountries ?? [];
             }
           }
-          if (showStats)
-            result.battlePerformances = result.items.flatMap((i) => stats.get(i.id) ?? []);
           const total = phase === 'stats' ? query.limit : result.items.length;
-          const item = changed && result.items.find((i) => i.id === changed);
-          emit(
-            item
-              ? {
-                  type: 'patch',
-                  item,
-                  performance: showStats ? stats.get(item.id) : undefined,
-                  phase,
-                  loaded,
-                  total,
-                }
-              : { type: 'result', value: result, phase, loaded, total },
-          );
+          if (changed) {
+            emit({ type: 'patch', item: changed, performance: showStats ? stats.get(changed.id) : undefined,
+              phase, loaded, total });
+            return;
+          }
+          const value = batch ? { ...result, items } : result;
+          if (showStats) value.battlePerformances = items.flatMap((i) => stats.get(i.id) ?? []);
+          if (batch) emit({ type: 'batch', value, phase: 'stats', loaded, total });
+          else emit({ type: 'result', value, phase, loaded, total });
         };
         const read = async (item: Replay, summary: boolean) => {
           const value = await loadPerformance(item, summary, signal);
@@ -110,7 +108,7 @@ export function streamReplayResults(
                 const item = items[next++];
                 await read(item, summary);
                 if (!signal.aborted)
-                  update(summary ? 'stats' : 'details', summary ? ++checked : ++loaded, item.id);
+                  update(summary ? 'stats' : 'details', summary ? ++checked : ++loaded, item);
               }
             }),
           );
@@ -122,13 +120,15 @@ export function streamReplayResults(
             (item) => loadPerformance(item, true, signal),
             signal,
             (items, values) => {
-              result.items = items.map((i) => ({ ...i }));
-              for (const value of values) stats.set(value.replayId, value);
-              update('stats', items.length);
+              const previous = result.items.length;
+              if (items.length === previous) return;
+              const fresh = items.slice(previous).map((i) => ({ ...i }));
+              result.items.push(...fresh);
+              for (const value of values.slice(previous)) stats.set(value.replayId, value);
+              update('stats', items.length, undefined, fresh);
             },
             { window: query, matches, scanLimit },
           );
-          result.items = found.items.map((i) => ({ ...i }));
           result.performanceFilter = found.performanceFilter;
         } else {
           await recentReplays(
@@ -139,7 +139,7 @@ export function streamReplayResults(
             },
             async (items, fresh) => {
               result.items = [...items];
-              update('stats', checked);
+              update('stats', checked, undefined, fresh);
               await workers(fresh, true);
             },
             query,

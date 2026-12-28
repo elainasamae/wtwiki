@@ -131,7 +131,7 @@ export default function PlayerPage() {
   }
   /** Reads the newest battles from the official site; the site keeps every one it reads. */
   async function syncRecent(name: string, limit: number, signal: AbortSignal) {
-    const params = new URLSearchParams({ nickname: name, limit: String(limit), mode: 'all', details: '1', stream: '1', performance: 'all' });
+    const params = new URLSearchParams({ nickname: name, limit: String(limit), mode: 'all', details: '1', stream: '1', batches: '1', performance: 'all' });
     const response = await fetch(`/api/replays?${params}`, { credentials: 'omit', cache: 'no-store', signal });
     const result: ReplayResult = await readReplayStream(response, (update) => {
       if (signal.aborted) return;

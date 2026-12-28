@@ -1,6 +1,6 @@
 import { serviceMessage } from '../shared/service-message';
 // Gateways may return an HTML error page rather than the API's JSON body.
-import type { BattlePerformance, Replay, ReplayResult, ReplayUpdate } from './core';
+import { ALL_AVAILABLE, type BattlePerformance, type Replay, type ReplayResult, type ReplayUpdate } from './core';
 // Safari reports invalid Response.json() bodies as a DOMException SyntaxError.
 export async function readReplayResponse<T>(response: Response): Promise<T> {
   const message = [408, 504].includes(response.status)
@@ -103,6 +103,24 @@ export async function readReplayStream(
         const update = JSON.parse(line) as ReplayUpdate;
         if (update.type === 'ping') continue;
         if (update.type === 'error') throw Error(serviceMessage(update.error, '回放查询服务暂时不可用，请稍后重试。'));
+        if (update.type === 'batch') {
+          const page = update.value;
+          checkCards(page, nickname);
+          if (!result || page.nickname !== result.nickname || page.fetchedAt !== result.fetchedAt ||
+              result.items.length + page.items.length > ALL_AVAILABLE)
+            throw Error('查询服务未返回有效回放数据。');
+          const items = [...result.items, ...page.items].sort((a, b) => b.startTime - a.startTime);
+          if (new Set(items.map(item => item.id)).size !== items.length)
+            throw Error('查询服务未返回有效回放数据。');
+          result = { ...result, items };
+          if (page.battlePerformances?.length) {
+            const scores = new Map([...(result.battlePerformances ?? []), ...page.battlePerformances]
+              .map(score => [score.replayId, score]));
+            result.battlePerformances = items.flatMap(item => scores.get(item.id) ?? []);
+          }
+          onUpdate({ ...update, type: 'result', value: result });
+          continue;
+        }
         if (update.type === 'patch') {
           if (
             !result ||

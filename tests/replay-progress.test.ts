@@ -85,6 +85,49 @@ test('all available battles fit in the final record regardless of network chunk 
   }
 });
 
+test('all 1000 battles fit the stream budget with and without a scoreboard filter', async () => {
+  const battles = Array.from({ length: 1000 }, (_, i) => ({
+    ...items[0], id: String(1000 - i), startTime: 1700000000 - i,
+  }));
+  for (const filtered of [true, false]) {
+    const response = streamReplayResults(
+      { nickname: 'Driver', limit: 1000, mode: 'all' },
+      async (page, size) => battles.slice((page - 1) * size, page * size),
+      async (item, summary) => stats(item, summary),
+      filtered, true, new AbortController().signal, Date.now, undefined, undefined, true,
+    );
+    const wire = await response.arrayBuffer();
+    assert.ok(wire.byteLength < 8 * 1024 * 1024, 'leave room for scores with vehicle details');
+    let seen = 0;
+    const result = await readReplayStream(new Response(wire, { headers: response.headers }), update => {
+      if (update.phase !== 'stats') return;
+      const { items, battlePerformances } = update.value;
+      assert.ok(items.length >= seen);
+      seen = items.length;
+      assert.equal(battlePerformances?.length, update.loaded);
+      assert.equal(battlePerformances?.at(-1)?.replayId, items[update.loaded - 1]?.id);
+    }, 'Driver');
+    assert.equal(seen, 1000);
+    assert.equal(result.battlePerformances?.length, 1000);
+    assert.equal(result.items.at(-1)?.id, '1');
+  }
+});
+
+test('an appended replay batch cannot replace cards or mix queries', async () => {
+  const value = { nickname: 'Driver', fetchedAt: 'now', items: [items[0]] };
+  const page = { ...value, items: [items[1]] };
+  for (const invalid of [value, { ...page, nickname: 'Other' }, { ...page, fetchedAt: 'later' },
+    { ...page, battlePerformances: [stats(items[0])] }]) {
+    const body = [{ type: 'result', value }, { type: 'batch', value: invalid }]
+      .map(update => JSON.stringify(update) + '\n').join('');
+    let shown = 0;
+    await assert.rejects(readReplayStream(new Response(body, {
+      headers: { 'Content-Type': 'application/x-ndjson' },
+    }), () => shown++), /有效回放数据/);
+    assert.equal(shown, 1);
+  }
+});
+
 test('100 streams page-one scores before older pages and transfers per-card patches', async () => {
   const all = Array.from({ length: 100 }, (_, i) => ({
     ...items[0],
