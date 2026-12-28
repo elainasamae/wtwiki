@@ -12,6 +12,7 @@ import { PlayerProfile } from './PlayerProfile';
 import type { BattlePerformance, ReplayResult } from '../replays/core';
 import type { BattleHistory } from '../replays/battle-history';
 import { readReplayStream } from '../replays/client-response';
+import { replayMessage } from '../replays/client-error';
 import { replayCountries } from '../replays/countries';
 import { recentNicknames, rememberNickname } from '../shared/recent-nicknames';
 import { readBinding } from '../shared/game-binding';
@@ -126,12 +127,12 @@ export default function PlayerPage() {
     const value = (await response.json().catch(() => null)) as (BattleHistory & { error?: string }) | null;
     if (!response.ok || !value || (value.nickname != null && value.nickname !== name) ||
         !Array.isArray(value.battles) || value.battles.some(b => !validPerformance(b) || !Number.isFinite(b.startTime)))
-      throw Error(value?.error || '读取本站保存的战绩失败，请稍后重试。');
+      throw Error(replayMessage(value?.error, '读取本站保存的战绩失败，请稍后重试。'));
     return value.battles;
   }
   /** Reads the newest battles from the official site; the site keeps every one it reads. */
   async function syncRecent(name: string, limit: number, signal: AbortSignal) {
-    const params = new URLSearchParams({ nickname: name, limit: String(limit), mode: 'all', details: '1', stream: '1', performance: 'all' });
+    const params = new URLSearchParams({ nickname: name, limit: String(limit), mode: 'all', details: '1', stream: '1', batches: '1', performance: 'all' });
     const response = await fetch(`/api/replays?${params}`, { credentials: 'omit', cache: 'no-store', signal });
     const result: ReplayResult = await readReplayStream(response, (update) => {
       if (signal.aborted) return;
@@ -210,7 +211,7 @@ export default function PlayerPage() {
     } catch (e) {
       if (controller.signal.aborted) return;
       setSync('');
-      setError((e as Error).message || '查询失败，请稍后重试。');
+      setError(replayMessage(e, '查询失败，请稍后重试。'));
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);

@@ -15,8 +15,11 @@ import { recentNicknames, rememberNickname, saveSettings, savedSettings } from '
 import { readBinding } from '../shared/game-binding';
 import type { VehicleBattleStats } from './core';
 import { readReplayStream } from './client-response';
+import { replayMessage } from './client-error';
 import {
   durationLabel,
+  hasBattleFilter,
+  hasDateWindow,
   modeLabels,
   queryModeLabels,
   queryFromParams,
@@ -389,7 +392,7 @@ export default function ReplayPage() {
   async function search(event: React.SyntheticEvent, performance = false) {
     event.preventDefault();
     if (loading || wrongDates) return;
-    const params = new URLSearchParams({ nickname, limit, mode, details: '1', stream: '1' });
+    const params = new URLSearchParams({ nickname, limit, mode, details: '1', stream: '1', batches: '1' });
     if (performance) params.set('performance', 'all');
     if (onlyWithPerformance) params.set('onlyWithPerformance', '1');
     if (country) params.set('country', country);
@@ -459,9 +462,7 @@ export default function ReplayPage() {
       setError(
         failure instanceof Error && ['TimeoutError', 'AbortError'].includes(failure.name)
           ? '查询超时，请稍后重试。'
-          : failure instanceof TypeError || failure instanceof SyntaxError
-            ? '无法连接回放查询服务，请稍后重试。'
-            : (failure as Error).message,
+          : replayMessage(failure, '无法连接回放查询服务，请稍后重试。'),
       );
     } finally {
       if (active.current === controller) {
@@ -719,9 +720,13 @@ export default function ReplayPage() {
                 )}
               {!result.items.length && (
                 <div className="replay-message">
-                  {uiText(result.performanceFilter
-                    ? '暂未找到有战绩的对局，可取消勾选查看回放。'
-                    : '暂未找到该昵称的回放。请检查昵称是否完整、是否改名，或稍后再试。')}
+                  {uiText(hasBattleFilter(applied) || (applied.mode && applied.mode !== 'all')
+                    ? '没有匹配的对局，请调整名称或筛选条件。'
+                    : result.performanceFilter
+                      ? '暂未找到有战绩的对局，可取消勾选查看回放。'
+                      : hasDateWindow(applied)
+                        ? '所选时间内没有对局。'
+                        : '暂未找到该昵称的回放。请检查昵称是否完整、是否改名，或稍后再试。')}
                 </div>
               )}
               <div className="replay-list">

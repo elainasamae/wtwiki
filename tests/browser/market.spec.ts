@@ -126,6 +126,30 @@ test('market items filter by kind, the vehicle a skin is for, and nation', async
   await expect(names).toHaveCount(5);
 });
 
+test('a saved market filter stays visible at zero when its listings disappear', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/');
+  const kinds = page.getByRole('group', { name: '商品类型' });
+  const branches = page.getByRole('group', { name: '载具类型' });
+  await kinds.getByRole('button', { name: /^涂装/ }).click();
+  await branches.getByRole('button', { name: /^空战/ }).click();
+  await expect(page.locator('.market-name')).toHaveText(['F-16A 涂装']);
+
+  let remaining = items.items.filter(it => it.id !== 5);
+  await page.route('**/api/market/items', route => route.fulfill({ json: { ...items, items: remaining } }));
+  await page.reload();
+  await expect(branches.locator('[aria-pressed=true]')).toHaveText('空战0');
+  await expect(page.getByText('没有符合条件的商品。')).toBeVisible();
+  await branches.getByRole('button', { name: '全部', exact: true }).click();
+  await expect(page.locator('.market-name')).toHaveText(['虎式坦克涂装']);
+
+  remaining = remaining.filter(it => it.type !== 'skin');
+  await page.reload();
+  await expect(kinds.locator('[aria-pressed=true]')).toHaveText('涂装0');
+  await kinds.getByRole('button', { name: /^全部/ }).click();
+  await expect(page.locator('.market-name')).toHaveCount(3);
+});
+
 async function quotes(page: import('@playwright/test').Page, list: object = items) {
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
@@ -358,6 +382,27 @@ test('a reload right after a choice keeps that choice', async ({ page }) => {
   await page.getByRole('button', { name: '涨幅榜', exact: true }).click();
   await expect(page).toHaveURL((url) => url.searchParams.get('q') === '涂装');
   expect(await page.evaluate(() => history.state.marketFilters)).toMatchObject({ kind: 'skin', tab: 'gainers', search: '涂装' });
+});
+
+test('a filtered watchlist distinguishes no matches from no saved items', async ({ page }) => {
+  await quotes(page);
+  await page.goto('/market/');
+  const star = page.locator('.market-board .market-star').first();
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '自选 ★' }).click();
+  const search = page.getByRole('searchbox', { name: '搜索商品' });
+  const status = page.locator('.market-board [role=status]');
+  await search.fill('黄金箱');
+  await expect(status).toHaveText('没有符合条件的商品。');
+  await search.clear();
+  await expect(page.locator('.market-name')).toHaveText(['虎式坦克涂装']);
+  await page.locator('.market-name').click();
+  const detailStar = page.locator('.market-detail .market-star');
+  await expect(detailStar).toHaveAttribute('aria-pressed', 'true');
+  await detailStar.click();
+  await expect(detailStar).toHaveAttribute('aria-pressed', 'false');
+  await expect(status).toContainText('自选为空');
 });
 
 test('stars set in two tabs all stay', async ({ context }) => {

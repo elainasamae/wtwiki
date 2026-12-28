@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { streamReplayResults } from '../src/replays/progress';
 import { readReplayStream } from '../src/replays/client-response';
 import { withCardFields } from '../src/replays/card';
-import type { BattlePerformance, Replay, ReplayUpdate } from '../src/replays/core';
+import { replayTimeoutMs, type BattlePerformance, type Replay, type ReplayUpdate } from '../src/replays/core';
 
 const items: Replay[] = Array.from({ length: 20 }, (_, i) => ({
   id: String(20 - i),
@@ -82,6 +82,71 @@ test('all available battles fit in the final record regardless of network chunk 
     const result = await readReplayStream(new Response(body, { headers }), () => {});
     assert.equal(result.items.length, 1000);
     assert.equal(result.battlePerformances?.at(-1)?.usedVehicles?.length, 3);
+  }
+});
+
+test('all 1000 battles fit the stream budget with and without a scoreboard filter', async () => {
+  const battles = Array.from({ length: 1000 }, (_, i) => ({
+    ...items[0], id: String(1000 - i), startTime: 1700000000 - i,
+  }));
+  for (const filtered of [true, false]) {
+    const response = streamReplayResults(
+      { nickname: 'Driver', limit: 1000, mode: 'all' },
+      async (page, size) => battles.slice((page - 1) * size, page * size),
+      async (item, summary) => stats(item, summary),
+      filtered, true, new AbortController().signal, Date.now, undefined, undefined, true,
+    );
+    const wire = await response.arrayBuffer();
+    assert.ok(wire.byteLength < 8 * 1024 * 1024, 'leave room for scores with vehicle details');
+    let seen = 0;
+    const result = await readReplayStream(new Response(wire, { headers: response.headers }), update => {
+      if (update.phase !== 'stats') return;
+      const { items, battlePerformances } = update.value;
+      assert.ok(items.length >= seen);
+      seen = items.length;
+      assert.equal(battlePerformances?.length, update.loaded);
+      assert.equal(battlePerformances?.at(-1)?.replayId, items[update.loaded - 1]?.id);
+    }, 'Driver');
+    assert.equal(seen, 1000);
+    assert.equal(result.battlePerformances?.length, 1000);
+    assert.equal(result.items.at(-1)?.id, '1');
+  }
+});
+
+test('late scores follow card order across batches without changing earlier snapshots', async () => {
+  const base = { nickname: 'Driver', fetchedAt: 'now' };
+  const patch = (item: Replay) => ({ type: 'patch', item, performance: stats(item) });
+  const records = [
+    { type: 'result', value: { ...base, items: [items[0], items[2]] } },
+    patch(items[2]),
+    { type: 'batch', value: { ...base, items: [items[1]] } },
+    patch(items[1]),
+    patch(items[0]),
+    patch(items[2]),
+    { type: 'done', value: { ...base, items: items.slice(0, 3) } },
+  ];
+  const snapshots: { replayId: string }[][] = [];
+  const body = records.map(record => JSON.stringify(record) + '\n').join('');
+  await readReplayStream(new Response(body, {
+    headers: { 'Content-Type': 'application/x-ndjson' },
+  }), update => snapshots.push(update.value.battlePerformances ?? []));
+  assert.deepEqual(snapshots.map(scores => scores.map(score => score.replayId)), [
+    [], ['18'], ['18'], ['19', '18'], ['20', '19', '18'], ['20', '19', '18'],
+  ]);
+});
+
+test('an appended replay batch cannot replace cards or mix queries', async () => {
+  const value = { nickname: 'Driver', fetchedAt: 'now', items: [items[0]] };
+  const page = { ...value, items: [items[1]] };
+  for (const invalid of [value, { ...page, nickname: 'Other' }, { ...page, fetchedAt: 'later' },
+    { ...page, battlePerformances: [stats(items[0])] }]) {
+    const body = [{ type: 'result', value }, { type: 'batch', value: invalid }]
+      .map(update => JSON.stringify(update) + '\n').join('');
+    let shown = 0;
+    await assert.rejects(readReplayStream(new Response(body, {
+      headers: { 'Content-Type': 'application/x-ndjson' },
+    }), () => shown++), /有效回放数据/);
+    assert.equal(shown, 1);
   }
 });
 
@@ -204,6 +269,63 @@ test('filtered streaming counts only available scores, including zero; detail fa
       (s) => s.status === 'available' && s.score === 0 && !s.detailsPending,
     ),
   );
+});
+
+test('an empty country filter preserves the scan count without announcing nonexistent details', async () => {
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 5, mode: 'all', country: 'china' },
+    async () => items.slice(0, 3),
+    async item => stats(item),
+    true, true, new AbortController().signal, Date.now, () => false,
+  );
+  const result = await readReplayStream(response, update => assert.notEqual(update.phase, 'details'));
+  assert.deepEqual(result.items, []);
+  assert.deepEqual(result.performanceFilter, { requested: 5, scanned: 3, stopped: 'end' });
+});
+
+test('a detail timeout keeps the scoreboard without reporting a completed lookup', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 1, mode: 'all' },
+    async () => items.slice(0, 1),
+    async (item, summary, signal) => {
+      if (summary) return stats(item, true);
+      // A stopped download may resolve to an unavailable score rather than reject.
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return { status: 'unavailable', replayId: item.id, reason: 'timeout' };
+    },
+    false,
+    true,
+    new AbortController().signal,
+  );
+  const updates: Extract<ReplayUpdate, { type: 'result' }>[] = [];
+  await assert.rejects(readReplayStream(response, (update) => {
+    updates.push(update);
+    if (update.phase === 'details' && !update.loaded) t.mock.timers.tick(replayTimeoutMs(1));
+  }), /读取超时/);
+  assert.equal(updates.at(-1)?.value.battlePerformances?.[0].status, 'available');
+  assert.equal(updates.at(-1)?.loaded, 0);
+});
+
+test('a failed stream stops sibling downloads before they can fetch more battles', async () => {
+  const signals: AbortSignal[] = [];
+  const response = streamReplayResults(
+    { nickname: 'Driver', limit: 20, mode: 'all' },
+    async () => items,
+    async (item, _summary, signal) => {
+      signals.push(signal);
+      if (item.id === items[0].id) throw Error('failed');
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return stats(item);
+    },
+    false,
+    true,
+    new AbortController().signal,
+  );
+  // The HTTP server drains the stream, independently of the browser's reader.
+  assert.match(await response.text(), /暂时无法读取/);
+  assert.equal(signals.length, 3);
+  assert.ok(signals.every(signal => signal.aborted));
 });
 
 test('stream cancellation aborts pending downloads and stops launching later work', async () => {

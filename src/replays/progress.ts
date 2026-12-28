@@ -21,6 +21,7 @@ export function streamReplayResults(
   /** Which usable scoreboards to keep when filtering (nation / vehicle); default: any usable one. */
   matches?: (performance: BattlePerformance) => boolean,
   scanLimit?: number,
+  batches = false,
 ) {
   const controller = new AbortController();
   const signal = AbortSignal.any([requestSignal, controller.signal]);
@@ -40,10 +41,13 @@ export function streamReplayResults(
         signal.removeEventListener('abort', onAbort);
       };
       const onAbort = () => {
-        if (requestSignal.aborted && !closed) {
-          cancel();
-          writer.close();
-        }
+        if (closed) return;
+        // Some downloads resolve with an unavailable score on abort. End the stream
+        // here so those workers cannot turn a timeout into a successful final result.
+        if (!requestSignal.aborted)
+          emit({ type: 'error', error: '部分战绩读取超时，已显示读取成功的结果，可稍后重新查询。' });
+        cancel();
+        writer.close();
       };
       cancel = () => {
         closed = true;
@@ -51,6 +55,7 @@ export function streamReplayResults(
         cleanup();
       };
       signal.addEventListener('abort', onAbort, { once: true });
+      if (signal.aborted) return onAbort();
       const run = async () => {
         const result: ReplayResult = {
           nickname: query.nickname,
@@ -58,8 +63,11 @@ export function streamReplayResults(
           items: [],
         };
         const stats = new Map<string, BattlePerformance>();
-        const update = (phase: 'stats' | 'details', loaded: number, changed?: string) => {
-          for (const item of result.items) {
+        const update = (phase: 'stats' | 'details', loaded: number, changed?: Replay, fresh?: Replay[]) => {
+          // Only opted-in clients can append pages. Older clients still get full snapshots.
+          const batch = batches && fresh && fresh.length < result.items.length ? fresh : undefined;
+          const items = batch ?? result.items;
+          for (const item of changed ? [changed] : items) {
             const value = stats.get(item.id);
             if (value) {
               item.roomBattleRating = value.roomBattleRating ?? null;
@@ -67,22 +75,16 @@ export function streamReplayResults(
               item.playerCountries = value.playerCountries ?? [];
             }
           }
-          if (showStats)
-            result.battlePerformances = result.items.flatMap((i) => stats.get(i.id) ?? []);
           const total = phase === 'stats' ? query.limit : result.items.length;
-          const item = changed && result.items.find((i) => i.id === changed);
-          emit(
-            item
-              ? {
-                  type: 'patch',
-                  item,
-                  performance: showStats ? stats.get(item.id) : undefined,
-                  phase,
-                  loaded,
-                  total,
-                }
-              : { type: 'result', value: result, phase, loaded, total },
-          );
+          if (changed) {
+            emit({ type: 'patch', item: changed, performance: showStats ? stats.get(changed.id) : undefined,
+              phase, loaded, total });
+            return;
+          }
+          const value = batch ? { ...result, items } : result;
+          if (showStats) value.battlePerformances = items.flatMap((i) => stats.get(i.id) ?? []);
+          if (batch) emit({ type: 'batch', value, phase: 'stats', loaded, total });
+          else emit({ type: 'result', value, phase, loaded, total });
         };
         const read = async (item: Replay, summary: boolean) => {
           const value = await loadPerformance(item, summary, signal);
@@ -106,7 +108,7 @@ export function streamReplayResults(
                 const item = items[next++];
                 await read(item, summary);
                 if (!signal.aborted)
-                  update(summary ? 'stats' : 'details', summary ? ++checked : ++loaded, item.id);
+                  update(summary ? 'stats' : 'details', summary ? ++checked : ++loaded, item);
               }
             }),
           );
@@ -118,13 +120,15 @@ export function streamReplayResults(
             (item) => loadPerformance(item, true, signal),
             signal,
             (items, values) => {
-              result.items = items.map((i) => ({ ...i }));
-              for (const value of values) stats.set(value.replayId, value);
-              update('stats', items.length);
+              const previous = result.items.length;
+              if (items.length === previous) return;
+              const fresh = items.slice(previous).map((i) => ({ ...i }));
+              result.items.push(...fresh);
+              for (const value of values.slice(previous)) stats.set(value.replayId, value);
+              update('stats', items.length, undefined, fresh);
             },
             { window: query, matches, scanLimit },
           );
-          result.items = found.items.map((i) => ({ ...i }));
           result.performanceFilter = found.performanceFilter;
         } else {
           await recentReplays(
@@ -135,11 +139,17 @@ export function streamReplayResults(
             },
             async (items, fresh) => {
               result.items = [...items];
-              update('stats', checked);
+              update('stats', checked, undefined, fresh);
               await workers(fresh, true);
             },
             query,
           );
+        }
+        // An empty search has no cards to enrich. Do not announce 0 / 0 details.
+        if (!result.items.length) {
+          if (showStats) result.battlePerformances = [];
+          emit({ type: 'done', value: withCardFields(result, query.limit) });
+          return;
         }
         update('details', 0);
         await workers(
@@ -153,14 +163,12 @@ export function streamReplayResults(
         emit({ type: 'done', value: withCardFields(result, query.limit) });
       };
       void run()
-        .catch(() =>
-          emit({
-            type: 'error',
-            error: signal.aborted
-              ? '部分战绩读取超时，已显示读取成功的结果，可稍后重新查询。'
-              : '部分战绩暂时无法读取，已显示的结果仍可查看。',
-          }),
-        )
+        .catch(() => {
+          if (closed) return;
+          emit({ type: 'error', error: '部分战绩暂时无法读取，已显示的结果仍可查看。' });
+          cancel();
+          writer.close();
+        })
         .finally(() => {
           cleanup();
           if (!closed) {

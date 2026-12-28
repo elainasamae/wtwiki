@@ -202,6 +202,17 @@ test('a replay link draws the chosen player’s lives on the replay’s map', as
   await page.getByRole('button', { name: '切换到回放的地图和模式' }).click();
   await expect(page.locator('.maps-track')).toHaveCount(1);
 
+  await page.setViewportSize({ width: 360, height: 740 });
+  const form = page.locator('.maps-replay');
+  const player = form.getByRole('combobox', { name: '选择玩家' });
+  await player.focus();
+  await page.keyboard.press('Tab');
+  const allies = form.getByRole('checkbox', { name: '队友' });
+  await expect(allies).toBeFocused();
+  await expect(allies).not.toHaveCSS('outline-style', 'none');
+  for (const target of await form.locator('label, button, select, :scope > input').all())
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  expect(await form.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.getByRole('button', { name: '清除走线' }).click();
   await expect(page.locator('.maps-track')).toHaveCount(0);
   await expect(page).not.toHaveURL(/replay=/);

@@ -12,6 +12,7 @@ export function useTreeZoom(
   onZoom: (value: number) => void,
 ) {
   const current = useRef({ zoom, onZoom });
+  const zoomAtCenter = useRef(onZoom);
   useLayoutEffect(() => {
     current.current = { zoom, onZoom };
   }, [zoom, onZoom]);
@@ -44,6 +45,16 @@ export function useTreeZoom(
       const point = local(x, y);
       element.scrollLeft = origin.x * size.width - point.x;
       element.scrollTop = origin.y * size.height - point.y;
+    };
+    // The buttons have no pointer over the canvas. Keep the middle of the visible tree
+    // in place, just as a pinch there would, even when layout changes with zoom.
+    zoomAtCenter.current = (value) => {
+      const bounds = element.getBoundingClientRect();
+      const x = bounds.left + element.clientLeft + element.clientWidth / 2;
+      const y = bounds.top + element.clientTop + element.clientHeight / 2;
+      const origin = anchor(x, y);
+      if (origin) apply(value, x, y, origin);
+      else current.current.onZoom(clamp(value));
     };
     const touches = (event: TouchEvent) =>
       Array.from(event.touches).filter((touch) => element.contains(touch.target as Node));
@@ -123,4 +134,5 @@ export function useTreeZoom(
       element.removeEventListener('contextmenu', click, true);
     };
   }, [viewport]);
+  return (value: number) => zoomAtCenter.current(value);
 }

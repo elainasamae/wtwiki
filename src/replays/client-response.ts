@@ -1,6 +1,6 @@
-import { serviceMessage } from '../shared/service-message';
+import { replayMessage } from './client-error';
 // Gateways may return an HTML error page rather than the API's JSON body.
-import type { BattlePerformance, Replay, ReplayResult, ReplayUpdate } from './core';
+import { ALL_AVAILABLE, type BattlePerformance, type Replay, type ReplayResult, type ReplayUpdate } from './core';
 // Safari reports invalid Response.json() bodies as a DOMException SyntaxError.
 export async function readReplayResponse<T>(response: Response): Promise<T> {
   const message = [408, 504].includes(response.status)
@@ -23,7 +23,7 @@ export async function readReplayResponse<T>(response: Response): Promise<T> {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error(message);
   if (!response.ok) {
     const error = (data as { error?: unknown }).error;
-    throw Error(serviceMessage(error, message));
+    throw Error(replayMessage(error, message));
   }
   return data as T;
 }
@@ -87,6 +87,16 @@ export async function readReplayStream(
     bytes = 0,
     result: ReplayResult | undefined,
     done = false;
+  // Downloads finish out of order. Rebuild the index only when the set of cards
+  // changes. Empty slots stay private, and published arrays are never mutated.
+  let positions = new Map<string, number>();
+  let scores: BattlePerformance[] = [];
+  function indexCards(value: ReplayResult) {
+    positions = new Map(value.items.map((item, i) => [item.id, i]));
+    if (positions.size !== value.items.length) throw Error('查询服务未返回有效回放数据。');
+    scores = [];
+    for (const score of value.battlePerformances ?? []) scores[positions.get(score.replayId)!] = score;
+  }
   try {
     while (true) {
       const chunk = await reader.read();
@@ -102,29 +112,37 @@ export async function readReplayStream(
         if (!line.trim()) continue;
         const update = JSON.parse(line) as ReplayUpdate;
         if (update.type === 'ping') continue;
-        if (update.type === 'error') throw Error(serviceMessage(update.error, '回放查询服务暂时不可用，请稍后重试。'));
+        if (update.type === 'error') throw Error(replayMessage(update.error, '回放查询服务暂时不可用，请稍后重试。'));
+        if (update.type === 'batch') {
+          const page = update.value;
+          checkCards(page, nickname);
+          if (!result || page.nickname !== result.nickname || page.fetchedAt !== result.fetchedAt ||
+              result.items.length + page.items.length > ALL_AVAILABLE)
+            throw Error('查询服务未返回有效回放数据。');
+          const items = [...result.items, ...page.items].sort((a, b) => b.startTime - a.startTime);
+          result = { ...result, items };
+          if (page.battlePerformances?.length)
+            result.battlePerformances = [...(result.battlePerformances ?? []), ...page.battlePerformances];
+          indexCards(result);
+          if (scores.length) result.battlePerformances = scores.filter(Boolean);
+          onUpdate({ ...update, type: 'result', value: result });
+          continue;
+        }
         if (update.type === 'patch') {
+          const index = positions.get(update.item?.id);
           if (
             !result ||
             !validItem(update.item) ||
-            !result.items.some((i) => i.id === update.item.id) ||
+            index === undefined ||
             (update.performance && (!validScore(update.performance) ||
               update.performance.replayId !== update.item.id))
           )
             throw Error('查询服务未返回有效回放数据。');
-          result = {
-            ...result,
-            items: result.items.map((i) => (i.id === update.item.id ? update.item : i)),
-          };
-          if (update.performance)
-            result.battlePerformances = [
-              ...(result.battlePerformances ?? []).filter((s) => s.replayId !== update.item.id),
-              update.performance,
-            ];
-          // Keep card statistics aligned with the newest-first replay order.
-          if (result.battlePerformances) {
-            const values = new Map(result.battlePerformances.map((s) => [s.replayId, s]));
-            result.battlePerformances = result.items.flatMap((i) => values.get(i.id) ?? []);
+          result = { ...result, items: result.items.slice() };
+          result.items[index] = update.item;
+          if (update.performance) {
+            scores[index] = update.performance;
+            result.battlePerformances = scores.filter(Boolean);
           }
           onUpdate({
             type: 'result',
@@ -139,8 +157,10 @@ export async function readReplayStream(
           throw Error('查询服务未返回有效回放数据。');
         checkCards(update.value, nickname);
         result = update.value;
-        if (update.type === 'result') onUpdate(update);
-        else done = true;
+        if (update.type === 'result') {
+          indexCards(result);
+          onUpdate(update);
+        } else done = true;
       }
       if (buffer.length > MAX_RECORD) throw Error('查询服务返回了无效数据。');
     }

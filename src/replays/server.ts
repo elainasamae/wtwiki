@@ -494,6 +494,7 @@ export function createReplayHandler(
           now,
           matches,
           scanLimit,
+          new URL(request.url).searchParams.get('batches') === '1',
         );
       const filtered = narrowed
         ? await availableReplays(

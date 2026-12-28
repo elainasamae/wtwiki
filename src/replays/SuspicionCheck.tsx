@@ -1,5 +1,5 @@
 import { uiText } from '../shared/site-language';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ScanSearch } from 'lucide-react';
 import type { PublicSuspicion } from './replay-tracks';
 import { fetchReplayTracks } from './tracks-client';
@@ -28,27 +28,39 @@ export function SuspicionCheck({ replayId, nickname }: { replayId: string; nickn
     | { kind: 'done'; players: PublicSuspicion[] }
   >({ kind: 'idle' });
   const [lobby, setLobby] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
   async function run() {
+    if (active.current) {
+      active.current.abort();
+      active.current = null;
+      setState({ kind: 'idle' });
+      return;
+    }
+    const controller = new AbortController();
+    active.current = controller;
+    const { signal } = controller;
     setState({ kind: 'loading', parts: 0 });
     try {
-      const result = await fetchReplayTracks(replayId, (parts) => setState({ kind: 'loading', parts }));
-      setState({ kind: 'done', players: result.suspicion ?? [] });
+      const result = await fetchReplayTracks(replayId, (parts) => {
+        if (!signal.aborted) setState({ kind: 'loading', parts });
+      }, false, signal);
+      if (!signal.aborted) setState({ kind: 'done', players: result.suspicion ?? [] });
     } catch (error) {
-      setState({ kind: 'error', message: (error as Error).message });
+      if (!signal.aborted) setState({ kind: 'error', message: (error as Error).message });
+    } finally {
+      if (active.current === controller) active.current = null;
     }
   }
-  if (state.kind === 'idle' || state.kind === 'error')
+  if (state.kind !== 'done')
     return (
       <div className="suspicion">
         <button type="button" className="suspicion-run" onClick={run}>
-          <ScanSearch size={15} aria-hidden="true" />{uiText("外挂可疑度分析（测试）")}</button>
+          <ScanSearch size={15} aria-hidden="true" />{uiText(state.kind === 'loading' ? '停止加载' : '外挂可疑度分析（测试）')}</button>
+        {state.kind === 'loading' && (
+          <p className="suspicion-note" role="status">{uiText("正在分析整场回放")}{uiText(state.parts ? `（已读 ${state.parts} 段）` : '')}…</p>
+        )}
         {state.kind === 'error' && <p className="suspicion-note" role="alert">{uiText(state.message)}</p>}
-      </div>
-    );
-  if (state.kind === 'loading')
-    return (
-      <div className="suspicion" role="status">
-        <p className="suspicion-note">{uiText("正在分析整场回放")}{uiText(state.parts ? `（已读 ${state.parts} 段）` : '')}…</p>
       </div>
     );
   const me = state.players.find((p) => p.name.toLowerCase() === nickname.toLowerCase());

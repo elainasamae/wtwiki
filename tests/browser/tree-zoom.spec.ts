@@ -115,6 +115,30 @@ test('real two-finger touch zooms only the tree, anchors the midpoint and preser
   }
 });
 
+test('phone zoom buttons keep the same part of a scrolled tree in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.goto('/tree/');
+  const viewport = page.locator('.tree-viewport');
+  await expect(viewport.locator('.vehicle-card').first()).toBeVisible();
+  await viewport.evaluate((el) => el.scrollTo(240, 1600));
+  const center = () => viewport.evaluate((el) => {
+    const canvas = el.querySelector('.tree-canvas')!.getBoundingClientRect();
+    return {
+      x: (el.scrollLeft + el.clientWidth / 2) / canvas.width,
+      y: (el.scrollTop + el.clientHeight / 2) / canvas.height,
+    };
+  });
+  const before = await center();
+  for (const [label, level] of [['放大科技树', '110%'], ['放大科技树', '120%'], ['缩小科技树', '110%']]) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('.zoom-controls span')).toHaveText(level);
+    const after = await center();
+    expect(after.x).toBeCloseTo(before.x, 2);
+    expect(after.y).toBeCloseTo(before.y, 2);
+  }
+});
+
 test('trackpad pinch updates tree zoom while ordinary wheel and zoom buttons keep working', async ({
   page,
   context,

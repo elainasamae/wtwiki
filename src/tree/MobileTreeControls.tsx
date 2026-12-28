@@ -46,8 +46,10 @@ export default function MobileTreeControls(props: Props) {
     if (panel === 'search') main?.querySelector<HTMLInputElement>('.filters input')?.focus({preventScroll:true});
     if (panel === 'filter') main?.querySelector('.mode-tabs .active')?.scrollIntoView({block:'nearest',inline:'center'});
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
       if (panel === 'country') trigger.current?.focus();
+      if (panel === 'search' || panel === 'filter')
+        bar.current?.querySelector<HTMLButtonElement>(`.mt-${panel}`)?.focus({ preventScroll: true });
       if (panel) setPanel(null);
       else setFull(false);
     };

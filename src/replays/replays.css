@@ -733,8 +733,10 @@
   .replay-filter-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .replay-search .replay-chip {
-    min-height: 34px;
+  .replay-search .replay-chip,
+  .replay-search .replay-clear-filters,
+  .replay-search .replay-only-performance {
+    min-height: 40px;
   }
   .replay-filters, .replay-filter-row {
     min-width: 0;

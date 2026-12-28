@@ -273,14 +273,18 @@ export function createTrackHandler(fetcher: typeof fetch = fetch) {
       status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
-  const stream = (run: (send: (line: string) => void) => Promise<void>) => {
+  const stream = (run: (send: (line: string) => void, signal: AbortSignal) => Promise<void>) => {
     const encoder = new TextEncoder();
+    const reader = new AbortController();
     return new Response(
       new ReadableStream<Uint8Array>({
         async start(controller) {
-          await run((line) => controller.enqueue(encoder.encode(line + '\n')));
-          controller.close();
+          await run((line) => {
+            if (!reader.signal.aborted) controller.enqueue(encoder.encode(line + '\n'));
+          }, reader.signal);
+          if (!reader.signal.aborted) controller.close();
         },
+        cancel() { reader.abort(); },
       }),
       {
         headers: {
@@ -315,8 +319,8 @@ export function createTrackHandler(fetcher: typeof fetch = fetch) {
       return stream(async (send) => send(`{"result":${body(hit.result, admin)}}`));
     if (busy) return json({ error: '正在解析其他回放，请稍后再试。' }, 429);
     busy = true;
-    const timeout = AbortSignal.any([request.signal, AbortSignal.timeout(120000)]);
-    return stream(async (send) => {
+    return stream(async (send, reader) => {
+      const timeout = AbortSignal.any([request.signal, reader, AbortSignal.timeout(120000)]);
       try {
         const progress = (parts: number) => send(JSON.stringify({ progress: parts }));
         // The replay download server reads the files when there is one (user, 2026-11-07).

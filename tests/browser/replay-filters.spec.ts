@@ -1,5 +1,18 @@
 import { expect, test } from '@playwright/test';
 
+test('an empty nation filter does not tell users to uncheck an unchecked option', async ({ page }) => {
+  await page.route('**/api/replays?**', route => route.fulfill({ json: {
+    nickname: 'Driver', fetchedAt: new Date().toISOString(), items: [], battles: [],
+    performanceFilter: { requested: 10, scanned: 3, stopped: 'end' },
+  } }));
+  await page.goto('/replays/?nickname=Driver&country=china');
+  await expect(page.getByRole('checkbox', { name: '只查看有战绩的对局' })).not.toBeChecked();
+  await page.getByRole('button', { name: '查询回放', exact: true }).click();
+  await expect(page.getByText('没有匹配的对局，请调整名称或筛选条件。')).toBeVisible();
+  await page.getByRole('button', { name: '清除筛选' }).click();
+  await expect(page.getByText('没有匹配的对局，请调整名称或筛选条件。')).toBeVisible();
+});
+
 // Nation, vehicle and date filters go to the query, survive in the address, and narrow the
 // overall statistics drawn from the site's stored battles too.
 test('nation / vehicle / date filters are sent, kept in the address and narrow stored statistics', async ({ page }) => {

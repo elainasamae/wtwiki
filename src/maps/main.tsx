@@ -379,7 +379,8 @@ function MapsPage() {
       aria-label={uiText("回放走线")}
       onSubmit={(e) => {
         e.preventDefault();
-        loadTracks(replayInput);
+        if (trackState.loading) cancelTracks();
+        else void loadTracks(replayInput);
       }}
     >
       <Film size={16} aria-hidden="true" />
@@ -389,8 +390,8 @@ function MapsPage() {
         value={replayInput}
         onChange={(e) => { cancelTracks(); setReplayInput(e.target.value); }}
       />
-      <button type="submit" className="maps-primary" disabled={trackState.loading || !data || !replayInput.trim()}>
-        {uiText(trackState.loading ? '解析中…' : '查看走线')}
+      <button type="submit" className="maps-primary" disabled={!trackState.loading && (!data || !replayInput.trim())}>
+        {uiText(trackState.loading ? '停止加载' : '查看走线')}
       </button>
       {tracks && (kind === 'air-replay') === airBattle && (
         <>
