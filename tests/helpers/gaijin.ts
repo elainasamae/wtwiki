@@ -8,7 +8,7 @@ export const jwt = (until: number, id = '1') =>
 const unit = (timePlayed: number, respawns: number, air_kills = 0, ground_kills = 0, naval_kills = 0): Block => ({ timePlayed, respawns, air_kills, ground_kills, naval_kills, air_kills_ai: 9999 });
 export const profile = (nick: string, uid: string, change: Block = {}): Block => ({
   userid: uid, nick, clanId: '1001', clanTag: '╂TEST╂', clanName: 'Test Squadron', clanType: 0,
-  lastDay: 1_798_300_000, registerDay: 1_400_000_000, exp: 1_100_000, title: 'title_ace', titles: { name: ['title_ace', 'title_other'] },
+  lastDay: 1_798_300_000, registerDay: 1_400_000_000, exp: 1_100_000, title: 'title_flying_ace', titles: { name: ['title_flying_ace', 'title_other'] },
   icon: 'cardicon_24', penaltyStatus: 'CLEAN',
   unitsPerCountry: { country_usa: { numUnits: 40, numEliteUnits: 7 }, country_ussr: { numUnits: 120, numEliteUnits: 30 }, country_japan: { numUnits: 0, numEliteUnits: 0 } },
   summary: {
@@ -69,7 +69,7 @@ export function createGaijin(options: { players?: Record<string, string>; now?: 
       }
       if (action === 'cln_get_users_terse_info') {
         const uid = headers.get('usersList')!;
-        return question('card', uid, token) ?? new Response(fat({ [uid]: { nick: players[uid as never], pilotIcon: 'cardicon_77', title: 'title_ace' } }));
+        return question('card', uid, token) ?? new Response(fat({ [uid]: { nick: players[uid as never], pilotIcon: 'cardicon_77', title: 'title_flying_ace' } }));
       }
     }
     errors.push(`unexpected request to ${url.host}${url.pathname}`);

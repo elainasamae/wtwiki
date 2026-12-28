@@ -83,7 +83,7 @@ const stopMarket = market.start();
 // Players' public profiles (avatar, title, level) from the companion app backend, with the admin's token.
 const officialPlayerProfiles = createOfficialPlayerProfiles();
 const playerProfiles = createPlayerProfiles({ tokenFile: process.env.PLAYER_PROFILE_TOKEN_FILE || '/var/lib/wt-site/player-profile-token.json' });
-// Career statistics per battle mode, from ThunderSkill.
+// Any player's public profile and statistics, read from the game servers at the moment of the question (WT_GAIJIN_* in the environment).
 const playerStats = createPlayerStats();
 /** The sync helper's market token (same paired grant as the replay login; user 2026-11-07). */
 async function marketSync(request: Request) {
@@ -218,6 +218,8 @@ const server = createServer(async (req, res) => {
             ? await officialPlayerProfiles.handler(request)
           : path.pathname === '/api/player-stats'
             ? await playerStats.handler(request)
+          : path.pathname === '/api/player-search'
+            ? await playerStats.search(request)
           : path.pathname === '/api/player-profile/admin'
             ? await playerProfiles.admin(request, env)
           : path.pathname === '/api/market/icon'

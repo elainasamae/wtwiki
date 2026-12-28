@@ -691,8 +691,7 @@ html[data-wt-scroll-capture] #site-header-root{position:absolute!important;heigh
  :root[data-theme] .market-table td.market-name{position:relative;height:42px;padding-left:59px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-wrap:pretty}
  :root[data-theme] .market-table td.market-name .market-thumb{position:absolute;left:8px;top:50%;margin:0;translate:0 -50%}
 }
-/* Player: an unknown nickname gives one clear answer, not a card that looks like a profile. */
-:root[data-theme] .uid-main:has(.player-data > .player-note[role=status]) .official-profile[aria-busy=false]:not(:has(.official-profile-details > :nth-child(2))){display:none}
+/* Player: no battles of a nickname. */
 :root[data-theme] .player-data > .player-note[role=status]{font-size:14px;color:var(--text)}
 
 /* ---- From the second desktop review of 23 December 2026 ---- */

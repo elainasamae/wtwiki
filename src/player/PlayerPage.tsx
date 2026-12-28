@@ -6,9 +6,9 @@ import { ArrowDown, ArrowUp, Helicopter, Plane, RefreshCw, Search, Ship, UserRou
 import { Tank } from '../tree/TankIcon';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
-import { OfficialPlayerProfile } from '../shared/OfficialPlayerProfile';
 import { StatsTabs } from '../shared/StatsTabs';
-import { CareerStats } from './CareerStats';
+import { NicknameField } from './NicknameField';
+import { PlayerProfile } from './PlayerProfile';
 import type { BattlePerformance, ReplayResult } from '../replays/core';
 import type { BattleHistory } from '../replays/battle-history';
 import { readReplayStream } from '../replays/client-response';
@@ -218,6 +218,10 @@ export default function PlayerPage() {
       }
     }
   }
+  const search = (name: string) => {
+    setNickname(name);
+    void load(name);
+  };
   useEffect(() => {
     if (initial) void load(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -304,17 +308,7 @@ export default function PlayerPage() {
             void load(nickname);
           }}
         >
-          <label className="replay-name">{uiText("玩家昵称")}<input required maxLength={64} autoComplete="off" spellCheck={false} aria-label={uiText("玩家昵称")} list="player-recent-nicknames" value={nickname} placeholder={uiText("完整昵称，含 @live / @psn 后缀")} onChange={(e) => setNickname(e.target.value)} />
-            <datalist id="player-recent-nicknames">
-              {[...new Set([...(bound ? [bound] : []), ...recent])].map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            {uiText(bound && bound !== nickname && (
-              <button type="button" className="replay-bound-name" onClick={() => setNickname(bound)}>{uiText("使用绑定昵称 ")}{bound}
-              </button>
-            ))}
-          </label>
+          <NicknameField value={nickname} known={[...(bound ? [bound] : []), ...recent]} bound={bound} onChange={setNickname} onChoose={search} />
           <div className="replay-search-actions">
             <button className="uid-primary" type="submit" disabled={loading || !nickname.trim()}>
               <Search size={18} />{uiText("查询")}</button>
@@ -324,16 +318,15 @@ export default function PlayerPage() {
             ))}
           </div>
         </form>
-        <OfficialPlayerProfile nickname={player} />
-        <CareerStats nickname={player} />
+        <PlayerProfile nickname={player} onPick={search} />
         <div aria-live="polite">
           {uiText(error && <div className="replay-message replay-error" role="alert">{uiText(error)}</div>)}
           {loading && <div className="replay-message">{uiText("正在读取本站保存的战绩…")}</div>}
           {!player && !loading && (
             <div className="replay-empty">
               <UserRound size={34} />
-              <h2>{uiText("查看一名玩家的载具数据")}</h2>
-              <p>{uiText("先显示本站已保存的对局，再自动同步官网最近的对局。")}</p>
+              <h2>{uiText("查询任意玩家")}</h2>
+              <p>{uiText("实时读取官方资料与生涯统计，并列出最近的对局。")}</p>
             </div>
           )}
           {uiText(sync && (
@@ -447,7 +440,7 @@ export default function PlayerPage() {
                     )}
                   </>
                 )}
-                <p className="player-note">{uiText("只统计本站读到过的对局：官网只保留约两周的回放，本站从首次查询起长期保存并定期同步；生涯统计来自 ThunderSkill，在上方单独显示。空中、地面、海上击杀只计玩家，击杀 AI 单独统计。")}</p>
+                <p className="player-note">{uiText("只统计本站读到过的对局：官网只保留约两周的回放，本站从首次查询起长期保存并定期同步；生涯统计由游戏累计，在上方单独显示。空中、地面、海上击杀只计玩家，击杀 AI 单独统计。")}</p>
               </>
             )}
           </section>

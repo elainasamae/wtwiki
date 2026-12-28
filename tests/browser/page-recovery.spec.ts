@@ -309,16 +309,16 @@ test.describe('local battle dates', () => {
         json: route.request().url().includes('history=1') ? { battles } : { items: [] },
       }),
     );
-    await page.route('**/api/player-profile?*', (route) =>
+    await page.route('**/api/player-stats?*', (route) =>
       route.fulfill({
         json: {
           status: 'available',
-          profile: { nickname: 'A', level: 1, squadron: { tag: { broken: true } } },
+          stats: { nickname: 'A', level: 1, squadron: { tag: { broken: true } }, modes: { arcade: { battles: 'x' } } },
         },
       }),
     );
     await page.goto('/player/?nickname=A&from=2026-02-30&to=2026-03-29&lang=zh#keep');
-    await expect(page.locator('.official-profile-details')).toContainText('未公开');
+    await expect(page.getByRole('region', { name: '生涯统计' })).toContainText('这名玩家还没有完成过对战。');
     await expect(page).not.toHaveURL(/from=/);
     expect(new URL(page.url()).searchParams.get('lang')).toBe('zh');
     expect(new URL(page.url()).hash).toBe('#keep');

@@ -1,213 +1,288 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { createGaijinAccount, type GaijinAccountEnv } from '../src/self-host/gaijin-account';
+import { decodeDataBlock } from '../src/self-host/data-block';
 import { createPlayerStats, parsePlayerStats, type PlayerStats } from '../src/self-host/player-stats';
+import { bbf3, fat, type Block } from './helpers/data-block';
+import { createGaijin, jwt, profile, refusal } from './helpers/gaijin';
 
-// A real answer of ThunderSkill (2026-12-27) with another name.
-const sample = JSON.parse(readFileSync(new URL('./fixtures/thunderskill/sample.json', import.meta.url), 'utf8'));
-type Raw = { stats: Record<string, unknown> & Record<'a' | 'r' | 's', Record<string, unknown>> };
-const named = (nick: string, change: (value: Raw) => void = () => {}) => {
-  const value: Raw = structuredClone(sample);
-  value.stats.nick = nick;
-  change(value);
-  return value;
-};
-const missing = () => new Response('not found', { status: 404, headers: { 'Content-Type': 'text/html; charset=UTF-8' } });
-const ask = (nickname: string, client = '1.1.1.1') =>
-  new Request(`https://site.test/api/player-stats?${new URLSearchParams({ nickname })}`, { headers: { 'CF-Connecting-IP': client } });
+const MINUTE = 60_000, DAY = 86400_000;
+const LOGIN: GaijinAccountEnv = { WT_GAIJIN_EMAIL: 'service@example.test', WT_GAIJIN_PASSWORD: 'secret-password' };
+const at = '2026-12-28T00:00:00.000Z';
+const read = (block: Block, card?: Block) =>
+  parsePlayerStats(decodeDataBlock(fat(block)), { uid: '1001', nickname: 'popPower' }, card && decodeDataBlock(fat(card)), at);
 
-function service(answer: (nick: string) => Response | Promise<Response>, options: Parameters<typeof createPlayerStats>[0] = {}) {
-  const state = { calls: [] as string[], now: Date.parse('2026-12-28T00:00:00Z') };
-  const stats = createPlayerStats({
-    now: () => state.now,
-    ...options,
-    fetcher: (async (input, init) => {
-      const url = new URL(String(input));
-      assert.equal(url.origin, 'https://thunderskill.com');
-      const nick = decodeURIComponent(/^\/en\/stat\/([^/]+)\/export\/json$/.exec(url.pathname)![1]);
-      assert.equal(init?.credentials, 'omit');
-      assert.equal(init?.redirect, 'error');
-      for (const name of ['Cookie', 'Authorization']) assert.equal(new Headers(init?.headers).get(name), null);
-      state.calls.push(nick);
-      return answer(nick);
-    }) as typeof fetch,
-  });
-  const get = async (nickname: string, client?: string) => {
-    const response = await stats.handler(ask(nickname, client));
-    return { code: response.status, retry: response.headers.get('Retry-After'), body: (await response.json()) as { status: string; stale?: boolean; stats: PlayerStats | null } };
+type Options = Parameters<typeof createGaijin>[0] & { env?: GaijinAccountEnv; limits?: Parameters<typeof createPlayerStats>[0] };
+function service({ env = LOGIN, limits, ...gaijinOptions }: Options = {}) {
+  const state = { now: Date.parse(at), logs: [] as string[] };
+  const now = () => state.now, log = (line: string) => state.logs.push(line);
+  const gaijin = createGaijin({ now, ...gaijinOptions });
+  const stats = createPlayerStats({ fetcher: gaijin.fetcher, now, log, account: createGaijinAccount({ env, fetcher: gaijin.fetcher, now, log }), ...limits });
+  const send = async (answer: Promise<Response>) => {
+    const response = await answer;
+    return { code: response.status, retry: response.headers.get('Retry-After'), cache: response.headers.get('Cache-Control'),
+      body: (await response.json()) as { status: string; stale?: boolean; stats?: PlayerStats; similar?: string[]; names?: string[]; error?: string } };
   };
-  return { state, stats, get };
+  const request = (path: string, client: string, method = 'GET') => new Request(`https://site.test${path}`, { method, headers: { 'CF-Connecting-IP': client } });
+  return { state, gaijin,
+    get: (nickname: string, client = '1.1.1.1') => send(stats.handler(request(`/api/player-stats?${new URLSearchParams({ nickname })}`, client))),
+    search: (prefix: string, client = '1.1.1.1') => send(stats.search(request(`/api/player-search?${new URLSearchParams({ prefix })}`, client))),
+    post: (path: 'handler' | 'search') => send(stats[path](request('/api/x?nickname=popPower&prefix=pop', '1', 'POST'))) };
 }
 
-test('reads the figures of each mode', () => {
-  const stats = parsePlayerStats(sample, 'SamplePilot', '2026-12-28T00:00:00.000Z')!;
+test('reads identity, modes, vehicle classes and nations of a profile', () => {
+  const stats = read(profile('popPower', '1001'), { pilotIcon: 'cardicon_77' })!;
+  assert.deepEqual({ ...stats, modes: null }, {
+    uid: '1001', nickname: 'popPower', level: 20, title: 'title_flying_ace', avatarUrl: 'https://avatars.warthunder.com/img/cardicon_77.png',
+    squadron: { tag: '╂TEST╂', name: 'Test Squadron' }, registeredAt: '2014-05-13T16:53:20.000Z', modes: null,
+    nations: [{ country: 'ussr', vehicles: 120, elite: 30 }, { country: 'usa', vehicles: 40, elite: 7 }], fetchedAt: at,
+  });
   assert.deepEqual(stats.modes.arcade, {
-    battles: 219, wins: 104, winRate: 47.49, previousWinRate: 47.49, deaths: 442, killsPerBattle: 3.2, previousKillsPerBattle: 3.2,
-    airKillsPerBattle: 0.4, groundKillsPerBattle: 2.8, killsPerSpawn: 1.31, killsPerDeath: 1.6, previousKillsPerDeath: 1.6, efficiency: 54.11,
+    battles: 200, wins: 110, winRate: 55.00000000000001, respawns: 390, playSeconds: 43_200, airKills: 253, groundKills: 160, navalKills: 0,
+    deaths: 310, // The sum over the vehicles: this profile has no arcade record in the leaderboard.
+    branches: {
+      air: { respawns: 300, playSeconds: 36_000, airKills: 250, groundKills: 40, navalKills: 0 },
+      ground: { respawns: 90, playSeconds: 7200, airKills: 3, groundKills: 120, navalKills: 0 },
+    },
   });
-  assert.equal(stats.modes.realistic, null, 'no battle in this mode');
-  assert.equal(stats.modes.simulator?.battles, 1);
-  // Unknown deaths are -1 in the export, and its kills per death are then a 0 without meaning.
-  assert.equal(stats.modes.simulator?.deaths, null);
-  assert.equal(stats.modes.simulator?.killsPerDeath, null);
-  assert.equal(stats.rank, 'Average player');
-  assert.equal(stats.updatedAt, '2018-10-12T20:57:31.000Z', 'Moscow time');
-  assert.equal(stats.previousAt, null);
-  assert.equal(stats.sourceUrl, 'https://thunderskill.com/en/stat/SamplePilot');
+  const realistic = stats.modes.realistic!;
+  assert.deepEqual([realistic.battles, realistic.wins, realistic.winRate, realistic.deaths], [1000, 480, 48, 2222]);
+  assert.deepEqual(realistic.branches.naval, { respawns: 12, playSeconds: 3600, airKills: 2, groundKills: 0, navalKills: 15 });
+  assert.equal(realistic.branches.helicopter?.playSeconds, 1800);
+  assert.equal(realistic.airKills, 628, 'kills of AI units under names of their own are not added');
+  assert.equal(stats.modes.simulator, null, 'no battle in this mode');
 });
 
-test('reads the shortened field names of simulator battles', () => {
-  const read = (applicable: boolean) =>
-    parsePlayerStats(named('A', ({ stats }) => Object.assign(stats.s, { kps: 0.8, kpapplicable: applicable })), 'A')!.modes.simulator!.killsPerSpawn;
-  assert.equal(read(true), 0.8);
-  assert.equal(read(false), null);
+test('neither penalties nor the last login leave the server', () => {
+  const text = JSON.stringify(read(profile('popPower', '1001', { penaltyStatus: 'BAN' })));
+  assert.doesNotMatch(text, /BAN|penalty|lastDay|1798300000|2026-12-26/);
 });
 
-test('a record without battles has no figures and no date', () => {
-  const empty = named('A', ({ stats }) => {
-    stats.last_stat = '2026-12-28 02:01:03';
-    stats.rank = 'Does not play';
-    for (const mode of ['a', 'r', 's'] as const) for (const key of Object.keys(stats[mode])) stats[mode][key] = key === 'kpd' ? 0 : null;
-  });
-  const stats = parsePlayerStats(empty, 'A')!;
-  assert.deepEqual(stats.modes, { arcade: null, realistic: null, simulator: null });
-  assert.equal(stats.updatedAt, null, 'the time is the one of the first request, not of any figures');
-  assert.equal(stats.rank, null);
+test('a profile without squadron, title, picture, battles and vehicles is still a player', () => {
+  const stats = read({ userid: '1001', nick: 'popPower', exp: 0, title: '' })!;
+  assert.deepEqual(stats, { uid: '1001', nickname: 'popPower', level: null, title: null, avatarUrl: null, squadron: null, registeredAt: null,
+    modes: { arcade: null, realistic: null, simulator: null }, nations: [], fetchedAt: at });
 });
 
-test('drops impossible figures and refuses other players and formats', () => {
-  const odd = parsePlayerStats(named('A', ({ stats }) => {
-    Object.assign(stats.a, { win: 9999, winrate: 170, kb: '3', kd: -4, kpd: null });
-    stats.last_stat = 'yesterday';
-    stats.rank = '<b>x</b>';
-  }), 'A')!;
-  const { wins, winRate, killsPerBattle, killsPerDeath, efficiency } = odd.modes.arcade!;
-  assert.deepEqual([wins, winRate, killsPerBattle, killsPerDeath, efficiency, odd.updatedAt, odd.rank], [null, null, null, null, null, null, null]);
-  assert.equal(parsePlayerStats(sample, 'samplepilot'), null, 'names that differ in case are two players');
-  for (const value of [null, [], {}, { stats: null }, { stats: { nick: 'A' } }, named('A', ({ stats }) => { (stats as Record<string, unknown>).r = []; })])
-    assert.equal(parsePlayerStats(value, 'A'), null);
+test('figures of the mode itself come before the sum of its classes', () => {
+  const stats = read({ nick: 'popPower', summary: { pvp_played: { realistic: { missionsComplete: 10, victories: 12, air_kills: 77, fighter: { air_kills: 5, timePlayed: 60 } } } } })!;
+  assert.equal(stats.modes.realistic?.airKills, 77);
+  assert.equal(stats.modes.realistic?.wins, 10, 'never more wins than battles');
+  assert.equal(stats.modes.realistic?.deaths, null, 'no source of deaths is not zero deaths');
 });
 
-test('an answer is kept for hours and one request serves everybody who waits for it', async () => {
-  const { state, get } = service((nick) => Response.json(named(nick)));
-  const both = await Promise.all([get('A', '1.1.1.1'), get('A', '2.2.2.2')]);
-  assert.deepEqual(both.map((answer) => [answer.code, answer.body.status, answer.body.stale]), [[200, 'available', false], [200, 'available', false]]);
-  state.now += 5.9 * 3600_000;
-  assert.equal((await get('A')).body.stats?.fetchedAt, '2026-12-28T00:00:00.000Z');
-  assert.deepEqual(state.calls, ['A']);
-  await get('a');
-  assert.deepEqual(state.calls, ['A', 'a']);
-  state.now += 0.2 * 3600_000;
-  assert.equal((await get('A')).body.stats?.fetchedAt, '2026-12-28T06:06:00.000Z');
-  assert.equal(state.calls.length, 3);
+test('levels start at the experience of the game’s table; large counters come as text', () => {
+  const level = (exp: number | bigint) => read(profile('popPower', '1001', { exp }))!.level;
+  assert.deepEqual([499, 500, 1799, 1800, 14_482_499, 14_482_500, 5_000_000_000n].map(level), [null, 1, 1, 2, 99, 100, 100]);
 });
 
-test('a player ThunderSkill does not have is an answer of its own, kept for an hour', async () => {
-  const { state, get } = service(missing);
-  const first = await get('popPower');
-  assert.deepEqual([first.code, first.body.status, first.body.stats], [404, 'not_found', null]);
-  await get('popPower');
-  assert.equal(state.calls.length, 1);
-  state.now += 3600_001;
-  await get('popPower');
-  assert.equal(state.calls.length, 2);
+test('registration given as days, an answer wrapped in a block, and BBF3 are read as well', () => {
+  assert.equal(read(profile('popPower', '1001', { registerDay: 16_203 }))!.registeredAt, '2014-05-13T00:00:00.000Z');
+  assert.equal(read(profile('popPower', '1001', { registerDay: 1 }))!.registeredAt, null);
+  assert.equal(read({ root: profile('popPower', '1001') })!.modes.arcade?.battles, 200);
+  assert.equal(parsePlayerStats(decodeDataBlock(bbf3(profile('popPower', '1001'))), { uid: '1001', nickname: 'popPower' })!.modes.arcade?.battles, 200);
 });
 
-test('an outage, a refusal or a changed site never looks like a missing player', async () => {
-  const cases: [string, () => Response][] = [
-    ['another 404 page', () => new Response('<!DOCTYPE html><title>404 Not Found</title>', { status: 404 })],
-    ['browser check', () => new Response('<title>Just a moment...</title>secret', { status: 403 })],
-    ['check with status 200', () => new Response('<title>Just a moment...</title>secret')],
-    ['server error', () => new Response('not found', { status: 502 })],
-    ['empty reply', () => { throw new TypeError('fetch failed: secret'); }],
-    ['too long', () => new Response('x'.repeat(100_001))],
-    ['another player', () => Response.json(named('B'))],
-  ];
-  for (const [name, answer] of cases) {
-    const { get } = service(answer);
-    const { code, body } = await get('A');
-    assert.deepEqual([code, body.status, body.stats], [503, 'unavailable', null], name);
-    assert.doesNotMatch(JSON.stringify(body), /secret|moment|<|fetch failed/, name);
+test('another player’s profile, or a block that is none, is refused; odd names of pictures and titles are left out', () => {
+  assert.equal(read(profile('Other', '1002')), null);
+  assert.equal(read({ error: 'x' }), null);
+  const odd = read(profile('popPower', '1001', { icon: '../../evil', title: '<b>' }))!;
+  assert.deepEqual([odd.avatarUrl, odd.title], [null, null]);
+});
+
+test('any nickname is found at the moment of the question, with one login for all', async () => {
+  const { gaijin, get } = service();
+  const [one, two] = await Promise.all([get('popPower'), get('Pilot@live')]);
+  assert.equal(one.code, 200);
+  assert.equal(one.cache, 'no-store');
+  assert.deepEqual([one.body.status, one.body.stale, one.body.stats?.uid, one.body.stats?.nickname], ['available', false, '1001', 'popPower']);
+  assert.equal(two.body.stats?.uid, '1004');
+  assert.equal(gaijin.count('login'), 1);
+  assert.deepEqual(gaijin.errors, []);
+  assert.equal(new Set(gaijin.asked.filter((asked) => asked.service !== 'login').map((asked) => asked.token)).size, 1);
+});
+
+test('names that differ in case are two players; the other one is offered', async () => {
+  const { get } = service();
+  assert.equal((await get('poppower')).body.stats?.uid, '1002');
+  const missing = await get('POPPOWER');
+  assert.equal(missing.code, 404);
+  assert.deepEqual([missing.body.status, missing.body.similar], ['not_found', ['popPower', 'poppower']]);
+  assert.deepEqual((await get('Nobody_here')).body.similar, []);
+});
+
+test('an account without a game profile is told apart from a missing player', async () => {
+  for (const code of ['DECLINE_TO_CREATE_NEW_PROFILE', 'OBSOLETE_USER_PROFILE']) {
+    const { get } = service({ answer: ({ service: name }) => (name === 'profile' ? refusal(code) : undefined) });
+    const { code: status, body } = await get('popPower');
+    assert.deepEqual([status, body.status], [404, 'no_profile']);
   }
 });
 
-test('a request ends after the timeout', async () => {
-  // A plain timer keeps the test alive: the one of AbortSignal.timeout does not.
-  const alive = setTimeout(() => {}, 5000);
-  const stats = createPlayerStats({
-    timeoutMs: 30,
-    fetcher: ((_: unknown, init: RequestInit) =>
-      new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))) as typeof fetch,
-  });
-  const response = await stats.handler(ask('A'));
-  clearTimeout(alive);
-  assert.equal(response.status, 503);
+test('without a service account the answer says so, and no other source is asked', async () => {
+  const { gaijin, get, search } = service({ env: {} });
+  for (const { code, body } of [await get('popPower'), await search('pop')]) {
+    assert.deepEqual([code, body.status], [503, 'not_configured']);
+    assert.match(body.error!, /尚未配置/);
+  }
+  assert.equal(gaijin.asked.length, 0);
 });
 
-test('an outage pauses all requests and shows the figures read before, marked as stale', async () => {
+test('a refused login is no missing player and is not tried again at once', async () => {
+  const { gaijin, get, state } = service({ answer: ({ service: name }) => (name === 'login' ? Response.json({ status: 'ERROR', error: 'IP_ADDRESS_FORBIDDEN' }) : undefined) });
+  for (const nick of ['popPower', 'poppower', 'popPower2']) assert.deepEqual([(await get(nick)).code, (await get(nick)).body.status], [503, 'unavailable']);
+  assert.equal(gaijin.count('login'), 1);
+  assert.equal(gaijin.asked.length, 1);
+  assert.ok(!state.logs.join().includes('secret-password'));
+});
+
+test('an expired JWT is replaced within the same question', async () => {
+  const { gaijin, get, state } = service({ env: { ...LOGIN, WT_GAIJIN_JWT: jwt(Date.parse(at) + 20 * DAY, 'old') }, answer: ({ token, service: name }) =>
+    (name === 'profile' || name === 'card' || name === 'search') && token === jwt(Date.parse(at) + 20 * DAY, 'old') ? refusal('TOKEN_EXPIRED') : undefined });
+  state.now += MINUTE * 11;
+  assert.equal((await get('popPower')).code, 200);
+  assert.equal(gaijin.count('login'), 1);
+});
+
+test('a JWT refused again after the login ends the question', async () => {
+  const { gaijin, get } = service({ answer: ({ service: name }) => (name === 'profile' || name === 'card' ? refusal('INVALID_TOKEN') : undefined) });
+  assert.equal((await get('popPower')).body.status, 'unavailable');
+  assert.ok(gaijin.count('login') <= 2);
+  assert.ok(gaijin.count('profile') <= 2);
+});
+
+test('the search stands in for a nick server that refuses, without a new login', async () => {
+  const { gaijin, get, state } = service({ answer: ({ service: name }) => (name === 'nick' ? Response.json({ status: 'ERROR', err: 'user isn\'t authorized' }, { status: 403 }) : undefined) });
+  assert.equal((await get('popPower')).body.stats?.uid, '1001');
+  assert.equal((await get('Nobody_here')).body.status, 'not_found');
+  assert.deepEqual([gaijin.count('login'), gaijin.count('nick')], [1, 1], 'the nick server is left alone for a while');
+  state.now += 5 * MINUTE;
+  await get('poppower');
+  assert.equal(gaijin.count('nick'), 2);
+});
+
+test('a full list of names never makes a player missing', async () => {
+  const players = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [String(5000 + index), `Ace_${index}`]));
+  const broken = service({ players, answer: ({ service: name }) => (name === 'nick' ? new Response('', { status: 502 }) : undefined) });
+  assert.equal((await broken.get('Ace_')).body.status, 'unavailable');
+  const working = service({ players });
+  assert.equal((await working.get('Ace_')).body.status, 'not_found', 'the nick server knows');
+});
+
+test('another host answers for a failing one, and a card that fails costs nothing', async () => {
+  let down = '';
+  const { gaijin, get } = service({ answer: ({ service: name, host }) => {
+    if (name === 'card') return new Response('', { status: 500 });
+    if (name !== 'profile') return undefined;
+    down ||= host;
+    return host === down ? Promise.reject(new TypeError('fetch failed')) : undefined;
+  } });
+  const { code, body } = await get('popPower');
+  assert.equal(code, 200);
+  assert.equal(body.stats?.avatarUrl, 'https://avatars.warthunder.com/img/cardicon_24.png', 'the picture of the profile');
+  assert.equal(new Set(gaijin.asked.filter((asked) => asked.service === 'profile').map((asked) => asked.host)).size, 2);
+});
+
+test('answers are kept for half an hour, missing names for five minutes', async () => {
+  const { gaijin, get, state } = service();
+  await Promise.all([get('popPower'), get('popPower', '2.2.2.2')]);
+  await get('popPower');
+  assert.equal(gaijin.count('profile'), 1);
+  state.now += 30 * MINUTE;
+  assert.equal((await get('popPower')).body.stats?.fetchedAt, '2026-12-28T00:30:00.000Z');
+  assert.equal(gaijin.count('profile'), 2);
+  await get('Nobody_here');
+  await get('Nobody_here');
+  assert.equal(gaijin.asked.filter((asked) => asked.about === 'Nobody_here' && asked.service === 'nick').length, 1);
+  state.now += 5 * MINUTE;
+  await get('Nobody_here');
+  assert.equal(gaijin.asked.filter((asked) => asked.about === 'Nobody_here' && asked.service === 'nick').length, 2);
+});
+
+test('during an outage figures of the last day are shown as stale, and new names fail fast', async () => {
   let down = false;
-  const { state, get } = service((nick) => (down ? new Response('', { status: 500 }) : Response.json(named(nick))));
-  await get('A');
+  const { gaijin, get, state } = service({ answer: ({ service: name }) => (down && name !== 'login' ? Promise.reject(new TypeError('fetch failed')) : undefined) });
+  await get('popPower');
   down = true;
-  state.now += 7 * 3600_000;
-  const kept = await get('A');
-  assert.deepEqual([kept.code, kept.body.status, kept.body.stale, kept.body.stats?.fetchedAt], [200, 'available', true, '2026-12-28T00:00:00.000Z']);
-  assert.equal((await get('B')).code, 503);
-  assert.deepEqual(state.calls, ['A', 'A'], 'B is not asked for during the pause');
+  state.now += 31 * MINUTE;
+  const kept = await get('popPower');
+  assert.deepEqual([kept.code, kept.body.stale, kept.body.stats?.fetchedAt], [200, true, at]);
+  const asked = gaijin.asked.length;
+  assert.deepEqual([(await get('poppower')).code, (await get('popPower2')).body.status], [503, 'unavailable']);
+  assert.equal(gaijin.asked.length, asked, 'nobody waits for a service that has just failed');
+  state.now += DAY;
+  assert.equal((await get('popPower')).body.status, 'unavailable', 'older figures are not passed off as current');
   down = false;
-  state.now += 60_001;
-  assert.equal((await get('B')).code, 200);
-  down = true;
-  state.now += 8 * 24 * 3600_000;
-  assert.equal((await get('A')).code, 503, 'not for ever');
+  state.now += MINUTE;
+  assert.equal((await get('popPower')).body.stale, false);
 });
 
-test('a refusal pauses for longer, one odd name does not pause the others', async () => {
-  let answer = () => new Response('', { status: 403 });
-  const { state, get } = service((nick) => (nick === 'odd' ? new Response('<html>', { status: 404 }) : answer()));
-  await get('odd');
-  await get('A');
-  assert.deepEqual(state.calls, ['odd', 'A']);
-  answer = () => Response.json(named('A'));
-  state.now += 9 * 60_000;
-  assert.equal((await get('A')).code, 503);
-  state.now += 61_000;
-  assert.equal((await get('A')).code, 200);
-  answer = () => new Response('', { status: 429, headers: { 'Retry-After': '1800' } });
-  await get('B');
-  state.now += 29 * 60_000;
-  await get('B');
-  assert.equal(state.calls.length, 4);
+for (const [status, minutes] of [[429, 5], [403, 5]] as const)
+  test(`HTTP ${status} of the game servers pauses all questions`, async () => {
+    let refuses = true;
+    const { gaijin, get, state } = service({ answer: ({ service: name }) => (refuses && name === 'profile' ? new Response('no', { status }) : undefined) });
+    assert.equal((await get('popPower')).body.status, 'unavailable');
+    refuses = false;
+    const asked = gaijin.asked.length;
+    state.now += minutes * MINUTE - 1000;
+    assert.equal((await get('poppower')).body.status, 'unavailable');
+    assert.equal(gaijin.asked.length, asked);
+    state.now += 1000;
+    assert.equal((await get('poppower')).code, 200);
+  });
+
+test('a visitor and all visitors together have a limit; answers kept here are free', async () => {
+  const { get, state } = service({ limits: { perClient: 2, perMinute: 3 } });
+  await get('popPower');
+  await get('poppower');
+  const third = await get('popPower2');
+  assert.deepEqual([third.code, third.body.status, third.retry], [429, 'busy', '60']);
+  assert.equal((await get('popPower')).code, 200);
+  assert.equal((await get('popPower2', '2.2.2.2')).code, 200);
+  assert.equal((await get('Pilot@live', '3.3.3.3')).code, 429, 'the limit of the service account');
+  state.now += MINUTE;
+  assert.equal((await get('Pilot@live', '3.3.3.3')).code, 200);
 });
 
-test('new names are limited per visitor and for all together, kept answers are not', async () => {
-  const { state, get } = service((nick) => Response.json(named(nick)), { perClient: 2, perMinute: 3 });
-  for (const nick of ['A', 'B']) assert.equal((await get(nick)).code, 200);
-  const limited = await get('C');
-  assert.deepEqual([limited.code, limited.retry, limited.body.status], [429, '60', 'busy']);
-  assert.equal((await get('A')).code, 200, 'kept');
-  assert.equal((await get('C', '2.2.2.2')).code, 200);
-  assert.equal((await get('D', '3.3.3.3')).code, 429, 'all visitors together');
-  state.now += 60_000;
-  assert.equal((await get('D')).code, 200);
-  assert.deepEqual(state.calls, ['A', 'B', 'C', 'D']);
+test('a prefix finds names in any case, the shortest first', async () => {
+  const { gaijin, search } = service();
+  const { code, body } = await search('POP');
+  assert.equal(code, 200);
+  assert.deepEqual(body.names, ['popPower', 'poppower', 'popPower2']);
+  await search('pop');
+  assert.equal(gaijin.count('search'), 1, 'the case of the letters does not matter');
+  assert.deepEqual((await search('zz')).body.names, []);
+  assert.deepEqual(gaijin.errors, []);
 });
 
-test('few requests run at the same time', async () => {
-  const waiting: (() => void)[] = [];
-  const { state, get } = service((nick) => new Promise((resolve) => waiting.push(() => resolve(Response.json(named(nick))))), { concurrent: 2 });
-  const open = [get('A'), get('B')];
-  assert.equal((await get('C')).code, 429);
-  waiting.forEach((finish) => finish());
-  assert.deepEqual((await Promise.all(open)).map((answer) => answer.code), [200, 200]);
-  assert.deepEqual(state.calls, ['A', 'B']);
+test('suggestions have a limit of their own and never take the lookups with them', async () => {
+  const { get, search } = service({ limits: { searchesPerClient: 2 } });
+  await search('po');
+  await search('pop');
+  assert.equal((await search('popp')).code, 429);
+  assert.equal((await search('po')).code, 200);
+  assert.equal((await get('popPower')).code, 200);
 });
 
-test('refuses names that cannot be asked for and other methods', async () => {
-  const { state, get, stats } = service((nick) => Response.json(named(nick)));
-  for (const nick of ['', '   ', '..', 'a/b', 'a\\b', 'a\u0007b', 'x'.repeat(65)]) assert.equal((await get(nick)).code, 400, nick);
-  assert.equal((await stats.handler(new Request('https://site.test/api/player-stats?nickname=A', { method: 'POST' }))).status, 405);
-  assert.deepEqual(state.calls, []);
-  assert.equal((await get(' A&nick=b #1? ')).code, 200);
-  assert.deepEqual(state.calls, ['A&nick=b #1?']);
+test('an error of the search is no empty list', async () => {
+  for (const answer of [() => refusal('BAD_ACTION'), () => new Response('<html>', { status: 200 }), () => new Response('', { status: 503 })]) {
+    const { search } = service({ answer: ({ service: name }) => (name === 'search' ? answer() : undefined) });
+    assert.deepEqual([(await search('pop')).code, (await search('pop')).body.status], [503, 'unavailable']);
+  }
+});
+
+test('questions without a usable name and other methods are refused before any request', async () => {
+  const { gaijin, get, search, post } = service();
+  for (const nick of ['', '  ', 'a\u0000b', 'x'.repeat(65)]) assert.equal((await get(nick)).code, 400);
+  for (const prefix of ['', 'p', 'x'.repeat(65)]) assert.equal((await search(prefix)).code, 400);
+  for (const path of ['handler', 'search'] as const) assert.equal((await post(path)).code, 405);
+  assert.equal(gaijin.asked.length, 0);
+});
+
+test('the log holds codes only, no names and nothing of the account', async () => {
+  const { get, state } = service({ answer: ({ service: name }) => (name === 'profile' ? new Response('popPower secret', { status: 500 }) : undefined) });
+  await get('popPower');
+  const text = state.logs.join('\n');
+  assert.match(text, /player_lookup_failed/);
+  assert.doesNotMatch(text, /popPower|secret|service@example|eyJ/);
 });

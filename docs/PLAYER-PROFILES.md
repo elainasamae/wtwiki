@@ -10,7 +10,7 @@
 
 服务端按精确昵称缓存成功 1 小时、失败 2 分钟，最多 1000 项；并发上限 4，同一请求合并。每次读取限时 8 秒、1 MB，不跟随重定向。不做后台批量抓取或额外持久化。当前头像通过官方图片 URL 展示，并设置 `referrerPolicy="no-referrer"`。
 
-`/replays/` 与 `/player/` 单独请求该接口，不阻塞战绩。资料卡展示来源与最近同步时间，旧昵称请求会取消；失败保留官网入口，头像载入失败显示默认图标。
+`/replays/` 单独请求该接口，不阻塞战绩。资料卡展示来源与最近同步时间，旧昵称请求会取消；失败保留官网入口，头像载入失败显示默认图标。
 
 非流式 `/api/replays` 的 `player` 可获得 `avatarUrl`、`level`、`profileUrl`、`profileFetchedAt` 与当前 `squadron`。冷缓存补充最多等待 1.2 秒，失败保持原战绩结果；既有 `id`、`verified`、`exists` 不因该页面改变。历史每场 `clanTag` 不修改。流式结果仍通过独立资料接口展示。
 
@@ -20,31 +20,57 @@
 
 检查：`node --import tsx --test tests/official-player-profiles.test.ts`，`npx playwright test tests/browser/official-player-profile.spec.ts`，以及项目完整构建与单元测试。
 
-# 生涯统计（ThunderSkill）
+# 玩家查询（实时，Gaijin 游戏服务器）
 
-`GET /api/player-stats?nickname=<完整昵称>` 返回一名玩家在街机、历史、全真三种模式的生涯数据，来源是 ThunderSkill 的公开导出 `https://thunderskill.com/en/stat/<昵称>/export/json`。`/player/` 查询昵称时单独请求，不阻塞战绩。代码：`src/self-host/player-stats.ts`、`src/player/CareerStats.tsx`。
+`/player/` 上方的玩家资料与生涯统计在查询时从 Gaijin 的游戏服务器现读，不依赖任何收录名单：从未被查过的昵称同样可以查询。代码：`src/self-host/player-stats.ts`（查询）、`gaijin-account.ts`（服务账号）、`data-block.ts`（二进制 DataBlock），页面 `src/player/PlayerProfile.tsx`、`NicknameField.tsx`。没有第二来源：未配置账号时明确回答“尚未配置”，不会改用旧数据。
+
+上面的官网资料卡（`/api/player-profile`）现在只用于 `/replays/`。
+
+## 服务账号
+
+游戏服务器的每次读取都需要一个 Gaijin 账号的 JWT。变量只从服务器环境读取（`/etc/wt-site.env`，仅 root 可读），不写日志、不进仓库、不出现在任何响应里：
+
+| 变量 | 说明 |
+| --- | --- |
+| `WT_GAIJIN_EMAIL`、`WT_GAIJIN_PASSWORD` | 专用服务账号，建议新建且**不开两步验证**：JWT 有效 30 天，到期前 1 小时自动重新登录。开了两步验证的账号无法自动登录。 |
+| `WT_GAIJIN_JWT` | 可选，现成的 JWT。有它时先用它；只配置它时到期后需要手动更换。 |
+
+两组都没有时接口返回 503 `not_configured`。密码含 `#`、`$`、空格或引号时，在 env 文件里用单引号括起。
+
+登录只在第一次查询时发生，同时的查询共用一次登录，JWT 只留在内存里。大量登录会让服务器 IP 被封，所以失败后暂停登录，且每次加倍：`IP_ADDRESS_FORBIDDEN`、403、429 从 15 分钟起（最长 12 小时，遵守 `Retry-After`）；密码错误、冻结、需要两步验证从 1 小时起（最长 24 小时）；网络错误从 1 分钟起（最长 1 小时）。日志只有代码：`gaijin_account_login`、`gaijin_account_login_paused`、`gaijin_account_jwt_refused`、`player_lookup_paused`、`player_lookup_failed`、`player_lookup_without_nick_server`。
+
+## 上游
+
+主机来自游戏自己的 `config/network.blk`（production），操作与字段见 [WT_KNOWLEDGE_DOCS 05](https://furro404.github.io/WT_KNOWLEDGE_DOCS/05-char-server-api/) 第 2–3.11 节，统计口径与客户端脚本 `userInfoStats.nut` 相同。
+
+1. 昵称 → uid：`nick-server.gaijin.net/public/resolve/nicks`。它不回答时（之后 5 分钟不再问它）改用第 2 项按精确昵称查找。这个主机在公开配置里只列在 `internal` 线路下。
+2. 昵称前缀搜索：`contact-proxy-01/02.gaijin.net/json`，`cln_find_users_by_nick_prefix_json`。
+3. 资料：`char-lw-nl-005-2…5.warthunder.com/json`，`ano_get_public_userstat`（身份、统计、各国载具）与 `cln_get_users_terse_info`（头像，失败不影响结果）。返回 FAT 或 BBF3。
+
+昵称区分大小写，`Defyn` 与 `defyn` 是两名玩家。等级由 `exp` 按 `config/rank.blk` 计算；头衔文案在 `src/player/titles/`（`node tools/build-player-titles.mjs`，游戏新增头衔后重跑，缺文案的头衔不显示）。对局、胜利、重生、击毁和时长取自 `summary.pvp_played`；死亡取自排行榜的历史总计，没有时为各载具之和。返回中的处罚状态和最后登录时间不读取、不返回。
+
+## 接口
+
+`GET /api/player-stats?nickname=<完整昵称>`
 
 | 情况 | HTTP | `status` |
 | --- | --- | --- |
-| 有数据（`stale: true` 表示上游故障，返回以前读到的数据） | 200 | `available` |
-| ThunderSkill 没有收录，不代表玩家不存在 | 404 | `not_found` |
+| 有数据（`stale: true`：上游故障，返回 24 小时内读到的数据） | 200 | `available` |
+| 没有这个昵称；`similar` 是仅大小写不同的昵称 | 404 | `not_found` |
+| 账号存在，但没有战争雷霆的游戏数据 | 404 | `no_profile` |
 | 查询过多，带 `Retry-After` | 429 | `busy` |
-| 超时、5xx、403、浏览器验证页、格式变化 | 503 | `unavailable` |
+| 上游或登录故障 | 503 | `unavailable` |
+| 服务器没有服务账号 | 503 | `not_configured` |
 | 昵称或请求方法无效 | 400 / 405 | `invalid` |
 
-`stats` 含 `nickname`、`rank`（ThunderSkill 的英文评级）、`updatedAt`（数据日期）、`previousAt`、`modes.arcade|realistic|simulator`（没有对局为 null）、`sourceUrl`、`fetchedAt`。
+`GET /api/player-search?prefix=<至少 2 个字符>` 返回 `{ status: "available", names: [...] }`，最多 10 个，短的在前；失败时的状态同上。
 
-上游字段的含义，2026-12-27 用真实返回核对：
+缓存只在内存里：资料 30 分钟，不存在 5 分钟，搜索 10 分钟。每名访客每分钟最多 10 个新昵称、30 次新搜索；全站每分钟最多 20 个新昵称、40 次新搜索，同时 4 个查询。单次请求限时 8 秒。连续两次无响应后全站暂停 30 秒，403 或 429 后暂停至少 5 分钟；不绕过任何拒绝。
 
-- `kpd` 是 ThunderSkill 的“效率”评分，不是 KD；KD 是 `kd`。`kb` 为场均击杀，`kps` 为每次出击击杀。
-- `death: -1` 表示未知，此时 `kd: 0` 没有意义，两者都返回 null。
-- 导出会从字段名里删掉模式前缀：`kps_applicable` 在全真模式里叫 `kpapplicable`。
-- `last_stat` 是莫斯科时间。没有任何对局的记录，其时间是首次有人查询的时刻，因此 `updatedAt` 为 null。
-- 昵称区分大小写，`Defyn` 与 `defyn` 是两名玩家。
-- 未收录返回 404 和纯文本 `not found`；其他 404 页面说明接口变了，按 `unavailable` 处理。
+## 发布
 
-服务端按昵称缓存：有数据 6 小时，未收录 1 小时，最多 2000 项，只在内存里。同一昵称的请求合并；每名访客每分钟最多 10 个新昵称，全站每分钟最多 30 次、同时 4 次上游请求，单次限时 8 秒、100 KB。超时或 5xx 后全站暂停 1 分钟，403 或 429 后暂停至少 10 分钟；暂停期间用 7 天内的旧数据并注明。遇到浏览器验证就停止，不绕过。
+1. 在 `/etc/wt-site.env` 加入服务账号变量。
+2. 更新 `/opt/wt-download-routing/` 的 `policy.mjs`（允许访问上述主机）和 `routed-fetch.mjs`（登录不受 3.5 秒限制、403 不换出口）。缺少这一步时全部查询都是 `unavailable`。
+3. 发布前端与新的 `site-server.mjs`，重启 `wt-site`。线上页面若沿用旧样式表，需要一并带上 `player.css` 里 `.career-*`、`.player-name`、`.player-suggestions` 的规则。
 
-发布：需要新的 `site-server.mjs`，以及 `/opt/wt-download-routing/` 的 `policy.mjs`（允许访问 `thunderskill.com`）和 `routed-fetch.mjs`（403 不换出口重试）。生产服务器的出口能否读取 ThunderSkill 须发布后另行验证。
-
-检查：`npx tsx --test tests/player-stats.test.ts tests/map-download-routing.test.mjs`、`node --test tools/download-routing/routing.test.mjs`、`npx playwright test tests/browser/career-stats.spec.ts`。
+检查：`npx tsx --test tests/player-stats.test.ts tests/gaijin-account.test.ts tests/data-block.test.ts tests/map-download-routing.test.mjs`、`node --test tools/download-routing/routing.test.mjs`、`npx playwright test tests/browser/player-lookup.spec.ts`。
