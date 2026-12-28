@@ -24,6 +24,43 @@ const useApplicationDraft = createTabDraft('wt-blacklist-draft', { uid: 20, nick
 function dateLabel(value: string | null) {
   return formatLocalDate(value);
 }
+const FORMER_NAME_LABELS: Record<string, string> = {
+  'zh-tw': '曾用名',
+  zh: '曾用名',
+  en: 'Former names',
+  de: 'Frühere Namen',
+  fr: 'Anciens noms',
+  es: 'Nombres anteriores',
+  pt: 'Nomes anteriores',
+  pl: 'Dawne nazwy',
+  ru: 'Прежние имена',
+  ja: '旧名',
+  ko: '이전 이름',
+};
+function formerNameLabel() {
+  const lang = String(document.documentElement.lang || 'zh').toLowerCase();
+  return FORMER_NAME_LABELS[lang] ?? FORMER_NAME_LABELS[lang.split('-')[0]] ?? '曾用名';
+}
+const normalizeNameKey = (value: string) => value.trim().toLowerCase().replace(/@(?:live|psn)$/i, '');
+function splitDisplayNames(aliases: string[], liveNick?: string) {
+  const current = liveNick?.trim() || aliases[0] || '';
+  const currentKey = normalizeNameKey(current);
+  const seen = new Set(currentKey ? [currentKey] : []);
+  const former: string[] = [];
+  for (const raw of aliases) {
+    const match = /^(.+?)\s*[(\uff08]([^()\uff08\uff09]+)[)\uff09]$/.exec(raw);
+    const parts = match ? [match[1].trim(), match[2].trim()] : [raw.trim()];
+    for (const part of parts) {
+      if (!part) continue;
+      const key = normalizeNameKey(part);
+      if (!seen.has(key)) {
+        seen.add(key);
+        former.push(part);
+      }
+    }
+  }
+  return { current, former };
+}
 export default function UidPage() {
   const [players, setPlayers] = useState<PublicPlayer[]>([]);
   const [sitePlayers, setSitePlayers] = useState<PublicPlayer[]>([]);
@@ -46,6 +83,11 @@ export default function UidPage() {
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState('');
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+  const [liveNames, setLiveNames] = useState<Record<string, string>>({});
+  const [hoveredNameUid, setHoveredNameUid] = useState<string | null>(null);
+  const [pinnedNameUid, setPinnedNameUid] = useState<string | null>(null);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -116,6 +158,58 @@ export default function UidPage() {
   }, [retry]);
   useEffect(() => () => clearTimeout(messageTimer.current), []);
   useEffect(() => {
+    if (!pinnedNameUid) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPinnedNameUid(null);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('[data-nm-pop]')) setPinnedNameUid(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [pinnedNameUid]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/uid/avatars', {
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then((data) => {
+        if (controller.signal.aborted || !data || typeof data !== 'object') return;
+        if (data.avatars && typeof data.avatars === 'object' && !Array.isArray(data.avatars)) {
+          const nextAvatars: Record<string, string> = {};
+          for (const [uid, url] of Object.entries(data.avatars)) {
+            if (/^\d{3,20}$/.test(uid) && typeof url === 'string' && /^https:\/\/avatars\.warthunder\.com\/img\/[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(url)) {
+              nextAvatars[uid] = url;
+            }
+          }
+          setAvatars(nextAvatars);
+          setFailedAvatars({});
+        }
+        if (data.names && typeof data.names === 'object' && !Array.isArray(data.names)) {
+          const nextNames: Record<string, string> = {};
+          for (const [uid, nick] of Object.entries(data.names)) {
+            if (/^\d{3,20}$/.test(uid) && typeof nick === 'string' && nick.trim() && nick.length <= 64) {
+              nextNames[uid] = nick.trim();
+            }
+          }
+          setLiveNames(nextNames);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [retry]);
+  useEffect(() => {
     const controller = new AbortController();
     const revision = siteRevision.current;
     setSiteError('');
@@ -145,7 +239,17 @@ export default function UidPage() {
     () => mergePlayerLists(players, sitePlayers, deletedUids),
     [players, sitePlayers, deletedUids],
   );
-  const filtered = useMemo(() => allPlayers.filter((player) => matchesPlayer(player, query)), [allPlayers, query]);
+  const filtered = useMemo(
+    () =>
+      allPlayers.filter((player) => {
+        const live = liveNames[player.uid];
+        return matchesPlayer(
+          live && !player.aliases.includes(live) ? { ...player, aliases: [live, ...player.aliases] } : player,
+          query,
+        );
+      }),
+    [allPlayers, liveNames, query],
+  );
   const latest = allPlayers.reduce<string | null>(
     (last, player) =>
       player.updatedAt && (!last || Date.parse(player.updatedAt) > Date.parse(last))
@@ -305,14 +409,109 @@ export default function UidPage() {
                   <span>{uiText("记录最近更新 ")}{uiText(dateLabel(latest))}</span>
                 </div>
                 <div className="uid-records">
-                  {filtered.map((player) => (
+                  {filtered.map((player) => {
+                    const { current: currentName, former: formerNames } = splitDisplayNames(player.aliases, liveNames[player.uid]);
+                    const avatarUrl = avatars[player.uid];
+                    const showAvatar = Boolean(avatarUrl && !failedAvatars[player.uid]);
+                    const isOpen = hoveredNameUid === player.uid || pinnedNameUid === player.uid;
+                    return (
                     <article className="uid-record" key={player.uid} data-uid={player.uid}>
                       <div className="uid-record-top">
-                        <div className="uid-avatar" aria-hidden="true">
-                          {uiText(player.aliases[0].slice(0, 1).toUpperCase())}
+                        <div
+                          className="uid-avatar"
+                          aria-hidden="true"
+                          style={showAvatar ? { overflow: 'hidden' } : undefined}
+                        >
+                          {showAvatar ? (
+                            <img
+                              src={avatarUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                              decoding="async"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }}
+                              onError={() => setFailedAvatars((prev) => ({ ...prev, [player.uid]: true }))}
+                            />
+                          ) : (
+                            uiText((currentName || player.aliases[0]).slice(0, 1).toUpperCase())
+                          )}
                         </div>
                         <div className="uid-identity">
-                          <h3>{uiText(player.aliases[0])}</h3>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap', margin: '0 0 3px' }}>
+                            <h3 style={{ margin: 0 }}>{uiText(currentName)}</h3>
+                            {formerNames.length > 0 && (
+                              <span
+                                data-nm-pop={player.uid}
+                                onMouseEnter={() => setHoveredNameUid(player.uid)}
+                                onMouseLeave={() => setHoveredNameUid((prev) => (prev === player.uid ? null : prev))}
+                                style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}
+                              >
+                                <button
+                                  type="button"
+                                  aria-label={formerNameLabel()}
+                                  aria-expanded={isOpen}
+                                  aria-describedby={isOpen ? `nm-tip-${player.uid}` : undefined}
+                                  onFocus={() => setHoveredNameUid(player.uid)}
+                                  onBlur={() => setHoveredNameUid((prev) => (prev === player.uid ? null : prev))}
+                                  onClick={() => setPinnedNameUid((prev) => (prev === player.uid ? null : player.uid))}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    width: '22px',
+                                    height: '22px',
+                                    padding: 0,
+                                    border: 0,
+                                    borderRadius: '50%',
+                                    background: isOpen ? 'var(--accent-soft, transparent)' : 'transparent',
+                                    color: isOpen ? 'var(--accent)' : 'var(--muted)',
+                                    cursor: 'pointer',
+                                    transition: 'color .15s, background-color .15s',
+                                  }}
+                                >
+                                  <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx={12} cy={12} r={10} />
+                                    <path d="M12 16v-4" />
+                                    <path d="M12 8h.01" />
+                                  </svg>
+                                </button>
+                                {isOpen && (
+                                  <div
+                                    id={`nm-tip-${player.uid}`}
+                                    role="tooltip"
+                                    style={{
+                                      position: 'absolute',
+                                      top: 'calc(100% + 6px)',
+                                      left: '50%',
+                                      transform: 'translateX(-50%)',
+                                      zIndex: 30,
+                                      minWidth: '132px',
+                                      maxWidth: 'min(260px, 72vw)',
+                                      padding: '10px 12px',
+                                      borderRadius: 'var(--radius-lg, 8px)',
+                                      border: '1px solid var(--line-strong, var(--line))',
+                                      background: 'var(--surface-floating, var(--surface))',
+                                      boxShadow: '0 8px 24px rgba(0,0,0,.16)',
+                                      color: 'var(--text)',
+                                      fontSize: '13px',
+                                      lineHeight: 1.45,
+                                      whiteSpace: 'normal',
+                                      pointerEvents: 'auto',
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: '4px', fontWeight: 500 }}>
+                                      {formerNameLabel()}
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontWeight: 550, overflowWrap: 'anywhere' }}>
+                                      {formerNames.map((alias) => (
+                                        <span key={alias}>{uiText(alias)}</span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </span>
+                            )}
+                          </div>
                           <div className="uid-id">
                             <span>UID</span>
                             <code>{player.uid}</code>
@@ -326,25 +525,15 @@ export default function UidPage() {
                         </div>
                         <a
                           className="uid-official"
-                          href={`https://warthunder.com/zh/community/searchplayers/?name=${encodeURIComponent(officialNickname(player.aliases[0] || ""))}`}
+                          href={`https://warthunder.com/zh/community/searchplayers/?name=${encodeURIComponent(officialNickname(currentName || ''))}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={uiText(`官方查询 ${player.aliases[0]}`)}
-                          title={uiText("官方玩家查询")}
+                          aria-label={uiText(`官方查询 ${currentName}`)}
+                          title={uiText('官方玩家查询')}
                         >
                           <ExternalLink size={16} />
                         </a>
                       </div>
-                      {player.aliases.length > 1 && (
-                        <div className="uid-aliases">
-                          <span>{uiText("其他已知昵称")}</span>
-                          <div>
-                            {player.aliases.slice(1).map((alias) => (
-                              <span key={alias}>{uiText(alias)}</span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                       <div className="uid-reason">
                         <span>{uiText("记录原因")}</span>
                         <p className={!player.reason ? 'uid-muted' : ''}>
@@ -361,7 +550,8 @@ export default function UidPage() {
                       ) : null}
                       <div className="uid-record-date">{uiText("更新于 ")}{uiText(dateLabel(player.updatedAt))}</div>
                     </article>
-                  ))}
+                    );
+                  })}
                   {!filtered.length && (
                     <div className="uid-empty">
                       <Search size={28} />

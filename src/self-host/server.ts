@@ -220,6 +220,8 @@ const server = createServer(async (req, res) => {
             ? await playerStats.handler(request, env)
           : path.pathname === '/api/player-search'
             ? await playerStats.search(request, env)
+          : path.pathname === '/api/uid/avatars'
+            ? await playerStats.avatars(request, env)
           : path.pathname === '/api/player-profile/admin'
             ? await playerProfiles.admin(request, env)
           : path.pathname === '/api/market/icon'

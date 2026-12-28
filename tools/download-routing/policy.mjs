@@ -21,7 +21,7 @@ export const SOURCE_HOSTS = new SourceHosts([
   ...YUP_MASTER_HOSTS,
   'warthunder.com','wt-game-replays.warthunder.com','wt-replays-cdnnow.cdn.gaijin.net',
   'market-proxy.gaijin.net','static-ggc.gaijin.net','wt-ugc.cdn.gaijin.net',
-  'cdn-live.warthunder.com','static.encyclopedia.warthunder.com','companion-app.warthunder.com',
+  'cdn-live.warthunder.com','staticfiles.warthunder.com','static.encyclopedia.warthunder.com','companion-app.warthunder.com',
   'api.github.com','raw.githubusercontent.com','wiki.warthunder.com',
   ...PLAYER_HOSTS,
 ]);

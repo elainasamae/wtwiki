@@ -231,6 +231,135 @@ export function createPlayerStats(
   const account = options.account ?? createGaijinAccount({ fetcher, now, log });
   const saved = new Map<string, { answer: Found; at: number }>();
   const names = new Map<string, Names>();
+  const avatarCache = new Map<string, { url: string | null; at: number }>();
+  const nickCache = new Map<string, { nick: string | null; at: number }>();
+  let avatarPublicUids: { uids: string[]; at: number } = { uids: [], at: 0 };
+  let avatarWork: Promise<void> | null = null;
+  let avatarLastFetched: string | null = null;
+  const AVATAR_PUBLIC_SOURCE = 'https://raw.githubusercontent.com/elainasamae/WarThunderUIDGuard/main/data/blacklist.json';
+  const AVATAR_FOUND_FOR = 6 * HOUR;
+  const AVATAR_MISSING_FOR = 10 * MINUTE;
+  const AVATAR_LIST_FOR = 5 * MINUTE;
+  const AVATAR_MAX_UIDS = 200;
+  const iconToUrl = (block: DataBlock | undefined) => {
+    const icon = text(block, 'pilotIcon', 80) ?? text(block, 'icon', 80) ?? text(block, 'iconName', 80);
+    return icon && /^[a-z0-9_-]{1,80}$/i.test(icon) ? `https://avatars.warthunder.com/img/${icon}.png` : null;
+  };
+  const readLiveNick = (block: DataBlock | undefined) => {
+    const nick = text(block, 'nick', 64);
+    return nick && validNick(nick) ? nick : null;
+  };
+  async function readPublicBlacklistUids(): Promise<string[]> {
+    if (avatarPublicUids.at && now() - avatarPublicUids.at < AVATAR_LIST_FOR) return avatarPublicUids.uids;
+    try {
+      const response = await fetcher(AVATAR_PUBLIC_SOURCE, {
+        headers: { Accept: 'application/json', 'User-Agent': AGENT },
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error(`HTTP_${response.status}`);
+      const data = await response.json() as { Players?: Array<{ Uid?: unknown; uid?: unknown }>; players?: Array<{ Uid?: unknown; uid?: unknown }> };
+      const rows = Array.isArray(data?.Players ?? data?.players) ? (data.Players ?? data.players)! : [];
+      const uids = rows.map((row) => String(row?.Uid ?? row?.uid ?? '').trim()).filter((uid) => /^\d{3,20}$/.test(uid)).slice(0, AVATAR_MAX_UIDS);
+      avatarPublicUids = { uids: [...new Set(uids)], at: now() };
+    } catch {
+      if (!avatarPublicUids.at) avatarPublicUids = { uids: [], at: now() - AVATAR_LIST_FOR + 60_000 };
+    }
+    return avatarPublicUids.uids;
+  }
+  async function readBlacklistUids(env: { DB?: { prepare: (sql: string) => { all: () => Promise<{ results?: Array<{ uid?: unknown; deleted?: unknown }> }> } } } | undefined): Promise<string[]> {
+    const uids = new Set<string>();
+    const deleted = new Set<string>();
+    if (env?.DB) {
+      try {
+        const [rows, overrides] = await Promise.all([
+          env.DB.prepare('SELECT uid FROM blacklist_players LIMIT 5000').all(),
+          env.DB.prepare('SELECT uid, deleted FROM blacklist_overrides LIMIT 5000').all(),
+        ]);
+        for (const row of rows?.results ?? []) {
+          const uid = String(row?.uid ?? '').trim();
+          if (/^\d{3,20}$/.test(uid)) uids.add(uid);
+        }
+        for (const row of overrides?.results ?? []) {
+          const uid = String(row?.uid ?? '').trim();
+          if (!/^\d{3,20}$/.test(uid)) continue;
+          if (row?.deleted) deleted.add(uid);
+          else uids.add(uid);
+        }
+      } catch (error) {
+        log(JSON.stringify({ event: 'blacklist_avatar_db_failed', reason: error instanceof Error ? error.name : 'Error' }));
+      }
+    }
+    for (const uid of await readPublicBlacklistUids()) uids.add(uid);
+    for (const uid of deleted) uids.delete(uid);
+    return [...uids].slice(0, AVATAR_MAX_UIDS);
+  }
+  async function refreshBlacklistAvatars(uids: string[]) {
+    const deadline = AbortSignal.timeout(Math.max(timeoutMs * 2.5, 20_000));
+    const found = new Map<string, string>();
+    const foundNicks = new Map<string, string>();
+    let batchOk = false;
+    for (let offset = 0; offset < uids.length; offset += 50) {
+      const chunk = uids.slice(offset, offset + 50);
+      try {
+        const block = await char('cln_get_users_terse_info', { usersList: chunk.join(',') }, deadline);
+        batchOk = true;
+        const scan = (node: DataBlock | undefined) => {
+          if (!node) return;
+          for (const one of node.children ?? []) {
+            if (/^\d{3,20}$/.test(one.name) && chunk.includes(one.name)) {
+              const url = iconToUrl(one);
+              if (url) found.set(one.name, url);
+              const n = readLiveNick(one);
+              if (n) foundNicks.set(one.name, n);
+            }
+          }
+        };
+        scan(block);
+        for (const sub of block?.children ?? []) scan(sub);
+      } catch (error) {
+        log(JSON.stringify({ event: 'blacklist_avatar_batch_failed', reason: error instanceof Error && /^[A-Z0-9_]{1,60}$/.test(error.message) ? error.message : 'NO_ANSWER' }));
+      }
+    }
+    const missing = uids.filter((uid) => !found.has(uid) || !foundNicks.has(uid)).slice(0, 16);
+    for (let offset = 0; offset < missing.length; offset += 2) {
+      if (deadline.aborted || pausedUntil > now()) break;
+      await Promise.all(missing.slice(offset, offset + 2).map(async (uid) => {
+        try {
+          if (!batchOk) {
+            const card = await char('cln_get_users_terse_info', { usersList: uid }, deadline);
+            const node = child(card, uid) ?? child(card?.children?.[0], uid);
+            const url = iconToUrl(node);
+            if (url) found.set(uid, url);
+            const n = readLiveNick(node);
+            if (n) foundNicks.set(uid, n);
+            if (found.has(uid) && foundNicks.has(uid)) return;
+          }
+          const answer = await char('ano_get_public_userstat', { userId: uid }, deadline);
+          const profile = answer.fields.size || answer.children.length !== 1 ? answer : answer.children[0];
+          const url = iconToUrl(profile);
+          if (url && !found.has(uid)) found.set(uid, url);
+          const n = readLiveNick(profile);
+          if (n && !foundNicks.has(uid)) foundNicks.set(uid, n);
+        } catch {
+          /* Best-effort fallback per UID. */
+        }
+      }));
+    }
+    const at = now();
+    for (const uid of uids) {
+      const url = found.get(uid) ?? null;
+      const prev = avatarCache.get(uid);
+      if (url) avatarCache.set(uid, { url, at });
+      else if (!prev?.url) avatarCache.set(uid, { url: null, at });
+      const n = foundNicks.get(uid) ?? null;
+      const prevNick = nickCache.get(uid);
+      if (n) nickCache.set(uid, { nick: n, at });
+      else if (!prevNick?.nick) nickCache.set(uid, { nick: null, at });
+    }
+    if (found.size > 0 || foundNicks.size > 0) avatarLastFetched = new Date(at).toISOString();
+  }
   const pending = new Map<string, Promise<Found | Failure>>();
   const searching = new Map<string, Promise<Names>>();
   let activeSearches = 0;
@@ -421,6 +550,43 @@ export function createPlayerStats(
   const clientOf = (request: Request) => request.headers.get('CF-Connecting-IP') || 'unknown';
 
   return {
+    /** GET /api/uid/avatars: cached public avatars and live nicknames for current blacklist UIDs only. */
+    async avatars(request: Request, env?: { DB?: { prepare: (sql: string) => { all: () => Promise<{ results?: Array<{ uid?: unknown; deleted?: unknown }> }> } } }) {
+      if (request.method !== 'GET') return reply({ error: '仅支持 GET 请求。' }, 405, { Allow: 'GET' });
+      const uids = await readBlacklistUids(env);
+      const stale = uids.filter((uid) => {
+        const entry = avatarCache.get(uid);
+        const nEntry = nickCache.get(uid);
+        if (!entry || !nEntry) return true;
+        const aExpired = now() - entry.at >= (entry.url ? AVATAR_FOUND_FOR : AVATAR_MISSING_FOR);
+        const nExpired = now() - nEntry.at >= (nEntry.nick ? AVATAR_FOUND_FOR : AVATAR_MISSING_FOR);
+        return aExpired || nExpired;
+      });
+      if (stale.length && account.configured && pausedUntil <= now()) {
+        if (!avatarWork) {
+          avatarWork = refreshBlacklistAvatars(stale).catch(() => undefined).finally(() => { avatarWork = null; });
+        }
+        await Promise.race([avatarWork, new Promise((resolve) => setTimeout(resolve, 6000))]);
+      }
+      const avatars: Record<string, string> = {};
+      const liveNames: Record<string, string> = {};
+      for (const uid of uids) {
+        const url = avatarCache.get(uid)?.url;
+        if (url) avatars[uid] = url;
+        const n = nickCache.get(uid)?.nick;
+        if (n) liveNames[uid] = n;
+      }
+      return Response.json(
+        { avatars, names: liveNames, fetchedAt: avatarLastFetched },
+        {
+          status: 200,
+          headers: {
+            'Cache-Control': stale.length && !Object.keys(avatars).length && !Object.keys(liveNames).length ? 'no-store' : 'public, max-age=300',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        },
+      );
+    },
     /** GET /api/player-stats?nickname= */
     async handler(request: Request, env: AccountEnv) {
       const denied = await requireFixedAdmin(request, env);
