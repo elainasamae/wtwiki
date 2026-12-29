@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import type { Surface } from './brush';
 
 /** Corners closer than this (in metres) are one corner. */
@@ -14,7 +15,7 @@ const AXLE = 0.02,
   BESIDE = 0.16;
 
 /** `disc`: round, seen from the side of the vehicle, and where wheels are. */
-export type Block = { min: number[]; max: number[]; disc?: boolean; wing?: '平尾' | '机翼' };
+export type Block = { min: number[]; max: number[]; disc?: boolean; wing?: string };
 
 /** A welded airframe can include both wings and the tailplane. Split it at the
  * original UV seams, so even the thin leading edge stays with its wing. */
@@ -89,7 +90,7 @@ function separateWings(
       const span = Math.max(-min[2], max[2]);
       if (span < half * 0.17) continue;
       const along = ((min[0] + max[0]) / 2 - original.min[0]) / (original.max[0] - original.min[0]);
-      const wing = along < 0.3 && span < half * 0.75 ? '平尾' : '机翼';
+      const wing = along < 0.3 && span < half * 0.75 ? paintText('平尾') : paintText('机翼');
       const key = wing + Math.sign(min[2]);
       if (!wings.has(key)) wings.set(key, blocks.push({ ...empty(), wing }) - 1);
       group[i] = wings.get(key)!;
@@ -407,5 +408,5 @@ export function findAgain(
 
 /** What a part most likely is, for the label of the lock. */
 export function nameOf({ min, max, disc }: Block) {
-  if (disc && max[0] - min[0] > 0.25) return '车轮';
+  if (disc && max[0] - min[0] > 0.25) return paintText('车轮');
 }

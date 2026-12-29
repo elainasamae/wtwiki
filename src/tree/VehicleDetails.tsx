@@ -1,15 +1,21 @@
+import { openCompare } from '../shared/vehicle-finder';
+import { translate } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { chineseSite, siteLanguage, uiText } from '../shared/site-language';
 import { Cost, GoldenEagles, PurchasePrice, SilverSale } from './storePrices';
+import EconomyCard from './Economy';
 import { modSale } from './sales';
 import { bestText, bestValue } from './bestState';
 import { canResearch } from './planner';
 import { hasAircraftFlightPerformance } from './specificationSource';
 import {
   Check,
+  CircleCheckBig,
   Copy,
   Crosshair,
   ExternalLink,
   LockKeyhole,
+  Paintbrush,
   Route,
   Search,
   Wrench,
@@ -1478,7 +1484,7 @@ function Modifications({
           {uiText(connections.length > 0 && '箭头表示前置研发顺序')}
           <span className="mobile-hint">{uiText(" · 长按配件查看详情")}</span>
         </em>
-        <span>{uiText(allUnlocked ? '右键查看详情' : '左键选择 / 取消 · 右键查看详情')}</span>
+        <span className="pointer-hint">{uiText(allUnlocked ? '右键查看详情' : '左键选择 / 取消 · 右键查看详情')}</span>
       </div>
       <div className="mod-scroll">
         <div
@@ -1637,6 +1643,8 @@ interface Props {
   mode: Mode;
   chinese: boolean;
   names: NameIndex | null;
+  owned: boolean;
+  onOwned: () => void;
   onClose: () => void;
   onPlan: () => void;
 }
@@ -1647,6 +1655,8 @@ export default function VehicleDetails({
   mode,
   chinese,
   names,
+  owned,
+  onOwned,
   onClose,
   onPlan,
 }: Props) {
@@ -1726,6 +1736,8 @@ export default function VehicleDetails({
     }
   }
   const chineseName = names?.vehicles[vehicle.unit_id] || vehicle.vehicle;
+  const squadron = vehicle.premium_kind === 'squadron';
+  const squadronXp = vehicle.squadron_research_rp;
   const basicRows: [string, ReactNode][] = [
     // Pages in other languages show their own name above and the English one here, never the Chinese one.
     ...(chineseSite ? [['中文名称', chineseName] as [string, ReactNode]] : []),
@@ -1743,14 +1755,16 @@ export default function VehicleDetails({
           ['全真（陆战）权重 TSB', battleRatingLabel(vehicle, 'tsb')],
         ] as [string, string][])
       : []),
-    [
-      '研发点',
-      vehicle.research_rp == null
-        ? '—'
-        : vehicle.research_rp === 0
-          ? '免费'
-          : <Cost kind="rp" value={vehicle.research_rp} />,
-    ],
+    squadron
+      ? ['所需联队经验', squadronXp && squadronXp > 0 ? formatNumber(squadronXp) : '—']
+      : [
+          '研发点',
+          vehicle.research_rp == null
+            ? '—'
+            : vehicle.research_rp === 0
+              ? vehicle.tree_section === 'premium' ? '无需研发' : '免费'
+              : <Cost kind="rp" value={vehicle.research_rp} />,
+        ],
     [
       '购买费用',
       <PurchasePrice vehicle={vehicle} />,
@@ -1874,6 +1888,7 @@ export default function VehicleDetails({
                 <p className="development-note">{uiText("该载具来自开发服的游戏文件，尚未在正式服上线；上线前数值可能调整，部分资料会在上线后补充。")}</p>
               )}
               <Rows rows={basicRows} />
+              <EconomyCard unitId={vehicle.unit_id} mode={mode} naval={naval} />
             </>
           ) : tab === 'loadouts' ? (
             <CustomLoadoutPanel key={vehicle.unit_id} unitId={vehicle.unit_id} chinese={chinese}>
@@ -1913,6 +1928,7 @@ export default function VehicleDetails({
         </div>
         <footer className="dialog-footer">
           <div className="detail-links">
+            <button className="vf-compare" type="button" onClick={()=>void openCompare(vehicle.unit_id,mode)}>{translate('对比载具','Compare')}</button>
             <button onClick={copyId}>
               <Copy size={15} />
               {uiText(copied || '复制 ID')}
@@ -1922,8 +1938,19 @@ export default function VehicleDetails({
                 War Thunder Wiki <ExternalLink size={14} />
               </a>
             ))}
+            {/* The workshop has ground vehicles, aircraft and helicopters, no ships; one Chinese page at /paint/ for every language. */}
+            {(type === 'ground' || type === 'aviation' || type === 'helicopter') && (
+              <a className="paint-entry" href={`/paint/?vehicle=${encodeURIComponent(vehicle.unit_id)}`}>
+                <Paintbrush size={14} />
+                {uiText('涂装工坊')}
+              </a>
+            )}
           </div>
-          {canResearch(vehicle) && (
+          <button className="owned-toggle" type="button" aria-pressed={owned} onClick={onOwned}>
+            <CircleCheckBig size={15} />
+            {uiText(owned ? '已拥有' : '标为已拥有')}
+          </button>
+          {canResearch(vehicle) && !owned && (
             <button className="primary-button" onClick={onPlan}>
               <Route size={16} />{uiText("选择最快研发路径")}</button>
           )}

@@ -1,5 +1,7 @@
+import { proceeds, translate } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { withoutMark } from '../shared/vehicle-display-names';
-import { preparedMatcher, prepareSearchName } from '../shared/search-key';
+import { found, searchKeys, searchQuery, type SearchKey } from './search';
 import { chartCeiling } from './chart-ceiling';
 import { chartRange, type Candle, type Point } from './chart-range';
 import { closeItem, followItem, initialFilters, initialSearch, itemInAddress, keepList, openedByLink, openItem, replaceWithList, revealLinked, SEARCH_LENGTH, unreadableLink, type ListFilters, type SortKey, type Tab } from './item-history';
@@ -13,11 +15,15 @@ import {
   CrosshairMode,
   type AutoscaleInfo,
   type IChartApi,
+  type ISeriesApi,
   type Time,
 } from 'lightweight-charts';
+import { ImageOff } from 'lucide-react';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
-import { marketItemSearchNames, marketVehicleName } from './vehicle-names';
+import { marketVehicleName } from './vehicle-names';
+import { skinVehicles } from './skin-vehicles';
+import { nicknameMatcher } from '../shared/nicknames';
 
 // War Thunder items on the Gaijin Market as stock quotes (GET /api/market/overview, /items, /item;
 // the server samples the market every 15 minutes). Favourites, period and colours stay in this browser.
@@ -46,6 +52,7 @@ type Item = {
 };
 type Detail = {
   item: {
+    feeBps?: number | null;
     id: number;
     name: string;
     hash: string;
@@ -66,6 +73,9 @@ function validQuote(item: Item) {
     [item.spark, item.spark7].every((series) => Array.isArray(series) && series.every(nullableNumber));
 }
 const PAGE = 100;
+/** Fewer on sale than this: one seller's asking price is the whole market (+4500 % with 3 on sale). The home page's
+ *  gainers use the same limit (MIN_OFFERS in src/self-host/market.ts). */
+const MIN_OFFERS = 5;
 // Kinds of items, as the market tags them; vehicles of every branch are one kind.
 const VEHICLES = ['tank', 'aircraft', 'helicopter', 'ship'];
 const KINDS: { id: string; label: string; types: string[] }[] = [
@@ -184,20 +194,34 @@ const safeColor = (color: string | null) =>
 
 /** Items whose picture did not come: paging and searching do not ask for it again during this visit. */
 const withoutPicture = new Set<number>();
-/** The item's picture (shrunk by the server), underlined in its rarity colour; empty if there is none. */
+/** The item's picture (shrunk by the server), underlined in its rarity colour; a plain sign if there is none. */
 function Thumb({ id, color, type, big }: { id: number; color: string | null; type: string | null; big?: boolean }) {
-  const [failed, setFailed] = useState(() => withoutPicture.has(id));
+  // The item whose picture failed: the detail keeps this box while another item is opened.
+  const [failed, setFailed] = useState<number | null>(() => (withoutPicture.has(id) ? id : null));
+  const missing = failed === id || withoutPicture.has(id);
   return (
-    <span className={`market-thumb${big ? ' big' : ''}${type === 'decal' ? ' decal' : ''}`} style={{ borderColor: safeColor(color) }}>
-      {!failed && (
+    <span
+      className={`market-thumb${big ? ' big' : ''}${type === 'decal' ? ' decal' : ''}${missing ? ' missing' : ''}`}
+      style={{ borderColor: safeColor(color) }}
+    >
+      {missing ? (
+        <ImageOff aria-hidden="true" strokeWidth={1.5} />
+      ) : (
         <img
+          key={id}
           src={`/api/market/icon?id=${id}`}
           alt=""
           loading="lazy"
           decoding="async"
           onError={() => {
             withoutPicture.add(id);
-            setFailed(true);
+            setFailed(id);
+          }}
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth < 2) {
+              withoutPicture.add(id);
+              setFailed(id);
+            }
           }}
         />
       )}
@@ -244,7 +268,13 @@ function Spark({ values, change }: { values: (number | null)[]; change: number |
 }
 
 /** An item with what the list shows of the chosen period. */
-type Quote = Item & { change: number | null; changeAmount: number | null; searchFields: ReturnType<typeof prepareSearchName>[] };
+type Quote = Item & {
+  change: number | null;
+  changeAmount: number | null;
+  keys: SearchKey[];
+  units: string[];
+  other: string[];
+};
 /** One line of the list. It is only drawn anew when something in it is another one: a hundred of them took most of the time of a typed letter. */
 const Row = memo(function Row({
   item: it,
@@ -298,7 +328,11 @@ const Row = memo(function Row({
           : `${it.changeAmount > 0 ? '+' : ''}${price(it.changeAmount)}`)}
       </td>
       <td>{uiText(price(it.buyPrice))}</td>
-      <td>{it.depth}</td>
+      <td>
+        {it.depth < MIN_OFFERS ? (
+          <span className="market-scarce" title={uiText(`在售少于 ${MIN_OFFERS} 件，标价容易大起大落`)}>{it.depth}</span>
+        ) : it.depth}
+      </td>
       <td>{it.buyDepth}</td>
       <td>
         <Spark values={week ? it.spark7 : it.spark} change={it.change} />
@@ -307,21 +341,53 @@ const Row = memo(function Row({
   );
 });
 
-function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
+// The page's theme, as the site's switch sets it on <html>: the charts take their colours from it.
+const pageTheme = () => document.documentElement.dataset.theme ?? '';
+function watchTheme(change: () => void) {
+  const observer = new MutationObserver(change);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  addEventListener('wt-theme-change', change);
+  return () => {
+    observer.disconnect();
+    removeEventListener('wt-theme-change', change);
+  };
+}
+const useTheme = () => useSyncExternalStore(watchTheme, pageTheme);
+
+/** The colours a chart takes from the page, read again whenever the theme changes. */
+function chartColors() {
   const line = css('--line');
+  return {
+    layout: { textColor: css('--muted') },
+    grid: { vertLines: { color: line }, horzLines: { color: line } },
+    rightPriceScale: { borderColor: line },
+    timeScale: { borderColor: line },
+  };
+}
+const areaColors = (color: string) => ({ lineColor: color, topColor: `${color}44`, bottomColor: `${color}00` });
+type Drawn = { chart: IChartApi; series: ISeriesApi<'Area'> };
+/** Paints a chart that is already drawn in the colours of the theme now in use; `tone` names the line's colour. */
+function recolor(drawn: Drawn | null, tone: string) {
+  if (!drawn) return;
+  drawn.chart.applyOptions(chartColors());
+  drawn.series.applyOptions(areaColors(css(tone)));
+}
+
+function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
+  const colors = chartColors();
   return {
     width: el.clientWidth,
     height: el.clientHeight,
     layout: {
       background: { color: 'transparent' },
-      textColor: css('--muted'),
+      ...colors.layout,
       fontSize: 11,
       attributionLogo: false,
     },
-    grid: { vertLines: { color: line }, horzLines: { color: line } },
+    grid: colors.grid,
     // Neither the lowest price nor the first time is cut by the edge.
-    rightPriceScale: { borderColor: line, entireTextOnly: true },
-    timeScale: { borderColor: line, timeVisible: true, secondsVisible: false, fixLeftEdge: true },
+    rightPriceScale: { ...colors.rightPriceScale, entireTextOnly: true },
+    timeScale: { ...colors.timeScale, timeVisible: true, secondsVisible: false, fixLeftEdge: true },
     crosshair: { mode: CrosshairMode.Normal },
     localization: { locale: 'zh-CN', priceFormatter: priceFormat },
   };
@@ -357,10 +423,6 @@ function Sampled({ found, listed }: { found: number; listed: number }) {
 }
 
 /** The charts are pictures: they take the colours of the page when they are drawn, so that a change of the theme draws them anew. */
-const watchTheme = (changed: () => void) => {
-  addEventListener('wt-theme-change', changed);
-  return () => removeEventListener('wt-theme-change', changed);
-};
 const shownTheme = () => document.documentElement.dataset.theme;
 const NO_RUNS: Run[] = [];
 /** Whether two answers have the same rounds: most polls bring nothing new. */
@@ -371,6 +433,8 @@ const POLL = 60000;
 const INDEX_DAYS = 18;
 function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const drawn = useRef<Drawn | null>(null);
+  const theme = useTheme();
   useEffect(() => {
     const el = box.current;
     if (!el || runs.length < 2) return;
@@ -378,11 +442,8 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
       el,
       chartOptions(el, (p) => p.toFixed(2)),
     );
-    const color = css('--accent');
     const series = chart.addSeries(AreaSeries, {
-      lineColor: color,
-      topColor: `${color}44`,
-      bottomColor: `${color}00`,
+      ...areaColors(css('--accent')),
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -392,8 +453,14 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
     chart.timeScale().applyOptions({ minBarSpacing: 0.05 });
     const end = at(runs[runs.length - 1].ts) as number;
     showBars(chart, el, Math.max(0, runs.findIndex((r) => (at(r.ts) as number) >= end - INDEX_DAYS * 86400)), runs.length - 1);
-    return follow(chart, el);
+    drawn.current = { chart, series };
+    const stop = follow(chart, el);
+    return () => {
+      drawn.current = null;
+      stop();
+    };
   }, [runs, colors]);
+  useEffect(() => recolor(drawn.current, '--accent'), [theme]);
   return <div className="market-index-chart" ref={box} />;
 }
 
@@ -420,19 +487,17 @@ function PriceChart({
   colors: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const drawn = useRef<Drawn | null>(null);
+  const theme = useTheme();
   const last = [...points].reverse().find((p) => p.price !== null) ?? null;
+  const tone = first !== null && last && last.price! < first ? '--market-down' : '--market-up';
   const [hover, setHover] = useState<Point | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el || !points.length) return;
     const chart = createChart(el, chartOptions(el, price));
-    const color = css(
-      first !== null && last && last.price! < first ? '--market-down' : '--market-up',
-    );
     const series = chart.addSeries(AreaSeries, {
-      lineColor: color,
-      topColor: `${color}44`,
-      bottomColor: `${color}00`,
+      ...areaColors(css(tone)),
       lineWidth: 2,
       priceLineVisible: false,
       // The price stands in large type above; its tag would cover the scale.
@@ -474,9 +539,15 @@ function PriceChart({
       chart.timeScale().subscribeSizeChange(place);
       place();
     }
+    drawn.current = { chart, series };
     const stop = follow(chart, el);
-    return () => { tag.remove(); stop(); };
+    return () => {
+      drawn.current = null;
+      tag.remove();
+      stop();
+    };
   }, [points, colors]);
+  useEffect(() => recolor(drawn.current, tone), [theme]);
   const shown = hover ?? last;
   const change =
     shown === last && latest != null
@@ -509,20 +580,30 @@ export default function MarketPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [listings, setItems] = useState<Item[] | null>(null);
   const names = useVehicleNames();
-  const items = useMemo(() => listings?.map(item => {
+  const skinFor = useMemo(() => skinVehicles(names.index), [names]);
+  const items = useMemo(() => listings?.map((item) => {
     const vehicle = marketVehicleName(item, names);
     const name = vehicle?.name ?? item.name;
-    const aliases = vehicle?.searchNames ?? marketItemSearchNames(item, names);
-    const searchFields = [name, aliases, item.hash].filter(Boolean).map(prepareSearchName);
-    return { ...item, name, searchFields };
-  }) ?? null, [listings, names]);
+    // A camouflage is found by the names of its vehicle too (豹 2A4M for "Leopard 2A4M 'Barracuda'").
+    const units = vehicle?.units ?? (item.type === 'skin' ? skinFor(item.name) : []);
+    const other = vehicle?.searchNames ?? units.flatMap((id) => names.nameList(id));
+    // Found by what the list shows and by the item's other names, each on its own.
+    const keys: SearchKey[] = searchKeys([uiText(name), name, ...other], item.hash);
+    return { ...item, name, keys, units, other };
+  }) ?? null, [listings, names, skinFor]);
   const [firstRun, setFirstRun] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>(initialFilters?.tab ?? 'all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(initialFilters?.sort ?? { key: 'change', dir: -1 });
+  // 涨幅榜 and 跌幅榜 open in their own order (largest change first) and keep their items when a column is sorted.
+  const [rankSort, setRankSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(initialFilters?.rankSort ?? null);
+  const ranked = tab === 'gainers' || tab === 'losers';
+  const order = ranked ? (rankSort ?? { key: 'change' as SortKey, dir: tab === 'gainers' ? -1 : 1 }) : sort;
   const [period, setPeriod] = useState<'change24' | 'change7d'>(() =>
     (initialFilters?.period ?? stored<string>('period', 'change24')) === 'change7d' ? 'change7d' : 'change24');
-  const [search, setSearch] = useState(initialSearch);
+  /** Whether 涨幅榜 and 跌幅榜 also hold the items of which only a few are on sale. */
+  const [scarce, setScarce] = useState(() => stored<unknown>('scarce', false) === true);
+  const [search, setSearch] = useState(initialSearch || (initialFilters?.search ?? ''));
   const [page, setPage] = useState(initialFilters?.page ?? 0);
   const [fav, setFav] = useState(storedFav);
   const [greenUp, setGreenUp] = useState(() => stored('green-up', false));
@@ -672,6 +753,7 @@ export default function MarketPage() {
     return () => removeEventListener('keydown', close);
   }, [selected]);
   useEffect(() => store('period', period), [period]);
+  useEffect(() => store('scarce', scarce), [scarce]);
   useEffect(() => store('range', range), [range]);
   useEffect(() => store('green-up', greenUp), [greenUp]);
   useEffect(() => store('kind', kind), [kind]);
@@ -733,14 +815,15 @@ export default function MarketPage() {
     [quotes, tab, fav],
   );
   const matching = useMemo(() => {
-    const matches = query.trim() ? preparedMatcher(query) : null;
+    const q = searchQuery(query), nickname = nicknameMatcher(query);
     return (candidates ?? []).filter(
       (it) =>
-        (!matches || matches(...it.searchFields)) &&
+        (!q || it.keys.some((key) => found(key, q)) || (!!nickname && it.units.some((id) => nickname(id, ...it.other)))) &&
         (tab !== 'gainers' || (it.change ?? 0) > 0) &&
-        (tab !== 'losers' || (it.change ?? 0) < 0),
+        (tab !== 'losers' || (it.change ?? 0) < 0) &&
+        (!ranked || scarce || it.depth >= MIN_OFFERS),
     );
-  }, [candidates, query, tab]);
+  }, [candidates, query, tab, ranked, scarce]);
   // Every choice says how many items the list would hold with it, the search and the other filters staying as they
   // are. The choices themselves, and the room for their counts, come from the whole list: the rows of buttons do not
   // move while typing.
@@ -782,11 +865,7 @@ export default function MarketPage() {
   ].filter((k) => k.id === 'all' || k.id === kind || offered.kinds.has(k.id));
   const lost = kinds.reduce((sum, k) => sum + String(k.most ?? k.count).length - String(k.count).length, 0);
   const rows = useMemo(() => {
-    let { key, dir: order } = sort;
-    if (tab === 'gainers' || tab === 'losers') {
-      key = 'change';
-      order = tab === 'gainers' ? -1 : 1;
-    }
+    const { key, dir: way } = order;
     return [...filtered].sort((a, b) => {
       const av = a[key];
       const bv = b[key];
@@ -796,10 +875,10 @@ export default function MarketPage() {
       return (
         (typeof av === 'string'
           ? av.localeCompare(bv as string, 'zh-CN')
-          : (av as number) - (bv as number)) * order
+          : (av as number) - (bv as number)) * way
       );
     });
-  }, [filtered, tab, sort]);
+  }, [filtered, order.key, order.dir]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const tableStart = useRef<HTMLDivElement>(null);
   // Only explicit paging should move the viewport. Detail/back restores the prior row.
@@ -842,18 +921,19 @@ export default function MarketPage() {
   const colors = `${greenUp ? 'green' : 'red'} ${useSyncExternalStore(watchTheme, shownTheme)}`;
   const loading = !overview && !error;
   const header = (key: SortKey, label: string) => {
-    const sorted = sort.key === key && tab !== 'gainers' && tab !== 'losers';
+    const sorted = order.key === key;
     return (
       <th
         scope="col"
-        aria-sort={sorted ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
-        className={sorted ? 'sorted ' + (sort.dir === 1 ? 'asc' : 'desc') : ''}
+        aria-sort={sorted ? (order.dir === 1 ? 'ascending' : 'descending') : undefined}
+        className={sorted ? 'sorted ' + (order.dir === 1 ? 'asc' : 'desc') : ''}
         onClick={() => {
-          setSort((s) => ({
+          const next = {
             key,
-            dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
-          }));
-          if (tab !== 'fav') setTab('all');
+            dir: order.key === key ? (order.dir === 1 ? -1 : 1) : key === 'name' ? 1 : -1,
+          } as const;
+          if (ranked) setRankSort(next);
+          else setSort(next);
           setPage(0);
         }}
       >
@@ -892,6 +972,7 @@ export default function MarketPage() {
               {uiText(latest && dayBefore
                 ? `${latest.idx - dayBefore.idx >= 0 ? '+' : ''}${(latest.idx - dayBefore.idx).toFixed(2)}  ${arrow(indexChange)}`
                 : overview ? '等待首次抓取' : '\u00a0')}
+              {latest && dayBefore && <small className="market-index-period">{uiText('24 小时')}</small>}
             </em>
             {latest && (
               <p className="market-breadth">{uiText("本轮采样 ")}<Sampled found={latest.items} listed={items?.length ?? 0} />{' '}
@@ -932,6 +1013,7 @@ export default function MarketPage() {
                     aria-pressed={tab === id}
                     onClick={() => {
                       setTab(id);
+                      setRankSort(null);
                       setPage(0);
                     }}
                   >
@@ -947,6 +1029,19 @@ export default function MarketPage() {
                 <option value="change24">{uiText("24 小时")}</option>
                 <option value="change7d">{uiText("7 天")}</option>
               </select>
+              {ranked && (
+                <label className="market-scarce-toggle">
+                  <input
+                    type="checkbox"
+                    checked={scarce}
+                    onChange={(e) => {
+                      setScarce(e.target.checked);
+                      setPage(0);
+                    }}
+                  />
+                  {uiText(`含在售少于 ${MIN_OFFERS} 件`)}
+                </label>
+              )}
               <input
                 type="search"
                 placeholder={uiText("搜索商品…")}
@@ -1136,6 +1231,13 @@ export default function MarketPage() {
                     {uiText(arrow(current.change7d))} <small>{uiText("7天")}</small>
                   </span>
                 </p>
+                <div className="wt-fee">
+                  {detail.item.feeBps == null ? translate('此商品费率暂不可用','Fee unavailable for this item') : <>
+                    <b>{translate('挂售到手','Listing net')} {price(proceeds(current.price,detail.item.feeBps))} GJN</b>
+                    <b>{translate('即时卖出到手','Instant sale net')} {price(proceeds(current.buyPrice,detail.item.feeBps))} GJN</b>
+                    <small>{translate('已扣手续费','Fee deducted')} {detail.item.feeBps/100}%</small>
+                  </>}
+                </div>
                 <dl className="market-stats">
                   <div>
                     <dt>{uiText("最高求购")}</dt>

@@ -1,3 +1,4 @@
+import { paintText } from './language';
 type Entry = {
   name: string;
   kind: string;
@@ -18,18 +19,18 @@ export function identifyVariants(fleet: Record<string, Entry>) {
     groups.set(key, ids);
   }
   const versions: Record<string, string> = {
-    f_16a_block_15_belgium: '比利时 Block 15',
-    f_16a_block_5_netherlands: '荷兰 Block 5',
-    f_16am_block_15_mlu_belgium: '比利时 Block 15',
-    f_16am_block_20_mlu_netherlands: '荷兰 Block 20',
+    f_16a_block_15_belgium: paintText('比利时 Block 15'),
+    f_16a_block_5_netherlands: paintText('荷兰 Block 5'),
+    f_16am_block_15_mlu_belgium: paintText('比利时 Block 15'),
+    f_16am_block_20_mlu_netherlands: paintText('荷兰 Block 20'),
     fw_190a_8_mistel: 'Fw 190 A-8',
     ju_88g_1_mistel: 'Ju 88 G-1',
   };
   const label = (id: string, suffix: string, ids: string[]) => {
     if (versions[id]) return versions[id];
-    if (suffix === 'yt_cup_2019') return '2019 赛事版';
+    if (suffix === 'yt_cup_2019') return paintText('2019 赛事版');
     if (suffix) return suffix.replaceAll('_', ' ').toUpperCase();
-    if (ids.some((other) => other.startsWith(id + '_'))) return '标准版';
+    if (ids.some((other) => other.startsWith(id + '_'))) return paintText('标准版');
     return id;
   };
   for (const ids of groups.values()) {

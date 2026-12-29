@@ -51,7 +51,7 @@ for (const issue of ['wrong player', 'invalid date', 'missing sortie', 'unrelate
     });
     await page.goto('/replays/?nickname=Driver');
     const search = page.getByRole('button', { name: '查询战绩', exact: true });
-    await search.click();
+    // The nickname in the URL triggers the first request. A click here would retry it.
     await expect(page.locator('.replay-error')).toContainText('有效回放数据');
     await expect(page.locator('.replay-card')).toHaveCount(0);
     await expect(page).toHaveURL(/nickname=Driver/);

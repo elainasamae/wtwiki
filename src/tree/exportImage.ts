@@ -19,9 +19,15 @@ const FONT = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-
 const HEADER = 96,
   CREDIT = 34,
   PAD = 32;
-// Browsers refuse canvases much beyond 16k pixels a side or ~100M pixels in all.
+// Browsers refuse canvases much beyond 16k pixels a side or ~100M pixels in all; Safari on
+// iPhone and iPad beyond 16.7M pixels.
 const MAX_SIDE = 16000,
-  MAX_AREA = 90_000_000;
+  MAX_AREA =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+      ? 16_000_000
+      : 90_000_000;
+const PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 function cssColor(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -72,12 +78,20 @@ async function embedClassIcons(tree: HTMLElement) {
 
 async function prepare(tree: HTMLElement) {
   const pictures = [...tree.querySelectorAll('img')].filter((img) => img.style.display !== 'none');
-  for (const img of pictures) img.loading = 'eager';
+  for (const img of pictures) {
+    img.loading = 'eager';
+    // Cards never scrolled near have their picture's address waiting (CardPicture.tsx).
+    if (!img.getAttribute('src') && img.dataset.src) {
+      img.src = img.dataset.src;
+      img.style.visibility = '';
+    }
+  }
   await Promise.all([
     embedClassIcons(tree),
     document.fonts.ready,
     Promise.race([
-      Promise.all(pictures.map((img) => img.decode().catch(() => undefined))),
+      // A picture that does not load is left out, as on the page.
+      Promise.all(pictures.map((img) => img.decode().catch(() => (img.style.display = 'none')))),
       new Promise((resolve) => setTimeout(resolve, 15000)),
     ]),
   ]);
@@ -152,18 +166,21 @@ export async function renderTreeImage(input: TreeImage): Promise<Blob> {
     await prepare(tree);
     contentHeight = stage.offsetHeight;
     height = HEADER + contentHeight + CREDIT;
-    ratio = Math.max(
-      0.5,
-      Math.min(2, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_AREA / (width * height))),
-    );
+    // Very tall trees come out smaller rather than beyond what the browser can draw.
+    ratio = Math.min(2, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_AREA / (width * height)));
     content = await toCanvas(stage, {
       width,
       height: contentHeight,
       pixelRatio: ratio,
       backgroundColor: background,
-      imagePlaceholder:
-        'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
-      filter: (child) => !(child instanceof HTMLImageElement && child.style.display === 'none'),
+      imagePlaceholder: PLACEHOLDER,
+      filter: (child) =>
+        !(child instanceof HTMLImageElement && (child.style.display === 'none' || !child.getAttribute('src'))),
+      // One picture that cannot be read leaves an empty frame, not a failed export.
+      onImageErrorHandler: (event) => {
+        if (typeof event !== 'string' && event.target instanceof HTMLImageElement)
+          event.target.style.visibility = 'hidden';
+      },
     });
   } finally {
     host.remove();
@@ -195,6 +212,8 @@ export async function renderTreeImage(input: TreeImage): Promise<Blob> {
   context.fillText(input.subtitle, x, 62, width - x - PAD);
 
   context.drawImage(content, 0, HEADER, width, contentHeight);
+  // Two canvases of this size at once are near what phones allow.
+  content.width = content.height = 0;
   context.fillStyle = muted;
   context.font = `400 13px ${FONT}`;
   const site = 'WTWIKI 战争雷霆中文工具站 · wtwikiapp.com/tree/';

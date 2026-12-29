@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { englishPaintPage } from './paint-english.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -168,6 +169,12 @@ export function localizedPages(): Plugin {
         const url = new URL(request.url ?? '/', 'http://localhost');
         const path = url.pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
         const { language, path: source } = splitLanguagePath(path);
+        if (source === '/paint/' && language === 'en') {
+          const html = await readFile(resolve(server.config.root, 'paint/index.html'), 'utf8');
+          response.setHeader('Content-Type', 'text/html; charset=utf-8');
+          response.end(await server.transformIndexHtml(url.pathname, englishPaintPage(html)));
+          return;
+        }
         if (!Object.hasOwn(pages, source)) return next();
         try {
           const html = await readFile(resolve(server.config.root, indexName(source)), 'utf8');
@@ -182,6 +189,10 @@ export function localizedPages(): Plugin {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
+        const paint = bundle['paint/index.html'];
+        if (paint?.type === 'asset' && typeof paint.source === 'string') {
+          this.emitFile({ type: 'asset', fileName: 'en/paint/index.html', source: englishPaintPage(paint.source) });
+        }
         for (const path of Object.keys(pages)) {
           const entry = bundle[indexName(path)];
           if (!entry || entry.type !== 'asset' || typeof entry.source !== 'string') {

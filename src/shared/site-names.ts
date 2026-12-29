@@ -120,17 +120,17 @@ export function installSiteNames(language: string, traditional = false, translat
     const url = new URL(this.url || window.location.href, window.location.href), path = url.pathname, data = await read.call(this);
     if (url.origin !== window.location.origin) return data;
     if (/^\/api\/market\/items?$/.test(path)) {
-      market ??= load<{ names: Record<string, string> }>(`/api/market/names?lang=${language}`);
+      market ??= load<{ names: Record<string, string> }>(`/stats/market-names.json?lang=${language}`);
       // Twice, and again with the next quotes: without these names the page would make some up from the item's key.
       let names = await market;
-      if (!names) names = await (market = load(`/api/market/names?lang=${language}`));
+      if (!names) names = await (market = load(`/stats/market-names.json?lang=${language}`));
       if (!names) market = undefined;
       return names ? marketInLanguage(names.names, await table, data, language, translate) : data;
     }
     if (traditional) return data;
     if (path.endsWith('/vehicle-names-zh.json')) { const names = await table; if (names) { Object.assign(originals, data.english); indexInLanguage(names, data); } }
     else if (/^\/[a-z]+-(?:ground|aviation|helicopter|ship|boat)\.json$/.test(path)) { const names = await table; if (names) vehiclesInLanguage(names, data); }
-    else if (path === '/api/stats/nation-winrates') winratesInLanguage(await table, data);
+    else if (path === '/api/stats/nation-winrates' || path === '/stats/nation-winrates.json') winratesInLanguage(await table, data);
     return data;
   };
   const nicknames = /\/(?:map|replays|player|blacklist|account|feedback)\//.test(`${window.location.pathname}/`);

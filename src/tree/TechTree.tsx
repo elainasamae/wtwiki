@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronRight, Folder, Info } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildLayout, pageCards, type CardLayout } from './layout';
 import GroupPopover from './GroupPopover';
+import CardPicture from './CardPicture';
 import { countText } from './count-text';
 import { formatNumber, vehicleName } from './data';
 import { battleRatingLabel } from './battleRatings';
@@ -50,6 +51,9 @@ interface Props {
   chinese: boolean;
   mode: Mode;
   selected: ReadonlySet<string>;
+  owned: ReadonlySet<string>;
+  /** Cards take the mark "owned" instead of being planned. */
+  marking: boolean;
   expanded: Set<string>;
   zoom: number;
   maxRank: number;
@@ -63,6 +67,8 @@ export default function TechTree({
   chinese,
   mode,
   selected,
+  owned,
+  marking,
   expanded,
   zoom,
   maxRank,
@@ -98,6 +104,7 @@ export default function TechTree({
     const cardLabel = classification
       ? status ? `${uiText(status)} · ${uiText(classification)}` : classification
       : status ?? (vehicle.research_rp === 0 ? '预备载具' : '研发载具');
+    const isOwned = owned.has(vehicle.unit_id);
     const groupedSelected = card.groupId
       ? tree.vehicles.filter((v) => v.group_id === card.groupId && selected.has(v.unit_id)).length
       : 0;
@@ -105,7 +112,7 @@ export default function TechTree({
       <article
         key={vehicle.unit_id}
         data-vehicle-id={vehicle.unit_id}
-        className={`vehicle-card ${kind} ${selected.has(vehicle.unit_id) ? 'selected' : ''}`}
+        className={`vehicle-card ${kind} ${selected.has(vehicle.unit_id) ? 'selected' : ''}${isOwned ? 'owned' : ''}`}
         style={
           floating
             ? {
@@ -120,8 +127,8 @@ export default function TechTree({
       >
         <button
           className="vehicle-select"
-          aria-label={uiText(`选择 ${name}`)}
-          aria-pressed={selected.has(vehicle.unit_id)}
+          aria-label={isOwned ? `${uiText(`选择 ${name}`)} · ${uiText('已拥有')}` : uiText(`选择 ${name}`)}
+          aria-pressed={marking ? isOwned : selected.has(vehicle.unit_id)}
           onClick={() => onSelect(vehicle)}
           onContextMenu={(event) => {
             event.preventDefault();
@@ -139,17 +146,7 @@ export default function TechTree({
             <b title={uiText(vehicle.dynamic_battle_rating ? '动态权重：最低–最高，取决于装用的改装件' : undefined)}>{uiText(battleRatingLabel(vehicle, mode))}</b>
           </div>
           <div className="vehicle-art">
-            {uiText(vehicle.image_url && (
-              <img
-                src={vehicle.image_url}
-                loading="lazy"
-                decoding="async"
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.style.display = 'none';
-                }}
-              />
-            ))}
+            {uiText(vehicle.image_url && <CardPicture src={vehicle.image_url} />)}
           </div>
           <strong className="vehicle-name" title={withoutMark(uiText(name))}>
             {uiText(name)}

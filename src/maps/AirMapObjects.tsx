@@ -43,7 +43,8 @@ function placedMarkers(rows: MissionMarker[], rank?: number, models?:RunwayModel
     const mark:AirMarker=unique.get(key) ?? {kind,team,x,z,bands:[],runways:[]};
     if (geometry?.name) mark.fieldName ??= geometry.name;
     if (min !== undefined && max !== undefined && (min>0 || max<100)) {
-      const band = max===100 ? rankBr(min)+'+' : rankBr(min)+'–'+rankBr(max);
+      // The last layout's rank 50 (or 100) is an open top: BR 7.7+, never 17.7.
+      const band = max>=50 ? rankBr(min)+'+' : rankBr(min)+'–'+rankBr(max);
       if (!mark.bands?.includes(band)) mark.bands?.push(band);
     } else mark.bands=undefined;
     for(const line of runwayLines(geometry,models)) {

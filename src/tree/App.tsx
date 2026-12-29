@@ -1,11 +1,15 @@
+import { accepts, ratings, translate } from '../shared/player-tools';
+import { battleRatingLabel } from './battleRatings';
+import '../shared/player-tools.css';
 import { reviewLabel, watchExpandedTree } from '../shared/desktop-review';
-import { treeMatcher } from '../shared/search-key';
+import { vehicleMatcher } from '../shared/nicknames';
 import { revealMatch } from '../shared/tablet';
 import { chineseVehicleNames, siteLanguage, uiText } from '../shared/site-language';
 import { SiteHeader } from '../shared/SiteHeader';
 import { replayCountries } from '../replays/countries';
 import {
   Anchor,
+  CircleCheckBig,
   Download,
   Helicopter,
   Minus,
@@ -29,6 +33,7 @@ import { useScrollHint } from './useScrollHint';
 import { findVehicle, formatNumber, loadCountries, loadNames, loadTree, vehicleName } from './data';
 import { canResearch, planResearch } from './planner';
 import { usePlan, type Plan } from './savedPlans';
+import { useOwned, withPrerequisites } from './ownedVehicles';
 import { availableModes, modeLabel, modes, normalizeMode } from './modes';
 import { download, renderTreeImage } from './exportImage';
 import { silverTotal } from './sales';
@@ -109,6 +114,7 @@ export default function App() {
   const [retry, setRetry] = useState(0);
   const [expanded, setExpanded] = useState(new Set<string>());
   const [query, setQuery] = useState('');
+  const [brFilter, setBrFilter] = useState('');
   const [rank, setRank] = useState('all');
   const [zoom, setZoom] = useState(1);
   const [detail, setDetail] = useState<Vehicle | null>(null);
@@ -132,7 +138,12 @@ export default function App() {
   const activeTree =
     tree?.country_code === countryCode && tree.vehicle_type === type && !loading ? tree : null;
   const [plan, updatePlan] = usePlan(planKey, activeTree);
-  const { selected, route: plannedRoute, goals: targetIds } = plan;
+  const { route: plannedRoute, goals: targetIds } = plan;
+  const [owned, changeOwned] = useOwned(planKey);
+  /** A click on a card marks the vehicle as owned instead of planning it. */
+  const [marking, setMarking] = useState(false);
+  // Another tab may have marked a vehicle that is still planned here.
+  const selected = useMemo(() => new Set([...plan.selected].filter((id) => !owned.has(id))), [plan.selected, owned]);
   const setTargetIds = (change: (ids: string[]) => string[]) =>
     updatePlan((previous) => ({ ...previous, goals: change(previous.goals) }));
   /** The plan the bin has just emptied. */
@@ -217,7 +228,7 @@ export default function App() {
     setDetail(null);
     setExpanded(new Set());
     setQuery('');
-    setRank('all');
+    setRank('all'); setBrFilter('');
     setQuickPlanOpen(false);
     setTargetId('');
     setTargetQuery('');
@@ -276,6 +287,7 @@ export default function App() {
   }, [country, type]);
   const selectedVehicles =
     activeTree?.vehicles.filter((vehicle) => selected.has(vehicle.unit_id)) ?? [];
+  const ownedCount = activeTree?.vehicles.filter((vehicle) => owned.has(vehicle.unit_id)).length ?? 0;
   const undoable = cleared?.tree === planKey && !!activeTree && !selectedVehicles.length;
   const totalRp = selectedVehicles.reduce((sum, vehicle) => sum + (vehicle.research_rp ?? 0), 0);
   const totalSl = silverTotal(selectedVehicles);
@@ -314,16 +326,16 @@ export default function App() {
 
   const filteredTree = useMemo(() => {
     if (!activeTree) return null;
-    const matches = treeMatcher(query);
+    const matches = vehicleMatcher(query);
     return {
       ...activeTree,
       vehicles: activeTree.vehicles.filter(
         (vehicle) =>
-          (rank === 'all' || vehicle.rank === rank) &&
-          matches(vehicle.vehicle, names?.vehicles[vehicle.unit_id], vehicle.unit_id),
+          (rank === 'all' || vehicle.rank === rank) && accepts(battleRatingLabel(vehicle,mode),brFilter) &&
+          matches(vehicle.unit_id, vehicle.vehicle, names?.vehicles[vehicle.unit_id]),
       ),
     };
-  }, [activeTree, names, query, rank]);
+  }, [activeTree, names, query, rank, mode, brFilter]);
   useScrollHint(viewport, filteredTree);
   useLayoutEffect(() => {
     if (query.trim() && filteredTree?.vehicles.length && !loading) revealMatch(viewport.current);
@@ -332,7 +344,7 @@ export default function App() {
   const openFound = (found: FoundVehicle) => {
     setGoal(found);
     setQuery('');
-    setRank('all');
+    setRank('all'); setBrFilter('');
     setCountryCode(found.country);
     setType(found.type);
     setMode((previous) => normalizeMode(previous, found.type));
@@ -373,11 +385,12 @@ export default function App() {
   const researchTargets =
     activeTree?.vehicles.filter(canResearch) ?? [];
   // Targets already on the list leave the menu, so the next pick is always one that can be added.
-  const matchesTarget = treeMatcher(targetQuery);
+  const matchesTarget = vehicleMatcher(targetQuery);
   const matchingTargets = researchTargets.filter(
     (vehicle) =>
       !targetIds.includes(vehicle.unit_id) &&
-      matchesTarget(vehicle.vehicle, names?.vehicles[vehicle.unit_id], vehicle.unit_id),
+      !owned.has(vehicle.unit_id) &&
+      matchesTarget(vehicle.unit_id, vehicle.vehicle, names?.vehicles[vehicle.unit_id]),
   );
   // Nothing is chosen until the user picks a target, chose its card, or a search leaves only one.
   const quickTarget =
@@ -397,7 +410,26 @@ export default function App() {
     updatePlan((previous) => ({ ...cleared.plan, goals: previous.goals }));
     setCleared(null);
   };
+  /** Marks a vehicle with all it needs on its line, or takes back the mark of this one. */
+  function toggleOwned(vehicle: Vehicle) {
+    if (!activeTree) return;
+    if (owned.has(vehicle.unit_id)) return changeOwned((ids) => ids.delete(vehicle.unit_id));
+    const line = withPrerequisites(activeTree, vehicle, owned);
+    changeOwned((ids) => line.forEach((id) => ids.add(id)));
+    updatePlan((previous) =>
+      line.some((id) => previous.selected.has(id) || previous.goals.includes(id))
+        ? {
+            selected: new Set([...previous.selected].filter((id) => !line.includes(id))),
+            route: null,
+            goals: previous.goals.filter((id) => !line.includes(id)),
+          }
+        : previous,
+    );
+  }
   function toggleSelection(vehicle: Vehicle) {
+    if (marking) return toggleOwned(vehicle);
+    // Nothing is left to plan for it; its card has the mark to take back.
+    if (owned.has(vehicle.unit_id)) return setDetail(vehicle);
     if (!selected.has(vehicle.unit_id)) {
       if (canResearch(vehicle)) setTargetId(vehicle.unit_id);
     } else if (targetId === vehicle.unit_id) setTargetId('');
@@ -414,12 +446,13 @@ export default function App() {
   function selectRoute(target: Vehicle | Vehicle[]) {
     const targets = Array.isArray(target) ? target : [target];
     if (!activeTree || !targets.length) return;
-    // Vehicles the user already chose stay chosen; the route only adds what is missing.
+    // Vehicles the user already chose stay chosen; the route only adds what is missing. Owned ones cost nothing
+    // and count for opening the ranks.
     updatePlan((previous) => {
-      const route = planResearch(activeTree, targets, previous.selected);
+      const route = planResearch(activeTree, targets, [...owned, ...previous.selected]);
       return {
         ...previous,
-        selected: new Set(route.vehicles.map((item) => item.unit_id)),
+        selected: new Set(route.vehicles.map((item) => item.unit_id).filter((id) => !owned.has(id))),
         route: {
           targets: targets.map((item) => item.unit_id),
           added: route.addedCount,
@@ -429,17 +462,18 @@ export default function App() {
     });
     setExpanded(new Set());
     setQuery('');
-    setRank('all');
+    setRank('all'); setBrFilter('');
     setDetail(null);
     if (planPanel.current) closeQuickPlan();
+    setMarking(false);
     setTargetId(targets[targets.length - 1].unit_id);
   }
   useEffect(() => {
     if (!activeTree) return;
-    return registerResearchTool(activeTree, (vehicle) => {
+    return registerResearchTool(activeTree, owned, (vehicle) => {
       flushSync(() => selectRoute(vehicle));
     });
-  }, [activeTree, names, chinese]);
+  }, [activeTree, names, chinese, owned]);
 
   const [expandedView, setExpandedView] = useState(false);
   useEffect(() => {
@@ -449,7 +483,7 @@ export default function App() {
   return (
     <div className="app-shell" data-expanded={expandedView}>
       <SiteHeader current="/tree/" />
-      <main className="main">
+      <main className="main" data-marking={marking || undefined}>
         <header className="page-header">
           <div>
             <h1>
@@ -467,7 +501,7 @@ export default function App() {
               if (!hasTree(item,type)) { setType('ground'); setMode(previous => normalizeMode(previous,'ground')); }
             }}
             onType={next => { chooseTree(); setType(next); setMode(previous => normalizeMode(previous,next)); }}
-            searching={!!query} filtered={rank !== 'all' || mode !== 'rb'} />
+            searching={!!query} filtered={!!brFilter || rank !== 'all' || mode !== 'rb'} />
           <div className="header-controls">
             <div className="mode-control">
               <span>{uiText("战斗模式")}</span>
@@ -571,6 +605,10 @@ export default function App() {
                   </button>
                 ))}
               </label>
+              <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+                <option value="">{translate('全部权重','All BRs')}</option>
+                {ratings.map(r => <option key={r} value={r}>BR {r}</option>)}
+              </select>
               <select
                 aria-label={uiText("等级筛选")}
                 value={rank}
@@ -617,7 +655,7 @@ export default function App() {
                   <button
                     onClick={() => {
                       setQuery('');
-                      setRank('all');
+                      setRank('all'); setBrFilter('');
                     }}
                   >{uiText("重置筛选")}</button>
                 </div>
@@ -629,6 +667,8 @@ export default function App() {
                 chinese={chinese}
                 mode={mode}
                 selected={selected}
+                owned={owned}
+                marking={marking}
                 expanded={expanded}
                 zoom={zoom}
                 maxRank={Math.max(
@@ -682,7 +722,7 @@ export default function App() {
           <div className="plan-label">
             <span className="plan-symbol">↗</span>
             <div>
-              <b>{uiText("研发计划")}</b>
+              <b>{uiText(marking ? '点击载具标记已拥有' : '研发计划')}</b>
               <small>
                 {uiText(routeInfo || selectedVehicles.length ? '按研发点估算 · 从零进度开始' : '选择载具，计算你的研发投入')}
               </small>
@@ -727,10 +767,26 @@ export default function App() {
               aria-controls="quick-research-panel"
               onClick={() => {
                 setQuickPlanOpen((value) => !value);
+                setMarking(false);
                 setTargetQuery('');
               }}
             >
               <Route size={15} />{uiText(" 快速研发")}</button>
+            <button
+              className="owned-button"
+              aria-pressed={marking}
+              aria-label={uiText(marking ? '完成标记' : '标记已拥有的载具')}
+              title={uiText(marking ? '完成标记' : '标记已拥有的载具')}
+              disabled={!activeTree}
+              onClick={() => {
+                setMarking((value) => !value);
+                setQuickPlanOpen(false);
+              }}
+            >
+              <CircleCheckBig size={16} />
+              <span>{uiText(marking ? '完成' : '已拥有')}</span>
+              {!marking && ownedCount > 0 && <b>{ownedCount}</b>}
+            </button>
             <button
               className="export-plan-button"
               aria-label={uiText("导出图片")}
@@ -852,7 +908,7 @@ export default function App() {
                 ))}
               </ul>
             )}
-            <p className="quick-research-note">{uiText("最多 ")}{MAX_ROUTE_TARGETS}{uiText(" 个目标，会一起规划，共用前置与等级解锁载具。从零进度按研发点估算，未扣除已拥有载具；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。")}</p>
+            <p className="quick-research-note">{uiText("最多 ")}{MAX_ROUTE_TARGETS}{uiText(" 个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。")}</p>
           </section>
         )}
       </main>
@@ -865,6 +921,8 @@ export default function App() {
           mode={mode}
           chinese={chinese}
           names={names}
+          owned={owned.has(detail.unit_id)}
+          onOwned={() => toggleOwned(detail)}
           onClose={() => setDetail(null)}
           onPlan={() => selectRoute(detail)}
         />

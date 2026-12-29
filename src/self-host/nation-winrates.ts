@@ -27,8 +27,13 @@ type Teams = Awaited<ReturnType<typeof readBattleTeams>>;
 type MissionRating = { mission: string; br: number; battles: number };
 /** What a sampler reads: the archive's tech type (also the battles' statistic group) and the API name. */
 export const MODES = {
-  ground: { techType: 'tank', name: 'ground_realistic' },
-  air: { techType: 'aircraft', name: 'air_realistic' },
+  groundAB: { techType: 'tank', name: 'ground_arcade', difficulty: 'arcade' },
+  groundSB: { techType: 'tank', name: 'ground_simulation', difficulty: 'simulation' },
+  airAB: { techType: 'aircraft', name: 'air_arcade', difficulty: 'arcade' },
+  airSB: { techType: 'aircraft', name: 'air_simulation', difficulty: 'simulation' },
+
+  ground: { techType: 'tank', name: 'ground_realistic', difficulty: 'realistic' },
+  air: { techType: 'aircraft', name: 'air_realistic', difficulty: 'realistic' },
 } as const;
 export type Mode = keyof typeof MODES;
 /**
@@ -107,7 +112,7 @@ function sums<T extends Total>(totals: T[], key: (total: T) => string = (t) => `
  */
 /** Fixed, non-personal reasons only: safe for bounded operational diagnostics. */
 export function battleRejection(teams: Teams, mode: Mode = 'ground') {
-  if (teams.gameMode !== 'realistic' || teams.statisticGroup !== MODES[mode].techType) return 'wrong_mode';
+  if (teams.gameMode !== MODES[mode].difficulty || teams.statisticGroup !== MODES[mode].techType) return 'wrong_mode';
   if (![1, 2].every((team) => ['victory', 'defeat'].includes(teams.outcome[team as 1 | 2]))) return 'unknown_outcome';
   if (typeof teams.roomBattleRating !== 'number' || !Number.isFinite(teams.roomBattleRating) || teams.roomBattleRating < 1) return 'unknown_br';
   if (teams.startTime === null) return 'unknown_start';
@@ -138,7 +143,7 @@ export function retryAfterDelay(value: string | null, now = Date.now()) {
 export function battleTotals(teams: Teams, isTank: (vehicle: string) => boolean = () => false, mode: Mode = 'ground',
   isPremium: (vehicle: string) => boolean = () => false) {
   const won = (team: 1 | 2) => teams.outcome[team];
-  if (teams.gameMode !== 'realistic' || teams.statisticGroup !== MODES[mode].techType) return null;
+  if (teams.gameMode !== MODES[mode].difficulty || teams.statisticGroup !== MODES[mode].techType) return null;
   if (![1, 2].every((team) => won(team as 1 | 2) === 'victory' || won(team as 1 | 2) === 'defeat')) return null;
   const br = teams.roomBattleRating;
   if (typeof br !== 'number' || !Number.isFinite(br) || br < 1 || teams.startTime === null) return null;
@@ -210,7 +215,7 @@ export function summarize(totals: Total[], month: string, months: string[], now 
   // replay archive starts reporting a higher matchmaking rank.
   const ceiling = totals.reduce((top, t) => Math.max(top,
     t.kind === 'br_battles' ? t.bracket / 10 : t.kind === 'battles' ? t.bracket : 0
-  ), mode === 'air' ? 15 : 14);
+  ), mode.startsWith('air') ? 15 : 14);
   const ratings = Array.from({ length: Math.round((ceiling - 1) * 3) + 1 }, (_, rank) => {
     const br = ratingOf(rank);
     const key = Math.round(br * 10);
@@ -250,7 +255,7 @@ export function summarize(totals: Total[], month: string, months: string[], now 
   };
   return {
     month,
-    months: [...new Set([current, ...months])].sort().reverse(),
+    months: [...new Set([current, month, ...months])].sort().reverse(),
     from: `${month}-01`,
     to: month === current ? dateOf(now) : lastDayOf(month),
     brackets,
@@ -401,7 +406,7 @@ export function samplePriorities(totals: Total[], mode: Mode) {
     }
   }
   const priority = new Map<number, number>();
-  const ceiling = Math.max(mode === 'air' ? 150 : 140, ...battles.keys());
+  const ceiling = Math.max(mode.startsWith('air') ? 150 : 140, ...battles.keys());
   for (let rank = 0; rank <= Math.round((ceiling / 10 - 1) * 3); rank++) {
     const br = Math.round(ratingOf(rank) * 10);
     const n = battles.get(br) ?? 0;
@@ -492,7 +497,7 @@ export function createNationWinrates(options: {
   log?: (line: string) => void;
 }) {
   const { file, store, session, mode = 'ground', log = console.log } = options;
-  const { techType } = MODES[mode];
+  const { techType, difficulty } = MODES[mode];
   const label = `${mode} win rates`;
   // One battle every 3 minutes while the server has room, at least one every 10 minutes when it is
   // busy (each costs 1–3 MB of replay download, 25–50 MB more for a whole ground battle from 12.0;
@@ -504,7 +509,7 @@ export function createNationWinrates(options: {
   const tankList = options.vehicleIndexFile
     ? createRankedTankCatalog(options.vehicleIndexFile, options.vehicleDataDir)
     : () => ({ ids: new Set<string>(), vehicles: [] as RankedTank[] });
-  const premiumList = createPremiumCatalog(mode === 'ground' ? options.vehicleDataDir : undefined);
+  const premiumList = createPremiumCatalog(mode.startsWith('ground') ? options.vehicleDataDir : undefined);
   let saved: Legacy & { seen?: string[] } = {};
   try {
     saved = JSON.parse(readFileSync(file, 'utf8'));
@@ -589,7 +594,7 @@ export function createNationWinrates(options: {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        gameMode: ['realistic'],
+        gameMode: [difficulty],
         techType,
         gameType: 'randomBattle',
         findMissionValue: '',
@@ -630,7 +635,7 @@ export function createNationWinrates(options: {
         /^\d{1,20}$/.test(item.sessionId) &&
         item.isCompleted === true &&
         item.gameType === 'randomBattle' &&
-        item.gameMode === 'realistic' &&
+        item.gameMode === difficulty &&
         item.statisticGroup === techType,
     );
     const items = eligible.filter(item => !seen.has(item.sessionId!) && (!extra ||
@@ -648,7 +653,7 @@ export function createNationWinrates(options: {
       let teams: Teams;
       try {
         teams = options.readTeams ? await options.readTeams(id, session.fetch, headers, signal)
-          : await readBattleTeams(id, session.fetch, headers, signal, parseOfficialJson, !extra && mode === 'ground' ? PREMIUM_MIN_BR : undefined);
+          : await readBattleTeams(id, session.fetch, headers, signal, parseOfficialJson, !extra && mode.startsWith('ground') ? PREMIUM_MIN_BR : undefined);
       } catch (error) {
         remember(id);
         const reason = samplerError(error);
@@ -695,9 +700,9 @@ export function createNationWinrates(options: {
       let last = Date.now();
       // A bounded, optional pass halfway between regular rounds. Busy servers
       // never run extra work, even when the regular max-gap override is due.
-      const supplement = Boolean(store.missionRatings);
+      const supplement = difficulty === 'realistic' && Boolean(store.missionRatings);
       let extra = false;
-      const timer = setInterval(() => {
+      const runSample = () => {
         extra = supplement && !extra;
         if (running || ((extra || Date.now() - last < maxGapMs) && busy())) return;
         const started = Date.now();
@@ -710,9 +715,15 @@ export function createNationWinrates(options: {
           .finally(() => {
             running = false;
           });
-      }, supplement ? intervalMs / 2 : intervalMs);
+      };
+      // Sample the new queues at staggered offsets, never in a four-request burst.
+      const offset = ['groundAB', 'airAB', 'groundSB', 'airSB'].indexOf(mode);
+      const first = offset < 0 ? null : setTimeout(runSample, 12000 + offset * 32000);
+      first?.unref?.();
+      const timer = setInterval(runSample, supplement ? intervalMs / 2 : intervalMs);
       timer.unref?.();
       return () => {
+        if (first) clearTimeout(first);
         clearInterval(timer);
         load?.stop();
       };
@@ -728,7 +739,7 @@ export function createNationWinrates(options: {
           );
           entry = {
             at: Date.now(),
-            body: JSON.stringify({ updated_at: updated, mode: MODES[mode].name, ...summarize(totals, month, months, Date.now(), mode === 'ground' ? tankList().vehicles : [], mode, premiumList()) }),
+            body: JSON.stringify({ updated_at: updated, mode: MODES[mode].name, ...summarize(totals, month, months, Date.now(), mode.startsWith('ground') ? tankList().vehicles : [], mode, premiumList()) }),
           };
           cached.set(month, entry);
         } catch {
@@ -741,7 +752,7 @@ export function createNationWinrates(options: {
       return new Response(entry.body, {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=600',
+          'Cache-Control': difficulty === 'realistic' ? 'public, max-age=600' : 'public, max-age=60',
           'X-Content-Type-Options': 'nosniff',
         },
       });

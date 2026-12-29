@@ -1,4 +1,5 @@
 import { wrong } from './pictures';
+import { paintText } from './language';
 import * as T from 'three';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import type { Layer } from './brush';
@@ -93,7 +94,7 @@ export function picture(image: string) {
   let found = pictures.get(image);
   if (!found) {
     found = fetch(FOLDER + 'textures/' + image).then(async (answer) => {
-      if (!answer.ok) throw wrong('原始贴图加载失败，请重试');
+      if (!answer.ok) throw wrong(paintText('原始贴图加载失败，请重试'));
       return createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none' });
     });
     // Another try may have more luck.
@@ -143,23 +144,23 @@ export function layerWidth(part: Part, skins: Record<Part, Skin>, small: boolean
 
 /** What a texture of an aircraft belongs to. */
 export function aircraftPart(part: Part, skins: Record<Part, Skin>) {
-  if (part === Object.keys(skins)[0]) return '机身';
-  if (/(fuel|drop)_?tank/.test(part)) return '副油箱';
-  if (/pylon|rack|launcher|adapter|(^|_)lau_|_bru_/.test(part)) return '挂架';
-  if (/_pod(_|$)/.test(part)) return '吊舱';
-  if (/(^|_)(gun|cannon|mg|minigun|turret)(_|$)/.test(part)) return '机炮';
-  if (/wheel|gear|chassis/.test(part)) return '起落架';
-  if (/prop|rotor|blade/.test(part)) return '桨叶';
-  if (/engine|nozzle/.test(part)) return '发动机';
-  return '机体部件';
+  if (part === Object.keys(skins)[0]) return paintText('机身');
+  if (/(fuel|drop)_?tank/.test(part)) return paintText('副油箱');
+  if (/pylon|rack|launcher|adapter|(^|_)lau_|_bru_/.test(part)) return paintText('挂架');
+  if (/_pod(_|$)/.test(part)) return paintText('吊舱');
+  if (/(^|_)(gun|cannon|mg|minigun|turret)(_|$)/.test(part)) return paintText('机炮');
+  if (/wheel|gear|chassis/.test(part)) return paintText('起落架');
+  if (/prop|rotor|blade/.test(part)) return paintText('桨叶');
+  if (/engine|nozzle/.test(part)) return paintText('发动机');
+  return paintText('机体部件');
 }
 
 /** What takes no paint at all, by the name of its material: its texture is none of the aircraft's own. */
 export function fixedPart(material: string) {
-  if (/glass/.test(material)) return '玻璃';
-  if (/alpha_blend/.test(material)) return '天线拉线';
-  if (/rotor|propeller/.test(material)) return '桨叶';
-  return material ? '格栅和座舱内饰' : '细小零件';
+  if (/glass/.test(material)) return paintText('玻璃');
+  if (/alpha_blend/.test(material)) return paintText('天线拉线');
+  if (/rotor|propeller/.test(material)) return paintText('桨叶');
+  return material ? paintText('格栅和座舱内饰') : paintText('细小零件');
 }
 
 /** The skin: every painted texture as a whole, with the paint on it. `more` as in skin.ts. */
@@ -203,7 +204,7 @@ export async function aircraftZip(layers: Map<Part, Layer>, id: string, more: Zi
       '',
     ].join('\r\n');
   }
-  if (!any) throw wrong('请先在可绘制区域添加图案。');
+  if (!any) throw wrong(paintText('请先在可绘制区域添加图案。'));
   files[id + '.blk'] = strToU8(config);
   return zipSync({ [folder]: { ...files, ...more } }, { level: 3 });
 }

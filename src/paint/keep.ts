@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import * as T from 'three';
 import type { DraftStore } from './drafts';
 import { wrong } from './pictures';
@@ -87,7 +88,7 @@ export function pictureFiles() {
           return head && Math.max(head.width, head.height) <= SIDE ? head : undefined;
         }),
         pixels = heads.reduce((sum, head) => sum + (head ? head.width * head.height : 0), 0);
-      if (pixels > PIXELS) throw wrong('工程文件里的图片太多，无法打开');
+      if (pixels > PIXELS) throw wrong(paintText('工程文件里的图片太多，无法打开'));
       const textures: (T.CanvasTexture | undefined)[] = [];
       for (const [i, head] of heads.entries()) {
         textures.push(undefined);
@@ -168,7 +169,7 @@ export function fontFiles(menu: HTMLSelectElement) {
         if (!now) {
           // Its texts are there as pictures; only a changed one needs the font.
           now = 'LocalDecalFont' + ++count;
-          menu.add(new Option(name + '（未载入）', now));
+          menu.add(new Option(name + paintText('（未载入）'), now));
           fonts.set(now, { key: now, name });
           absent.add(now);
         }

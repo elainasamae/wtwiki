@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import * as T from 'three';
 
 /**
@@ -32,6 +33,8 @@ export function makeRenderer() {
     return { canvas, context: canvas.getContext('webgl2', { ...wishes, antialias }) ?? undefined };
   };
   let made = open(true);
+  // Turned off, blocked by the computer's graphics or not there at all, as in some remote browsers: the page says so.
+  if (!made.context) throw Object.assign(Error(paintText('浏览器无法创建 WebGL 2 画面')), { noWebGL: true });
   const { context } = made,
     about = context?.getExtension('WEBGL_debug_renderer_info'),
     name = about ? String(context!.getParameter(about.UNMASKED_RENDERER_WEBGL)) : '',
@@ -40,7 +43,11 @@ export function makeRenderer() {
     context!.getExtension('WEBGL_lose_context')?.loseContext();
     made = open(false);
   }
-  return { renderer: new T.WebGLRenderer({ ...wishes, ...made }), soft };
+  try {
+    return { renderer: new T.WebGLRenderer({ ...wishes, ...made }), soft };
+  } catch (error) {
+    throw Object.assign(Error(String(error)), { noWebGL: true });
+  }
 }
 
 /** A view and its place on the stage, in pixels of the page from the lower left corner. */

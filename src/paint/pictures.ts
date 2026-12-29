@@ -1,3 +1,4 @@
+import { paintText } from './language';
 /** Longest side of a picture for a decal; no texture of the game shows more. */
 const LONGEST = 2048;
 /** How a finished file ends. Browsers open one that was cut off as well and leave the missing part empty. */
@@ -20,7 +21,7 @@ export const wrong = (text: string) => Object.assign(Error(text), { said: true }
 /** Reads a picture file for a decal. Fails with a sentence for the user. */
 export async function readPicture(source: File) {
   if (!Object.hasOwn(ENDINGS, source.type) && source.type !== 'image/webp')
-    throw wrong('只支持 PNG、JPEG 或 WebP 图片');
+    throw wrong(paintText('只支持 PNG、JPEG 或 WebP 图片'));
   const tail = new Uint8Array(await source.slice(-65536).arrayBuffer());
   const img = new Image(),
     url = URL.createObjectURL(source);
@@ -30,7 +31,7 @@ export async function readPicture(source: File) {
   } finally {
     URL.revokeObjectURL(url);
   }
-  if (!isWholeFile(tail, source.type)) throw wrong('图片文件不完整，请重新保存或下载后再试');
+  if (!isWholeFile(tail, source.type)) throw wrong(paintText('图片文件不完整，请重新保存或下载后再试'));
   const ratio = Math.min(1, LONGEST / Math.max(img.naturalWidth, img.naturalHeight)),
     canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
@@ -42,11 +43,11 @@ export async function readPicture(source: File) {
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   let some = false;
   for (let i = 3; !some && i < data.length; i += 4) some = data[i] > 12;
-  if (!some) throw wrong('这张图片是全透明的，没有可以贴的内容');
+  if (!some) throw wrong(paintText('这张图片是全透明的，没有可以贴的内容'));
   return canvas;
 }
 /** What to tell about a picture that could not be read. */
 export const pictureFault = (error: unknown) =>
   error instanceof Error && 'said' in error
     ? error.message
-    : '无法读取图片，请选择有效的 PNG、JPEG 或 WebP';
+    : paintText('无法读取图片，请选择有效的 PNG、JPEG 或 WebP');

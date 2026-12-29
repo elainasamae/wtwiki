@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { paintPage } from './paint-shell.mjs';
+import { englishPaintPage } from './paint-english.mjs';
 import { entryPreloads } from './entry-preloads.mjs';
 const out = process.argv[2];
 assert(out, 'Supply an empty staging directory');
@@ -58,7 +59,10 @@ const [script, style] = ['.js', '.css'].map(
       .at(-1),
 );
 const html = await paintPage(await readFile('pages/paint/index.html', 'utf8'), { script, style });
-await writeFile(join(root, 'index.html'), html.replace(/<meta charset="[^"]+"\s*\/?>/i, tag => tag + early));
+const page = html.replace(/<meta charset="[^"]+"\s*\/?>/i, tag => tag + early);
+await writeFile(join(root, 'index.html'), page);
+await mkdir(join(out, 'en', 'paint'), { recursive: true });
+await writeFile(join(out, 'en', 'paint', 'index.html'), englishPaintPage(page));
 // The page itself has no .gz: nginx puts the assistant into it (wt-chat-map.conf), which a finished .gz would skip.
 for (const path of outputs)
   await writeFile(path + '.gz', gzipSync(await readFile(path), { level: 9 }));

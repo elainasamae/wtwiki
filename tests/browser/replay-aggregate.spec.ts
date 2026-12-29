@@ -90,7 +90,7 @@ for (const mobile of [false, true])
     await page.goto('/replays/?nickname=popPower');
     await page.getByRole('button', { name: '查询战绩', exact: true }).click();
     const section = page.getByRole('region', { name: '整体载具统计' });
-    await expect(section).toContainText('其中本次查询 2 局');
+    await expect(section).toContainText('本次查询已计入 2 局');
     await expect(section.locator('.replay-aggregate-totals')).toContainText('阵亡 2');
     await expect(section.locator('.replay-aggregate-totals')).toContainText('KD 2.50');
     // The per-vehicle table is collapsed until asked for.
@@ -118,6 +118,21 @@ for (const mobile of [false, true])
     );
   });
 
+test('only query battles with a score count toward the aggregate', async ({ page }) => {
+  const result = fixture();
+  result.battlePerformances = result.battlePerformances.slice(0, 1);
+  await page.route('**/api/replays?**', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('history')) return route.fulfill({ json: { battles: [] } });
+    const id = params.get('timeline');
+    return route.fulfill({ json: id ? timeline(id) : result });
+  });
+  await page.goto('/replays/?nickname=popPower&performance=1');
+  const section = page.getByRole('region', { name: '整体载具统计' });
+  await expect(section).toContainText('本站累计 1 局');
+  await expect(section).toContainText('本次查询已计入 1 / 2 局');
+});
+
 test('failed classification can retry and new query clears prior model statistics', async ({
   page,
 }) => {
@@ -137,7 +152,7 @@ test('failed classification can retry and new query clears prior model statistic
   await page.getByRole('button', { name: '查询战绩', exact: true }).click();
   const section = page.getByRole('region', { name: '整体载具统计' });
   // The automatic run fails; the button retries.
-  await expect(section).toContainText('2 局回放未完整读取，可再次补全');
+  await expect(section).toContainText('已解析 0 / 2 局 · 2 局回放未完整读取，可再次补全');
   failed = false;
   await section.getByRole('button', { name: '补全击杀分类' }).click();
   await expect(section.getByRole('button', { name: '分类解析已完成' })).toBeDisabled();

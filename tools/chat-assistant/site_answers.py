@@ -50,7 +50,8 @@ def _trees(site):
                 units[uid] = {k: v.get(k) for k in ('vehicle','requirement_id','battle_rating_ab',
                                                    'battle_rating_rb','battle_rating_sb','rank','research_rp','purchase_sl')}
                 units[uid].update(zh=names.get(uid) or v['vehicle'], country=country,kind=kind,uid=uid,group_id=v.get('group_id'),group_position=v.get('group_position'))
-                for text in {uid, v['vehicle'], names.get(uid), re.sub(r' Abrams$', '', v['vehicle'])}:
+                short_name = re.sub(r'式坦克\s*(?=[A-Za-z])', '式', names.get(uid) or '')
+                for text in {uid, v['vehicle'], names.get(uid), short_name, re.sub(r' Abrams$', '', v['vehicle'])}:
                     if text:
                         alias = _compact(text)
                         if len(alias) >= 2 and not alias.isdigit() and uid not in aliases[alias]:
@@ -135,8 +136,8 @@ def _tree_single(q,zh,previous):
         if re.search(r'路线|研发链|路径|全部|full path',q):
             answer += '\n'+' → '.join(chain[::-1]+[name])
         return answer,uid
-    if re.search(r'后续|后继|下一辆|unlocks|successor',q):
-        return name+'\n'+_following(uid,units,zh),uid
+    if re.search(_NEXT_QUERY,q):
+        return name+'\n'+_following(uid,units,zh,bool(re.search(_COST_QUERY,q))),_next_link(uid,units,q)
     if re.search(_COST_QUERY,q):
         return '**%s** · %s' % (name,_vehicle_cost(u)),uid
     mode = 'ab' if re.search(r'街机|\bab\b',q) else 'sb' if re.search(r'全真|\bsb\b',q) else 'rb'
@@ -235,7 +236,20 @@ def _feed(path):
 def _rates(q,zh):
     air=bool(re.search(r'空战|空軍|空军|\bair\b',q))
     _,ids=_find_units(q)
-    tank=bool(re.search(r'主战|主戰|坦克|单车|单辆|mbt|tank',q))
+    # The premium sample cannot establish a winner for a whole vehicle class.
+    if not ids:
+        categories = [
+            ('轻型坦克', 'light tanks', r'轻型?坦克?|輕型?坦克?|\blight tanks?\b'),
+            ('防空车', 'anti-aircraft vehicles', r'防空(?:车|車|炮|坦克|载具|战车|导弹车)|自行高炮|\b(?:spaa|anti[- ]air(?:craft)? (?:vehicles?|guns?))\b'),
+            ('坦克歼击车', 'tank destroyers', r'坦克[歼殲][击擊][车車]|坦[歼殲]|\btank destroyers?\b'),
+        ]
+        requested=[cn if zh else en for cn,en,pattern in categories if re.search(pattern,q)]
+        if requested:
+            kinds=('、' if zh else ' and ').join(requested)
+            text=(f'本站暂无{kinds}的独立胜率榜，无法确定这类载具的胜率排名。目前的单车榜只统计陆战历史模式（RB）中权重 11.7 及以上的金币车辆（含礼包车）。' if zh else
+                  f'There is no separate win-rate table for {kinds}, so this class cannot be ranked. The vehicle table only covers premium vehicles at BR 11.7+ in Ground RB, including packs.')
+            return text,''
+    tank=bool(re.search(r'主战|主戰|坦克|单车|单辆|mbt|tank|车辆|車輛|金币|金幣|礼包车|载具|premium|vehicles?',q))
     if re.search(r'各国|各系|顶级房|各阵营|by nation|top[ -]tier',q) and not tank:
         ids=[]
     view='air' if air else 'tanks' if tank or ids else 'nations'
@@ -246,10 +260,10 @@ def _rates(q,zh):
         year=month[1][:4] if month[1] else str(datetime.date.today().year)
         query['month']='%s-%02d'%(year,int(month[2]))
         url+='&month='+query['month']
-    label={'tanks':('主战坦克 12.0+','MBTs 12.0+'),'air':('空战系别','Air win rates'),
+    label={'tanks':('金币车辆 11.7+','Premium vehicles 11.7+'),'air':('空战系别','Air win rates'),
            'nations':_PAGES['winrates']}[view][0 if zh else 1]
-    link='[%s](https://wtwiki.pw/%swinrates/%s)'%(label,'' if zh else 'en/','?'+urllib.parse.urlencode(query) if query else '')
     d=_feed(url)
+    link='[%s](https://wtwikiapp.com/%swinrates/%s)'%(label,'' if zh else 'en/','?'+urllib.parse.urlencode(query) if query else '')
     if month and d['month']!=query['month']:
         return '',link
     return _rate_table(q,zh,d,view,ids),link
@@ -260,12 +274,15 @@ def _rate_table(q,zh,d,view,ids):
     air=view=='air'
     rows=[]
     if view=='tanks':
-        tanks=d.get('tanks') or {}
-        vehicles=(tanks.get('vehicles') or [])+(tanks.get('pending') or [])
+        vehicles=(d.get('premiums') or {}).get('vehicles') or []
+        title='金币车辆 11.7+ · 陆战历史 RB' if zh else 'Premium vehicles 11.7+ · Ground RB'
         for t in vehicles:
-            if t['games'] and (t['id'] in ids if ids else t['games']>=30):
-                rows.append((_display_name(t['name']),t['wins'],t['games']))
-        title='主战坦克 12.0+' if zh else 'MBT 12.0+'
+            if (t.get('br') or 0)<11.7 or not t.get('games'):
+                continue
+            if (t['id'] in ids if ids else t['games']>=30):
+                rows.append((_display_name(t['name'] if zh else t.get('english') or t['name']),t['wins'],t['games']))
+        if not rows:
+            return title+' · '+date+('\n没有符合条件的样本。' if zh else '\nNo matching samples.')
         if not ids:
             title+=(' · 至少 30 次出击' if zh else ' · 30+ spawns')
             rows=rows[:10]
@@ -463,32 +480,45 @@ def _speed(uid,zh,mode):
     return mode.upper()+' · '+'，'.join(parts) if parts else ''
 
 
-def _following(uid,units,zh):
-    u=units[uid]
-    folder=u.get('group_id')
-    peers=[v for v in units.values() if folder and v.get('group_id')==folder and v['country']==u['country'] and v['kind']==u['kind']]
-    first=min(peers,key=lambda v:v.get('group_position') or 999) if peers else None
+_NEXT_QUERY = (r'后续|後續|后继|下(?:一)?(?:辆|輛|台|架|艘|款|个载具|个要研|个研发|个是|个车|个飞机)|往下研发|接下来(?:要|该)?研发|'
+               r'(?:后面|之后|后)(?:的|要|该|再|接着)?(?:研[发發]|解锁|是哪|是什么|一辆|一台|一架|载具|车|飞机|坦克)|'
+               r'\bunlocks\b|\bsuccessors?\b|\bnext\s+(?:vehicle|tank|plane|aircraft|ship)\b|comes? (?:right )?after')
+
+
+def _successors(uid,units):
+    unit=units[uid]
+    folder=unit.get('group_id')
+    direct, outside=[], []
+    for v in units.values():
+        if v['country']!=unit['country'] or v['kind']!=unit['kind']:
+            continue
+        req=v.get('requirement_id')
+        if req==uid:
+            direct.append(v)
+        elif folder and req==folder:
+            outside.append(v)
+    return direct, outside
+
+
+def _following(uid,units,zh,cost=False):
+    direct,outside=_successors(uid,units)
     def display(v):
-        return '%s (BR %s)'%(_unit_name(v,zh),v['battle_rating_rb'])
-    def after(req):
-        return [v for v in units.values() if v.get('requirement_id')==req and v['country']==u['country'] and v['kind']==u['kind']]
-    direct=after(uid)
-    outside=after(folder) if folder else []
+        name='%s (BR %s)'%(_unit_name(v,zh),v['battle_rating_rb'])
+        return name+' · '+_vehicle_cost(v) if cost else name
     lines=[]
-    if len(peers)>1:
-        lines.append(('%s 在 %s 载具组内。' if zh else '%s is in the %s folder.')%(_unit_name(u,zh),_unit_name(first,zh)))
     if direct:
         lines.append(('直接后续为 ' if zh else 'Direct successor: ')+' / '.join(map(display,direct)))
     if outside:
-        following=' / '.join(map(display,outside))
-        if len(outside)==1:
-            next_rows=after(outside[0]['uid'])
-            if next_rows:
-                following+=' → '+' / '.join(map(display,next_rows))
-        lines.append(('组后研发顺序为 ' if zh else 'After the folder: ')+following)
-    if not direct and not outside:
-        lines.append('当前版本未列出后续研发载具。' if zh else 'No subsequent research vehicle is listed in this release.')
-    return '\n'.join(lines)
+        lines.append(('载具组之后可研发 ' if zh else 'After the folder: ')+' / '.join(map(display,outside)))
+    return '\n'.join(lines) or ('当前版本未列出后续研发载具。' if zh else 'No subsequent research vehicle is listed in this release.')
+
+
+def _next_link(uid,units,q):
+    if re.search(_NEXT_QUERY,q):
+        direct,outside=_successors(uid,units)
+        if len(direct)+len(outside)==1:
+            return (direct or outside)[0]['uid']
+    return uid
 
 
 def _ammo_link(q,zh):
@@ -510,7 +540,7 @@ def _intents(q):
         ('penetration',r'穿深|穿甲能力|penetration'),
         ('range',r'射程|missile range|\brange\b'),
         ('map',r'(?:陆战|空战|地面|所有|哪些|列表|有什么).*地图|地图.*(列表|哪些|多少|有哪)|\b(?:ground|air) maps\b|\b(?:what|which|list)\b.*\bmaps\b'),
-        ('tree',r'(?<![a-z])br(?![a-z])|战斗权重|分房|权重|前置|先研发|研发链|研发路线|后续载具|后继|下一辆|battle rating|prerequisite|before.*research|最大速度|极速|最高速度|top speed|max(?:imum)? speed|successor|下一个载具|'+_COST_QUERY),
+        ('tree',_NEXT_QUERY+r'|(?<![a-z])br(?![a-z])|战斗权重|分房|权重|前置|先研发|研发链|研发路线|battle rating|prerequisite|before.*research|最大速度|极速|最高速度|top speed|max(?:imum)? speed|successor|下一个载具|'+_COST_QUERY),
     ]
     # Broad prompts such as "What is ... and which maps ..." start before
     # the actual map question. Use the topic word to order answers and links.
@@ -583,7 +613,7 @@ def _grounded(session,message,language):
 
 def _tree_answer(q,zh,previous):
     units,ids=_find_units(q)
-    if not ids and previous and re.search(r'它的|该车|这辆|\bits (?:br|prerequisite)|^(那|它|前置|后续|历史|街机|全真|what about|and |rb|ab|sb)',q) and not re.search(r'[a-z][\w-]*\d',q):
+    if not ids and previous and re.search(_NEXT_QUERY+r'|它的|该车|这辆|\bits (?:br|prerequisite)|^(那|它|前置|后续|历史|街机|全真|what about|and |rb|ab|sb)',q) and not re.search(r'[a-z][\w-]*\d',q):
         ids=[previous] if previous in units else []
     if len(ids)!=1:
         return _tree_single(q,zh,None)
@@ -599,13 +629,15 @@ def _tree_answer(q,zh,previous):
     if match:=re.search(r'前置|前面|前一|之前|先研发|prerequisite|before|先研|解锁路线|研发路线|研发链',q):
         text,_=_tree_single(q,zh,uid)
         parts.append((match.start(),text.removeprefix(label).strip().removeprefix('的').replace('requires **','Requires **',1)))
-    if match:=re.search(r'后续|后继|下一辆|下一个载具|unlocks|successor',q):
-        parts.append((match.start(),_following(uid,units,zh)))
-    if match:=re.search(_COST_QUERY,q):
-        parts.append((match.start(),_vehicle_cost(unit)))
+    next_step=re.search(_NEXT_QUERY,q)
+    cost=re.search(_COST_QUERY,q)
+    if next_step:
+        parts.append((next_step.start(),_following(uid,units,zh,bool(cost))))
+    elif cost:
+        parts.append((cost.start(),_vehicle_cost(unit)))
     if not parts:
         return _tree_single(q,zh,uid)
-    return '**'+label+'**\n'+'\n'.join(text for _,text in sorted(parts)),uid
+    return '**'+label+'**\n'+'\n'.join(text for _,text in sorted(parts)),_next_link(uid,units,q)
 
 
 

@@ -1,6 +1,7 @@
 import { uiText } from './site-language';
 import { useEffect, useState } from 'react';
 import { ExternalLink, UserRound } from 'lucide-react';
+import { inSiteLanguage, officialSiteUrl } from './official-site';
 import './official-player-profile.css';
 
 type Profile = {
@@ -12,22 +13,23 @@ type Profile = {
   fetchedAt: string;
 };
 
-function officialUrl(value: unknown, kind: 'avatar' | 'source' | 'squadron', nickname?: string): string | undefined {
+function officialUrl(value: unknown, kind: 'avatar' | 'squadron'): string | undefined {
   if (typeof value !== 'string') return;
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash || url.hostname !== (kind === 'avatar' ? 'avatars.warthunder.com' : 'warthunder.com')) return;
     if (kind === 'avatar' && /^\/img\/[^/]+$/.test(url.pathname) && !url.search) return url.href;
-    if (kind === 'squadron' && /^\/zh\/community\/claninfo\/[^/]+\/?$/.test(url.pathname) && !url.search) return url.href;
-    if (kind === 'source' && url.pathname === '/zh/community/userinfo/' && url.searchParams.get('nick') === nickname && [...url.searchParams.keys()].length === 1) return url.href;
+    // The server reads the Chinese page; visitors get the squadron's page in their own language.
+    if (kind === 'squadron' && /^\/zh\/community\/claninfo\/[^/]+\/?$/.test(url.pathname) && !url.search) return inSiteLanguage(url.href);
   } catch { /* Ignore malformed upstream links. */ }
 }
 // Keying the request view removes the previous identity before the next effect runs.
-export function OfficialPlayerProfile({ nickname }: { nickname: string }) {
-  return nickname ? <ProfileRequest key={nickname} nickname={nickname} /> : null;
+/** `missing`: the page found nothing under this nickname, so without a profile the card would only suggest it exists. */
+export function OfficialPlayerProfile({ nickname, missing = false }: { nickname: string; missing?: boolean }) {
+  return nickname ? <ProfileRequest key={nickname} nickname={nickname} missing={missing} /> : null;
 }
 
-function ProfileRequest({ nickname }: { nickname: string }) {
+function ProfileRequest({ nickname, missing }: { nickname: string; missing: boolean }) {
   const [state, setState] = useState<{ status: 'loading' | 'available' | 'unavailable'; profile?: Profile }>({ status: 'loading' });
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
@@ -52,12 +54,20 @@ function ProfileRequest({ nickname }: { nickname: string }) {
 
   const profile = state.profile;
   const avatar = officialUrl(profile?.avatarUrl, 'avatar');
-  const source = officialUrl(profile?.sourceUrl, 'source', nickname) ?? `https://warthunder.com/zh/community/userinfo/?nick=${encodeURIComponent(nickname)}`;
+  const source = officialSiteUrl(`/community/userinfo/?${new URLSearchParams({ nick: nickname })}`);
   const group = profile?.squadron;
   const squadron = group && typeof group.tag === 'string' && (group.name == null || typeof group.name === 'string')
     ? group : null;
   const squadronUrl = officialUrl(squadron?.url, 'squadron');
   const synced = profile && Number.isFinite(Date.parse(profile.fetchedAt)) ? new Date(profile.fetchedAt) : null;
+  // "Not available" next to a nickname that has no battles reads as a fault of the official site.
+  if (missing && !profile) return null;
+  if (!profile)
+    return (
+      <p className="official-profile-link" aria-label={uiText("官网公开资料")} aria-busy={state.status === 'loading'}>
+        <a href={source} target="_blank" rel="noopener noreferrer">{uiText("查看官网 ")}<ExternalLink size={12} aria-hidden="true" /></a>
+      </p>
+    );
   return (
     <section className="official-profile" aria-label={uiText("官网公开资料")} aria-busy={state.status === 'loading'}>
       <div className="official-profile-avatar">

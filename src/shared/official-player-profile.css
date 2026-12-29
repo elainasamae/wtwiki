@@ -12,3 +12,12 @@
 .official-profile a { color: inherit; text-underline-offset: 3px; }
 .official-profile-source a { display: inline-flex; gap: 4px; align-items: center; }
 @media (max-width: 520px) { .official-profile { gap: 12px; padding: 14px; } .official-profile-avatar { width: 48px; height: 48px; flex-basis: 48px; } .official-profile-heading { gap: 4px 12px; } .official-profile-source { align-items: flex-start; gap: 8px; flex-direction: column; } }
+.official-profile-link {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.official-profile-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -1,4 +1,6 @@
-import { localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
+import { mountFinder } from '../shared/vehicle-finder';
+import '../shared/player-tools.css';
+import { localizedSiteHref, uiText } from '../shared/site-language';
 import { StrictMode, useSyncExternalStore } from 'react';
 import { renderSite } from '../shared/render-site';
 import { ArrowUpRight, Crosshair, Database, Film, Map as MapIcon, Paintbrush, Radar, ShieldCheck, UserRound } from 'lucide-react';
@@ -12,10 +14,8 @@ const tools = [
   { href: '/map/', title: '战场地图', description: '陆战地图、占领据点、出生点与网格', icon: MapIcon },
   { href: '/missiles/', title: '导弹弹道', description: '导弹弹道计算、射程对比与三维模拟', icon: Radar },
   { href: '/models/', title: '载具模型', description: '预览地面车辆、飞机和直升机的三维模型', icon: Crosshair },
-  // The workshop has Chinese texts only and one address, so only the Simplified Chinese page links to it.
-  ...(siteLanguage === 'zh'
-    ? [{ href: '/paint/', title: '3D 涂装绘画', description: '在载具三维模型上绘画、贴花，导出涂装包', icon: Paintbrush }]
-    : []),
+  // The workshop has Chinese and English editions.
+  { href: '/paint/', title: '涂装工坊', description: '在载具三维模型上绘画、贴花，导出涂装包', icon: Paintbrush },
   { href: '/gamedata/', title: '拆包数据', description: '弹药参数、载具数据、飞行模型与爆反', icon: Database },
   { href: '/blacklist/', title: 'UID 黑名单', description: '战雷玩家 UID 查询、名单与添加申请', icon: ShieldCheck },
   { href: '/account/', title: '账户', description: '登录、注册与权限管理', icon: UserRound },
@@ -53,6 +53,7 @@ function HomePage() {
             rel="noopener noreferrer"
           >{uiText("GitHub 开源代码")}<ArrowUpRight size={15} aria-hidden="true" /></a>
         </header>
+        <div className="home-finder" ref={mountFinder} />
         <div className="home-board">
           <MarketTile />
           <GainersTile />

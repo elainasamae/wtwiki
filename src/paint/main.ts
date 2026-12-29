@@ -1,3 +1,6 @@
+import {controlsForStudio,environment,say} from './studio';
+import {previewSkin} from './user-skins';
+import { englishWorkshop, paintText } from './language';
 import * as T from 'three';
 import type { Zippable } from 'fflate';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -108,6 +111,15 @@ const status = get('status'),
   rough = get<HTMLInputElement>('rough'),
   /** The rubber has its own: what was painted thin is mostly meant to go at once. */
   rub = get<HTMLInputElement>('rub');
+const languageLink = document.querySelector<HTMLAnchorElement>('#paint-language');
+if (languageLink) {
+  languageLink.href = (englishWorkshop ? '/paint/' : '/en/paint/') + location.search + location.hash;
+  languageLink.onclick = () => {
+    try {
+      localStorage.setItem('wt-site-language', englishWorkshop ? 'zh' : 'en');
+    } catch { /* The selected language still has its own URL. */ }
+  };
+}
 const requested = new URLSearchParams(location.search).get('vehicle') ?? '';
 const id = Object.hasOwn(vehicles, requested) ? (requested as keyof typeof vehicles) : 'ussr_2s38';
 // A link to a vehicle that is not there opens the usual one, and the address says so.
@@ -116,12 +128,42 @@ if (unknown) window.history.replaceState(null, '', location.pathname);
 const vehicle = vehicles[id],
   { skins } = vehicle,
   /** Where one can paint, for the messages. */
-  surfaces = skins ? '机身' : '车体、炮塔或主炮',
-  aboard = skins ? '机上' : '车上',
+  surfaces = skins ? paintText('机身') : paintText('车体、炮塔或主炮'),
+  aboard = skins ? paintText('机上') : paintText('车上'),
   /** Phones have little memory for textures. */
   small =
     matchMedia('(pointer: coarse)').matches ||
     ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) < 8;
+// Said on the stage from the start, whether the model comes or not, until the user closes it or begins to work there.
+if (unknown) {
+  const note = document.createElement('p'),
+    shut = document.createElement('button'),
+    asked = [...requested.trim()];
+  note.className = 'paint-missing';
+  note.setAttribute('role', 'status');
+  note.append(
+    paintText('没有找到载具 ') +
+      (asked.length > 40 ? asked.slice(0, 39).join('') + '…' : asked.join('')) +
+      paintText('，已打开 ') +
+      vehicle.name,
+  );
+  shut.type = 'button';
+  shut.title = paintText('关闭');
+  shut.setAttribute('aria-label', paintText('关闭'));
+  shut.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close" /></svg>';
+  shut.onclick = () => note.remove();
+  note.append(shut);
+  // Below the chip of a locked part where both are there.
+  get('lockChip').after(note);
+  // Before the stroke, which keeps its events to itself.
+  stage.addEventListener(
+    'pointerdown',
+    () => {
+      if (stage.dataset.state === 'ready') note.remove();
+    },
+    { capture: true },
+  );
+}
 // Bindings from geometry/<model>/materials.json are specific to each GLB revision.
 const bindings: Record<string, Part> = vehicle.bindings;
 // A painting is kept as a draft in this browser. Only where that fails, leaving the page loses the work since the last export.
@@ -135,7 +177,7 @@ const unsaved = () => history.length > 0 && history.at(-1) !== exported;
 const draftNotice = document.createElement('p'),
   rescue = document.createElement('button');
 rescue.type = 'button';
-rescue.textContent = '下载工程文件';
+rescue.textContent = paintText('下载工程文件');
 draftNotice.className = 'paint-warning';
 draftNotice.setAttribute('role', 'status');
 draftNotice.hidden = true;
@@ -144,7 +186,7 @@ function draftStatus(message: string, failed = false) {
   draftNotice.textContent = message;
   draftNotice.hidden = !message;
   if (failed) {
-    draftNotice.append(rescue, ' 含撤销和清空前的记录');
+    draftNotice.append(rescue, paintText(' 含撤销和清空前的记录'));
     draftNotice.scrollIntoView({ block: 'nearest' });
   }
 }
@@ -178,6 +220,8 @@ function keepTools() {
     /* no storage: they start anew next time */
   }
 }
+// Wings are large; a size kept from an aircraft would not fit a narrower slider.
+if (skins) size.max = '200';
 try {
   const last = JSON.parse(sessionStorage.getItem(KEPT) ?? '{}') as Record<string, string | boolean>;
   for (const input of kept) {
@@ -188,10 +232,20 @@ try {
 } catch {
   /* no storage: they start anew */
 }
-// The model takes a while to load; what stands beside the slider must not wait for it.
-get('value').textContent = size.value + ' cm';
+// The model takes a while to load, or never comes: what stands beside a slider is what it is set to, kept or not.
+for (const [input, label, unit] of [
+  [size, 'value', ' cm'],
+  [opacity, 'opacityText', '%'],
+  [softness, 'softText', '%'],
+  [rough, 'roughText', '%'],
+  [rub, 'rubText', '%'],
+] as const) {
+  input.oninput = () => (get(label).textContent = input.value + unit);
+  input.oninput(new Event('input'));
+}
 get<HTMLInputElement>('hex').value = color.value.toUpperCase();
 setupPicker(id, change);
+const studio=controlsForStudio(id,change);
 /** Opens another vehicle. The painting of this one stays as its draft; where that is impossible, the user is asked. */
 async function change(next: string) {
   const page = document.querySelector<HTMLElement>('.paint-app')!;
@@ -210,7 +264,7 @@ async function switchTo(next: string) {
   let stays = await until(1000);
   if (keep && stays === undefined) {
     // A slow computer may take a while for large pictures; that is no reason to lose anything.
-    status.textContent = '正在保存草稿，稍等…';
+    status.textContent = paintText('正在保存草稿，稍等…');
     stays = (await until(30000)) ?? false;
   }
   if (!stays && unsaved()) {
@@ -277,31 +331,56 @@ for (const dialog of document.querySelectorAll<HTMLDialogElement>('.paint-dialog
   for (const box of [panel, ...panel.children]) watch.observe(box);
 }
 get('guide').onclick = () => get<HTMLDialogElement>('help').showModal();
-document.title = vehicle.name + ' 涂装工坊 | WTWIKI';
-get('notice').textContent = '正在加载 ' + vehicle.name;
-status.textContent = '正在加载 ' + vehicle.name + ' 外观模型…';
+// What fingers do, beside the mouse and the keys; on a touch screen first.
+{
+  const keys = document.querySelector('#help .paint-keys')!,
+    heading = keys.previousElementSibling!,
+    title = document.createElement('h3'),
+    list = document.createElement('dl');
+  title.textContent = paintText('触屏');
+  list.className = 'paint-keys';
+  for (const [what, how] of [
+    [paintText('绘制、放置贴花'), paintText('单指拖动或点按')],
+    [paintText('转动车辆'), paintText('选“转动”工具后单指拖动')],
+    [paintText('缩放'), paintText('双指张合，用哪个工具都可以')],
+    [paintText('平移'), paintText('双指一起拖动')],
+    [paintText('贴花大小、角度'), paintText('选中后调面板里的“宽度”“旋转”')],
+  ]) {
+    const term = document.createElement('dt'),
+      meaning = document.createElement('dd');
+    term.textContent = what;
+    meaning.textContent = how;
+    list.append(term, meaning);
+  }
+  heading.textContent = paintText('鼠标和键盘');
+  if (matchMedia('(pointer: coarse)').matches) heading.before(title, list);
+  else keys.after(title, list);
+}
+document.title = vehicle.name + paintText(' 涂装工坊 | WTWIKI');
+get('notice').textContent = paintText('正在加载 ') + vehicle.name;
+status.textContent = paintText('正在加载 ') + vehicle.name + paintText(' 外观模型…');
 document.querySelectorAll('#help code').forEach((el) => {
   if (el.textContent === 'WTWIKI_2S38') el.textContent = vehicle.folder;
 });
 if (skins) {
-  get('linked').closest('label')!.title = '画一处，用同一块贴图的其他部件也会带上同样的图案';
+  get('linked').closest('label')!.title = paintText('画一处，用同一块贴图的其他部件也会带上同样的图案');
   get('helpParts').textContent =
-    '机身、机翼的每一侧大多可以单独画。旋翼、挂架等几处共用一块贴图的部件，打开“同款部件一起涂”可以画。玻璃不能上色。';
+    paintText('机身、机翼的每一侧大多可以单独画。旋翼、挂架等几处共用一块贴图的部件，打开“同款部件一起涂”可以画。玻璃不能上色。');
 }
 get<HTMLAnchorElement>('live').href =
   'https://live.warthunder.com/feed/camouflages/?lang=en&vehicle=' + id;
 function partLabel(part: string) {
   if (skins) return aircraftPart(part, skins);
-  if (part.endsWith('_body')) return '车体';
-  if (part.endsWith('_turret')) return '炮塔';
-  if (part.endsWith('_gun')) return '主炮';
-  if (part.includes('mount')) return '武器支架';
-  if (part.endsWith('_armor_mod')) return '附加装甲包';
-  if (part.endsWith('_armor')) return '装甲组件';
-  if (/_body_add(armou?r)?$/.test(part)) return '车体附加装甲';
-  if (/_turret_add(armou?r)?$/.test(part)) return '炮塔附加装甲';
-  if (part.endsWith('_dorchester')) return '多切斯特装甲';
-  if (part.endsWith('_net')) return '装甲网';
+  if (part.endsWith('_body')) return paintText('车体');
+  if (part.endsWith('_turret')) return paintText('炮塔');
+  if (part.endsWith('_gun')) return paintText('主炮');
+  if (part.includes('mount')) return paintText('武器支架');
+  if (part.endsWith('_armor_mod')) return paintText('附加装甲包');
+  if (part.endsWith('_armor')) return paintText('装甲组件');
+  if (/_body_add(armou?r)?$/.test(part)) return paintText('车体附加装甲');
+  if (/_turret_add(armou?r)?$/.test(part)) return paintText('炮塔附加装甲');
+  if (part.endsWith('_dorchester')) return paintText('多切斯特装甲');
+  if (part.endsWith('_net')) return paintText('装甲网');
   return part.replaceAll('_', ' ').toUpperCase();
 }
 const layers = new Map<Part, Layer>();
@@ -401,7 +480,7 @@ function dress(mat: T.MeshStandardMaterial, part: Part, shade: boolean, home?: '
       const place = 'float coverage = clamp(';
       const twice = 'vExteriorCloth * 2.0 - 0.5';
       if (![place, twice].every((text) => shader.fragmentShader.includes(text)))
-        throw wrong('模型着色器已更新');
+        throw wrong(paintText('模型着色器已更新'));
       shader.uniforms.baseLay = baseLay;
       shader.fragmentShader =
         'uniform vec2 baseLay;\n' +
@@ -527,14 +606,14 @@ async function start() {
   });
   // Asked for while the model loads. Without an answer there are no drafts, and leaving the page asks first.
   const stored = store.load().catch(() => {
-    draftStatus('浏览器无法读取草稿 · 请在离开前下载工程文件或导出涂装');
+    draftStatus(paintText('浏览器无法读取草稿 · 请在离开前下载工程文件或导出涂装'));
     return undefined;
   });
   const special = Object.hasOwn(pinned, id);
   const armor = Object.hasOwn(armorModels, id)
     ? (armorModels as Record<string, { source: string; file: string; refits: Refit[] }>)[id]
     : undefined;
-  if (armor && armor.source !== vehicle.file) throw wrong('防护改装模型版本不匹配');
+  if (armor && armor.source !== vehicle.file) throw wrong(paintText('防护改装模型版本不匹配'));
   const editSize = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
   const cacheKey = preparationKey(armor?.file ?? vehicle.file, editSize, bindings);
   const prepared = !skins ? readPrepared(cacheKey) : undefined;
@@ -566,7 +645,7 @@ async function start() {
   for (const mat of materials) openPart(bindings[mat.name]);
   for (const sheet of textures.values()) allot(renderer, sheet);
   if (layers.size !== new Set(Object.values(bindings)).size)
-    throw wrong('模型材质已更新，请检查贴图映射');
+    throw wrong(paintText('模型材质已更新，请检查贴图映射'));
   model.updateMatrixWorld(true);
   // Every modification can be fitted, removed and painted by itself.
   const refits = (armor?.refits ?? []).map(({ id, name }, i) => {
@@ -579,7 +658,7 @@ async function start() {
     row.querySelector('span')!.textContent = name;
     // A net would only cover what is to be painted.
     fitted.checked = id !== 'camouflage_net';
-    only.title = '只画' + name;
+    only.title = paintText('只画') + name;
     only.setAttribute('aria-label', only.title);
     return { id, name, fitted, only, bit: 1 << i };
   });
@@ -750,12 +829,12 @@ async function start() {
     }
     if (!layout) await new Promise<void>(resolve => setTimeout(resolve, 0));
     get('atlasInfo').textContent = atlas
-      ? '独立 UV · ' +
+      ? paintText('独立 UV · ') +
         atlas.patches.length +
-        ' 个绘制区域 · 编辑密度 ' +
+        paintText(' 个绘制区域 · 编辑密度 ') +
         Math.round(atlas.scale * 100) +
         '%'
-      : '独立 UV 空间不足 · 使用原始迷彩坐标';
+      : paintText('独立 UV 空间不足 · 使用原始迷彩坐标');
     get('trimRow').hidden = !atlas;
     get<HTMLInputElement>('trimSpill').onchange = () => {
       clearReview();
@@ -783,7 +862,7 @@ async function start() {
         chosen = undefined;
         setLock();
       }
-      status.textContent = (refit.fitted.checked ? '已装上' : '已卸下') + refit.name;
+      status.textContent = (refit.fitted.checked ? paintText('已装上') : paintText('已卸下')) + refit.name;
       showZone();
       zone.title = '';
       update();
@@ -837,7 +916,8 @@ async function start() {
     light.position.set((x / level) * 5, 6, (z / level) * 5);
     light.updateMatrixWorld();
   };
-  scene.add(model, light, new T.HemisphereLight(0xffffff, 0xc3c9da, 2.1));
+  const skyLight=new T.HemisphereLight(0xffffff,0xc3c9da,2.1);
+  scene.add(model,light,skyLight);
   if (skins) {
     // Wings are looked at from below as well.
     const glow = new T.DirectionalLight(0xffffff, 1.7);
@@ -864,13 +944,13 @@ async function start() {
     preview = get<HTMLInputElement>('preview');
   const second = camera.clone();
   const descriptions = {
-    mirror: '两侧共用 · 不能单独画',
-    shared: '多处共用 · 不能单独画',
-    single: '独立区域 · 适合文字',
-    unknown: '边缘 · 无法判断',
+    mirror: paintText('两侧共用 · 不能单独画'),
+    shared: paintText('多处共用 · 不能单独画'),
+    single: paintText('独立区域 · 适合文字'),
+    unknown: paintText('边缘 · 无法判断'),
   };
   const zone = get('zone');
-  function showZone(text = '移到模型上查看落笔位置', kind: keyof typeof descriptions = 'unknown') {
+  function showZone(text = paintText('移到模型上查看落笔位置'), kind: keyof typeof descriptions = 'unknown') {
     if (zone.textContent !== text) zone.textContent = text;
     zone.dataset.kind = kind;
   }
@@ -932,6 +1012,38 @@ async function start() {
     painter.render(move);
   }
   controls.addEventListener('change', () => render('view'));
+  const previewEnv=environment(scene,light,skyLight,grid,box);
+  studio.select.disabled=false;
+  studio.select.onchange=()=>{previewEnv.apply(Number(studio.select.value));render()};
+  async function previewLocal(files:File[]){
+    studio.files.disabled=true;
+    status.textContent=say('正在加载本地涂装…','Loading local skin…');
+    try{
+      await previewSkin(files,model,bindings,name=>camouflage(vehicle,name),Number(studio.select.value));
+      status.textContent=say('预览未更改当前草稿。','Your draft is unchanged.');
+    }catch(error){
+      status.textContent=error instanceof Error?error.message:say('预览失败','Preview failed');
+    }finally{studio.files.disabled=false}
+  }
+  studio.files.disabled=false;
+  studio.files.onclick=()=>{
+    const dialog=document.createElement('dialog');
+    dialog.className='paint-dialog studio-files';
+    const info=document.createElement('p');
+    info.textContent=say('先选择对应载具，再打开一套 WT Live 涂装。文件只在本机预览。','Select the matching vehicle first. Preview one WT Live skin on this device only.');
+    dialog.append(info);
+    for(const folder of [false,true]){
+      const button=document.createElement('button'),input=document.createElement('input');
+      button.textContent=folder?say('UserSkins 文件夹','UserSkins folder'):say('ZIP 或贴图文件','ZIP or textures');
+      input.type='file';input.multiple=true;input.hidden=true;
+      if(folder)input.setAttribute('webkitdirectory','');else input.accept='.zip,.blk,.tga,.dds,.jpg,.jpeg,.png';
+      input.onchange=()=>{const files=Array.from(input.files||[]);if(files.length){dialog.close();void previewLocal(files)}};
+      button.onclick=()=>input.click();dialog.append(button,input);
+    }
+    const close=document.createElement('button');close.textContent=say('取消','Cancel');close.onclick=()=>dialog.close();
+    dialog.append(close);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+  };
+
   get('cover').disabled = false;
   get('cover').onclick = async () => {
     await baseReady();
@@ -993,7 +1105,7 @@ async function start() {
       ctx.drawImage(canvas, 0, 0, width, height);
       output.toBlob((blob) => {
         if (!blob) {
-          status.textContent = '封面生成失败';
+          status.textContent = paintText('封面生成失败');
           return;
         }
         const link = document.createElement('a');
@@ -1001,10 +1113,10 @@ async function start() {
         link.download = vehicle.folder + '_cover.png';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-        status.textContent = '已生成封面 · 1920 × 1080';
+        status.textContent = paintText('已生成封面 · 1920 × 1080');
       });
     } finally {
-      grid.visible = true;
+      grid.visible = studio.select.value === "0";
       highlight.value = show;
       lit.value = dimmed;
       renderer.setSize(oldSize.x, oldSize.y, false);
@@ -1093,14 +1205,14 @@ async function start() {
     b.addEventListener('click', () => {
       mode = i;
       get('brushBox').hidden = mode > 1;
-      get('brushTitle').textContent = mode ? '橡皮擦' : '画笔';
+      get('brushTitle').textContent = mode ? paintText('橡皮擦') : paintText('画笔');
       for (const row of ['inkRow', 'opacityRow', 'softRow', 'roughRow'])
         get(row).hidden = mode === 1;
       get('baseRow').hidden = mode === 1 || !homes.size;
       get('camoBox').hidden = mode !== 0 || !homes.size;
       get('rubRow').hidden = mode !== 1;
       get('turnBox').hidden = mode !== 2;
-      if (mode === 3 && !decals.length) status.textContent = '请先添加文字或图片';
+      if (mode === 3 && !decals.length) status.textContent = paintText('请先添加文字或图片');
       tools.forEach((el) => el.setAttribute('aria-pressed', String(b === el)));
       syncDecals(false);
       showTool();
@@ -1110,9 +1222,9 @@ async function start() {
     canvas.style.cursor =
       choosing && mode > 1 ? 'pointer' : ['crosshair', 'crosshair', 'grab', 'move'][mode];
     if (!choosing) return;
-    get('lockName').textContent = mode > 1 ? '点选部件' : '在部件上直接画';
+    get('lockName').textContent = mode > 1 ? paintText('点选部件') : paintText('在部件上直接画');
     status.textContent =
-      (mode > 1 ? '点一下' + aboard + '的部件' : '在部件上直接落笔') + '，之后只会画在它上面';
+      (mode > 1 ? paintText('点一下') + aboard + paintText('的部件') : paintText('在部件上直接落笔')) + paintText('，之后只会画在它上面');
   }
   const swatches = get('swatches');
   const code = get<HTMLInputElement>('hex');
@@ -1172,41 +1284,29 @@ async function start() {
     swatches.append(b);
   }
   color.oninput(new Event('input'));
-  // Wings are large.
-  if (skins) size.max = '200';
-  size.oninput = () => {
-    get('value').textContent = size.value + ' cm';
-  };
-  size.oninput(new Event('input'));
-  for (const input of [opacity, softness, rough, rub]) {
-    input.oninput = () => {
-      get(input.id + 'Text').textContent = input.value + '%';
-    };
-    input.oninput(new Event('input'));
-  }
   function warnings() {
     if (!armor) return;
     const active = setup();
     const notices = new Set<string>();
     const change = ({ name, fitted }: (typeof refits)[number]) =>
-      (fitted.checked ? '卸下' : '装上') + name;
+      (fitted.checked ? paintText('卸下') : paintText('装上')) + name;
     function note(surface: SurfaceState | undefined, name: string) {
       if (!surface) return;
-      if (!(surface.mountedIn & active)) notices.add(name + '所在部件已拆下或替换');
-      else if (!(surface.visibleIn & active)) notices.add(name + '在落笔视角被遮挡');
+      if (!(surface.mountedIn & active)) notices.add(name + paintText('所在部件已拆下或替换'));
+      else if (!(surface.visibleIn & active)) notices.add(name + paintText('在落笔视角被遮挡'));
       else
         for (const [i, refit] of refits.entries()) {
           const other = toggled(active, i);
           // What belongs to a modification naturally goes with it.
           if (surface.visibleIn & other || (refit.fitted.checked && !(surface.mountedIn & other)))
             continue;
-          notices.add(name + change(refit) + '后可能不可见');
+          notices.add(name + change(refit) + paintText('后可能不可见'));
         }
     }
-    for (const d of decals) note(d.placement?.surface, '贴花 ' + d.id + ' ');
+    for (const d of decals) note(d.placement?.surface, paintText('贴花 ') + d.id + ' ');
     for (let i = history.length - 1; i >= 0 && !history[i].clear; i--) {
       const a = history[i];
-      if ('cover' in a && !a.erase) note(a.surface, '部分笔迹');
+      if ('cover' in a && !a.erase) note(a.surface, paintText('部分笔迹'));
     }
     get('warnings').textContent = [...notices].join('。');
   }
@@ -1360,25 +1460,27 @@ async function start() {
     update();
     const reached = [...stroke.copy!.cover.values()].some(({ texels }) => texels.length);
     status.textContent =
-      (stroke.erase ? '已擦除' : '已绘制') +
+      (stroke.erase ? paintText('已擦除') : paintText('已绘制')) +
       (!reached
-        ? ' · 另一侧这里不能单独上色，未同步'
+        ? paintText(' · 另一侧这里不能单独上色，未同步')
         : stroke.copy!.share < 1
-          ? ' · 另一侧部分同步，部分位置没有对应漆面'
+          ? paintText(' · 另一侧部分同步，部分位置没有对应漆面')
           : missed?.size
-            ? ' · 另一侧已同步可绘部分'
-            : ' · 另一侧已同步');
+            ? paintText(' · 另一侧已同步可绘部分')
+            : paintText(' · 另一侧已同步'));
   }
   /** Why nothing is painted at a place whose texture shows elsewhere too, and what to do. */
-  function refusal(kind: string, point: T.Vector3, normal: T.Vector3, name = '这里') {
-    const free = '打开“同款部件一起涂”可以画';
-    if (kind !== 'mirror') return name + '的贴图多处共用 · ' + free;
+  function refusal(kind: string, point: T.Vector3, normal: T.Vector3, name = paintText('这里')) {
+    const free = paintText('打开“同款部件一起涂”可以画');
+    if (kind !== 'mirror') return name + paintText('的贴图多处共用 · ') + free;
     const found = isSide(normal) && sides.nearest(point, normal, setup());
     return (
       name +
-      '两侧共用贴图，画了会反着出现在另一侧 · ' +
+      paintText('两侧共用贴图，画了会反着出现在另一侧 · ') +
       (found
-        ? `向${skins ? '机' : '车'}${found.toward > 0 ? '头' : '尾'}约 ${found.metres.toFixed(1)} 米可以单独画，或`
+        ? englishWorkshop
+          ? `Move about ${found.metres.toFixed(1)} m toward the ${found.toward > 0 ? 'front' : 'rear'} to paint separately, or `
+          : `向${skins ? '机' : '车'}${found.toward > 0 ? '头' : '尾'}约 ${found.metres.toFixed(1)} 米可以单独画，或`
         : '') +
       free
     );
@@ -1554,11 +1656,11 @@ async function start() {
   }
   get('baseFill').onclick = () => {
     if (busy() || base === color.value) return;
-    changeBase(color.value, '整车底色已换成 ' + color.value.toUpperCase() + ' · 再往上画斑块');
+    changeBase(color.value, paintText('整车底色已换成 ') + color.value.toUpperCase() + paintText(' · 再往上画斑块'));
   };
   get('baseBack').onclick = () => {
     if (busy() || !base) return;
-    changeBase('', '已恢复原来的迷彩底色');
+    changeBase('', paintText('已恢复原来的迷彩底色'));
   };
   get('baseRow').hidden = get('camoBox').hidden = !homes.size;
   const camoPanel = homes.size
@@ -1588,7 +1690,7 @@ async function start() {
     markAs(setup());
     syncDecals();
     render();
-    status.textContent = '已更新涂装';
+    status.textContent = paintText('已更新涂装');
   }
   /** Shows the painting after a step back or forward. One that only concerned decals leaves all strokes as they are. */
   function stepped(action: Action) {
@@ -1600,7 +1702,7 @@ async function start() {
     showBase(baseOf(sinceClear()));
     // Quickly first where there is no graphics card, exactly as soon as nobody goes on.
     syncDecals(true, true);
-    status.textContent = '已更新涂装';
+    status.textContent = paintText('已更新涂装');
   }
   /** A kept painting is being opened. */
   let opening = false,
@@ -1803,11 +1905,11 @@ async function start() {
     if (chosen) {
       const label =
         chosen.refit === undefined ? partLabel(chosen.part!) : refits[chosen.refit].name;
-      const whole = skins && label === surfaces ? '整张主贴图' : '整个' + label;
+      const whole = skins && label === surfaces ? paintText('整张主贴图') : paintText('整个') + label;
       get('lockName').textContent = all ? whole : chosen.name;
-      get('lockWide').textContent = all ? '只这一块' : whole;
+      get('lockWide').textContent = all ? paintText('只这一块') : whole;
       get('lockWide').hidden = chosen.piece === undefined;
-      status.textContent = '已锁定' + (all ? whole : chosen.name) + ' · 只会画在亮着的部件上';
+      status.textContent = paintText('已锁定') + (all ? whole : chosen.name) + paintText(' · 只会画在亮着的部件上');
     }
     spot(locked);
     showTool();
@@ -1839,7 +1941,7 @@ async function start() {
     else {
       chosen = undefined;
       setLock();
-      status.textContent = '已解除部件锁定';
+      status.textContent = paintText('已解除部件锁定');
     }
   };
   get('lockOther').onclick = chooseLock;
@@ -1863,7 +1965,7 @@ async function start() {
   function choose(point: T.Vector2) {
     const hit = touch(point);
     if (!hit?.part) {
-      status.textContent = hit ? fixed(hit.mesh) : '请点在' + aboard + '的部件';
+      status.textContent = hit ? fixed(hit.mesh) : paintText('请点在') + aboard + paintText('的部件');
       return;
     }
     chosen = partAt(
@@ -1934,8 +2036,8 @@ async function start() {
   function allWheels(met: Map<number, boolean>) {
     const reached = [...met.values()].filter(Boolean).length;
     return reached === met.size
-      ? met.size + ' 个同款车轮一起上色'
-      : '同款车轮 ' + met.size + ' 个，' + reached + ' 个带上了颜色';
+      ? met.size + paintText(' 个同款车轮一起上色')
+      : paintText('同款车轮 ') + met.size + paintText(' 个，') + reached + paintText(' 个带上了颜色');
   }
   /**
    * The pointer is over a track, a gap or a part that takes no colour. The brush is wider than that place, so a stroke that
@@ -1958,7 +2060,7 @@ async function start() {
   }
 
   const fixed = (mesh: T.Mesh) =>
-    skins ? fixedPart((mesh.material as T.Material).name) + '不可绘制' : '该零件不可绘制';
+    skins ? fixedPart((mesh.material as T.Material).name) + paintText('不可绘制') : paintText('该零件不可绘制');
   /** `together`: it could be painted, but only with all others that show the same texture. */
   function skip({ skipped }: Drawing, what: string, together = false) {
     if (!skins || !skipped) return;
@@ -1977,8 +2079,8 @@ async function start() {
           .join('、');
     if (!ink.surface || !left.length) return;
     status.textContent +=
-      (ink.erase ? ' · 跳过：' : ' · 没有上色：') +
-      [names(false), names(true) && '共用贴图的' + names(true) + '（打开“同款部件一起涂”可以画）']
+      (ink.erase ? paintText(' · 跳过：') : paintText(' · 没有上色：')) +
+      [names(false), names(true) && paintText('共用贴图的') + names(true) + paintText('（打开“同款部件一起涂”可以画）')]
         .filter(Boolean)
         .join('，');
   }
@@ -1993,14 +2095,14 @@ async function start() {
       return;
     }
     if (stroke.outside) {
-      miss(stroke, '模型空隙');
+      miss(stroke, paintText('模型空隙'));
       stroke.outside = false;
     }
     const { mesh, hit } = pick;
     if (!pick.part || !mesh.material.map) {
       if (skins) skip(stroke, fixedPart(mesh.material.name));
       else
-        miss(stroke, /track/.test(mesh.material.name) ? '履带不可绘制' : '履带、玻璃等不可涂零件');
+        miss(stroke, /track/.test(mesh.material.name) ? paintText('履带不可绘制') : paintText('履带、玻璃等不可涂零件'));
       return;
     }
     if (linked.checked) return;
@@ -2010,12 +2112,12 @@ async function start() {
     if (skins) {
       if (kind === 'shared' || kind === 'mirror') {
         const name = placeOf(mesh, pick.part, hit.point, outside(hit));
-        skip(stroke, name === surfaces ? '零件' : name, true);
+        skip(stroke, name === surfaces ? paintText('零件') : name, true);
       }
     } else if ((homes.has(mesh) || kind !== 'single') && isBare(mesh, hit.uv))
-      miss(stroke, '橡胶和裸金属不能单独上色');
+      miss(stroke, paintText('橡胶和裸金属不能单独上色'));
     else if (!homes.has(mesh) && (kind === 'shared' || kind === 'mirror'))
-      miss(stroke, '贴图多处共用');
+      miss(stroke, paintText('贴图多处共用'));
     return sample;
   }
   /** Says after a stroke why a stretch of it has no colour. */
@@ -2023,8 +2125,8 @@ async function start() {
     if (!surface || !missed?.size) return;
     const reasons = [...missed].join('，');
     // The copy and the skipped parts describe different aspects of the same stroke.
-    const action = erase ? '已擦除' : '已绘制';
-    status.textContent = (path ? status.textContent : action) + ' · 跳过：' + reasons;
+    const action = erase ? paintText('已擦除') : paintText('已绘制');
+    status.textContent = (path ? status.textContent : action) + paintText(' · 跳过：') + reasons;
   }
   const outside = ({ face, object }: T.Intersection) =>
     face!.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(object.matrixWorld));
@@ -2089,16 +2191,16 @@ async function start() {
       showZone(pick && fixed(pick.mesh));
       if (choosing) spot();
       if (stroke?.ink.surface) pass(stroke, met, pick?.hit.point);
-      else if (stroke) status.textContent = pick ? fixed(pick.mesh) : '请画在' + surfaces + '表面';
+      else if (stroke) status.textContent = pick ? fixed(pick.mesh) : paintText('请画在') + surfaces + paintText('表面');
       return;
     }
     const { hit, mesh, part, surface } = pick;
     const tool = stroke?.brush ?? brush(),
       { id: face, kind } = sample ?? tool.touched(mesh, hit.faceIndex!, hit.point);
     if (locked !== undefined && !single.surface.within(face, locked)) {
-      showZone('不在锁定的部件上');
+      showZone(paintText('不在锁定的部件上'));
       if (stroke?.ink.surface) pass(stroke, met, hit.point);
-      else if (stroke) status.textContent = '不在锁定的部件上，这里不会上色';
+      else if (stroke) status.textContent = paintText('不在锁定的部件上，这里不会上色');
       return;
     }
     // Locked as soon as something is painted or placed there.
@@ -2108,9 +2210,9 @@ async function start() {
     const covering = refits.find(
         ({ fitted }, i) => !fitted.checked && !(surface.visibleIn & toggled(setup(), i)),
       ),
-      hint = covering ? ' · 装上' + covering.name + '后看不到' : '';
+      hint = covering ? paintText(' · 装上') + covering.name + paintText('后看不到') : '';
     zone.title = skins ? part : part + '_c';
-    const together = { mirror: '两侧共用 · 对侧会反着出现', shared: '多处共用 · 同款一起变' };
+    const together = { mirror: paintText('两侧共用 · 对侧会反着出现'), shared: paintText('多处共用 · 同款一起变') };
     const wide = layered.has(mesh.material.name),
       // What is painted on its own texture takes colour there, bare or not.
       bare = !linked.checked && (homes.has(mesh) || kind !== 'single') && isBare(mesh, hit.uv);
@@ -2121,7 +2223,7 @@ async function start() {
       name +
         ' · ' +
         (bare
-          ? '橡胶或裸金属 · 不能单独画'
+          ? paintText('橡胶或裸金属 · 不能单独画')
           : (linked.checked && together[kind as 'mirror' | 'shared']) || descriptions[kind]) +
         hint,
       bare ? 'shared' : kind,
@@ -2150,7 +2252,7 @@ async function start() {
       else {
         touch(point);
         pass(stroke, met, undefined, keepDepth);
-        status.textContent = '这里几乎只看得到边缘 · 转动视角后再画';
+        status.textContent = paintText('这里几乎只看得到边缘 · 转动视角后再画');
         return;
       }
     }
@@ -2175,12 +2277,12 @@ async function start() {
       if (touched) {
         if (!stroke.ink.surface)
           status.textContent =
-            '这里没有笔迹可擦' +
-            (decals.some((d) => d.placement) ? ' · 去掉贴花请在贴花里点“删除”' : '');
+            paintText('这里没有笔迹可擦') +
+            (decals.some((d) => d.placement) ? paintText(' · 去掉贴花请在贴花里点“删除”') : '');
       } else if (kept)
         status.textContent =
-          (bare ? '橡胶和裸金属不能单独上色' : '这里和别的部件共用位置，不能单独上色') +
-          ' · 打开“同款部件一起涂”可以画';
+          (bare ? paintText('橡胶和裸金属不能单独上色') : paintText('这里和别的部件共用位置，不能单独上色')) +
+          paintText(' · 打开“同款部件一起涂”可以画');
       return;
     }
     if (!stroke.ink.surface) {
@@ -2192,16 +2294,16 @@ async function start() {
     stroke.ink.surface.mountedIn &= surface.mountedIn;
     status.textContent =
       bare && !stroke.ink.erase
-        ? '橡胶和裸金属不能单独上色 · 只有旁边的漆面会带上颜色'
-        : (stroke.ink.erase ? '已擦除 · ' : '已绘制 · ') +
+        ? paintText('橡胶和裸金属不能单独上色 · 只有旁边的漆面会带上颜色')
+        : (stroke.ink.erase ? paintText('已擦除 · ') : paintText('已绘制 · ')) +
           (stroke.wheels && free
             ? allWheels(stroke.wheels)
             : kind === 'mirror' && free
-              ? '另一侧同步镜像'
+              ? paintText('另一侧同步镜像')
               : kind === 'shared' && free
-                ? '同款部件一起上色'
+                ? paintText('同款部件一起上色')
                 : both.checked && !onSide && !isSide(normal)
-                  ? '中线附近不同步，“另一侧笔迹”选“镜像”可以同步'
+                  ? paintText('中线附近不同步，“另一侧笔迹”选“镜像”可以同步')
                   : name);
     update(area);
     return;
@@ -2244,7 +2346,7 @@ async function start() {
     fill.value = style.fill;
     outline.value = style.outline;
     thickness.value = String(style.thickness);
-    get('strokeText').textContent = style.thickness ? style.thickness + '%' : '关闭';
+    get('strokeText').textContent = style.thickness ? style.thickness + '%' : paintText('关闭');
   }
   /** The row that the list was moved to. */
   let shownRow = 0;
@@ -2278,7 +2380,7 @@ async function start() {
         thumb.dataset.image = d.image.uuid;
       }
       row.querySelector('span')!.textContent = row.title = d.name;
-      row.querySelector('small')!.textContent = d.placement ? '' : '未放置';
+      row.querySelector('small')!.textContent = d.placement ? '' : paintText('未放置');
       row.setAttribute('aria-selected', String(mode === 3 && d.id === selected));
       return row;
     });
@@ -2286,7 +2388,7 @@ async function start() {
       list.replaceChildren(...rows);
     const waiting = decals.filter((d) => !d.placement).length;
     get('tidy').hidden = waiting < 2;
-    get('tidy').textContent = '移除 ' + waiting + ' 个未放置的';
+    get('tidy').textContent = paintText('移除 ') + waiting + paintText(' 个未放置的');
     // A long list shows the chosen one; the panel around it stays where it is.
     const row = rows.find((row) => row.value === String(selected));
     if (!row || shownRow === selected) return;
@@ -2386,7 +2488,7 @@ async function start() {
       syncDecals();
       words.focus({ preventScroll: true });
       words.select();
-      status.textContent = '这个文字还没放置 · 点击' + surfaces + '放置后再加新的';
+      status.textContent = paintText('这个文字还没放置 · 点击') + surfaces + paintText('放置后再加新的');
       return;
     }
     selected = ++serial;
@@ -2408,7 +2510,7 @@ async function start() {
     commit();
     words.focus({ preventScroll: true });
     words.select();
-    status.textContent = '输入文字后，点击' + surfaces + '放置';
+    status.textContent = paintText('输入文字后，点击') + surfaces + paintText('放置');
   };
   /** What became of a text without anything to read, for the message after placing it. */
   let refilled = '';
@@ -2426,15 +2528,15 @@ async function start() {
   words.oninput = (e) => {
     if ((e as InputEvent).isComposing) return;
     typeWords();
-    if (!words.value.trim()) status.textContent = '文字不能为空';
+    if (!words.value.trim()) status.textContent = paintText('文字不能为空');
   };
   // The field cuts off what is too long and joins lines without a word.
   words.addEventListener('beforeinput', ({ data }) => {
     if (!data) return;
     const left = words.maxLength - words.value.length + words.selectionEnd! - words.selectionStart!;
     if (data.length > left)
-      status.textContent = '最多 ' + words.maxLength + ' 个字，超出的部分没有放入';
-    else if (/[\r\n]/.test(data)) status.textContent = '文字只有一行，换行已去掉';
+      status.textContent = paintText('最多 ') + words.maxLength + paintText(' 个字，超出的部分没有放入');
+    else if (/[\r\n]/.test(data)) status.textContent = paintText('文字只有一行，换行已去掉');
   });
   words.addEventListener('compositionend', typeWords);
   words.onkeydown = (e) => {
@@ -2445,7 +2547,7 @@ async function start() {
     typing = undefined;
     const { content = '' } = current()?.lettering ?? {};
     if (content && !words.value.trim())
-      status.textContent = refilled = '文字不能为空，已恢复为“' + content + '”';
+      status.textContent = refilled = paintText('文字不能为空，已恢复为“') + content + '”';
     words.value = content;
     commit();
   };
@@ -2470,9 +2572,9 @@ async function start() {
         updateText();
         commit();
       }
-      status.textContent = '字体已载入 · 仅本次编辑可用';
+      status.textContent = paintText('字体已载入 · 仅本次编辑可用');
     } catch {
-      status.textContent = '字体读取失败，请使用 TTF、OTF、WOFF 或 WOFF2 文件';
+      status.textContent = paintText('字体读取失败，请使用 TTF、OTF、WOFF 或 WOFF2 文件');
     }
   };
   list.onclick = (e) => {
@@ -2515,14 +2617,14 @@ async function start() {
       letGo();
       const item = current();
       if (!item?.placement) return;
-      if (projector.cut(item) >= CUT) status.textContent = '有一部分被切掉 · 可点“完整显示”';
+      if (projector.cut(item) >= CUT) status.textContent = paintText('有一部分被切掉 · 可点“完整显示”');
       else
         status.textContent =
-          '宽 ' +
+          paintText('宽 ') +
           Math.round(fitWidth(item) * 100) +
-          ' cm · 高 ' +
+          paintText(' cm · 高 ') +
           Math.round((fitWidth(item) * field(item)[1] * 100) / item.width) +
-          ' cm · 旋转 ' +
+          paintText(' cm · 旋转 ') +
           item.angle +
           '°' +
           fittings();
@@ -2538,7 +2640,7 @@ async function start() {
     decals = decals.filter((d) => d.id !== selected);
     commit();
     syncDecals();
-    status.textContent = '已删除贴花';
+    status.textContent = paintText('已删除贴花');
   };
   get('upload').disabled = false;
   get('upload').onclick = () => file.click();
@@ -2556,7 +2658,7 @@ async function start() {
     try {
       for (const [i, source] of sources.slice(0, AT_ONCE).entries()) {
         if (sources.length > 1)
-          status.textContent = '正在读取图片 ' + (i + 1) + ' / ' + sources.length + '…';
+          status.textContent = paintText('正在读取图片 ') + (i + 1) + ' / ' + sources.length + '…';
         try {
           const image = new T.CanvasTexture(await readPicture(source));
           added.push({
@@ -2577,7 +2679,7 @@ async function start() {
     } finally {
       get('upload').disabled = false;
     }
-    if (sources.length > AT_ONCE) faults.push('一次最多 ' + AT_ONCE + ' 张，其余没有加入');
+    if (sources.length > AT_ONCE) faults.push(paintText('一次最多 ') + AT_ONCE + paintText(' 张，其余没有加入'));
     if (added.length) {
       decals = [...decals, ...added];
       selected = added[0].id;
@@ -2589,9 +2691,9 @@ async function start() {
     }
     status.textContent = [
       added.length === 1
-        ? '图片已就绪 · 在' + surfaces + '上点击放置'
+        ? paintText('图片已就绪 · 在') + surfaces + paintText('上点击放置')
         : added.length > 1
-          ? '已加入 ' + added.length + ' 张图片 · 点击' + surfaces + '放置第一张，其余在列表里选'
+          ? paintText('已加入 ') + added.length + paintText(' 张图片 · 点击') + surfaces + paintText('放置第一张，其余在列表里选')
           : '',
       ...faults,
     ]
@@ -2603,7 +2705,7 @@ async function start() {
     decals = decals.filter((d) => d.placement);
     commit();
     syncDecals();
-    status.textContent = '已移除 ' + waiting + ' 个未放置的贴花';
+    status.textContent = paintText('已移除 ') + waiting + paintText(' 个未放置的贴花');
   };
   const panelCache = new Map<number, ReturnType<typeof pairedPanel>>();
   function panel() {
@@ -2619,13 +2721,13 @@ async function start() {
   }
   /** What to say of a picture that lies on both sides, from how it really lies there. */
   function pairText({ placement, pair, angle, mirror }: Decal, [here, there]: number[]) {
-    if (there > 0.5 && there > here + 0.2) return '另一侧同步，但那边大部分被切掉';
-    if (mirror) return '另一侧镜像同步 · 两侧朝向同一端，含文字的图片可关闭“另一侧镜像”';
-    if (!isSide(placement!.normal)) return '另一侧同步，方向一致';
-    if (reads(placement!, angle) && reads(pair!.opposite, angle)) return '另一侧同步，两侧都是正的';
+    if (there > 0.5 && there > here + 0.2) return paintText('另一侧同步，但那边大部分被切掉');
+    if (mirror) return paintText('另一侧镜像同步 · 两侧朝向同一端，含文字的图片可关闭“另一侧镜像”');
+    if (!isSide(placement!.normal)) return paintText('另一侧同步，方向一致');
+    if (reads(placement!, angle) && reads(pair!.opposite, angle)) return paintText('另一侧同步，两侧都是正的');
     return Math.abs(placement!.normal.z) > 0.4
-      ? '另一侧同步，两侧转向一致'
-      : '另一侧同步 · 这一面太斜，从侧面看很扁';
+      ? paintText('另一侧同步，两侧转向一致')
+      : paintText('另一侧同步 · 这一面太斜，从侧面看很扁');
   }
   /** How a decal stands upright at a place of one side, if all of it shows there in this width. */
   function uprightAt(start: Decal, base: Placement, at: T.Vector3, side: number, width: number) {
@@ -2821,9 +2923,9 @@ async function start() {
     if (near && !item.placement) {
       edit(near);
       status.textContent =
-        '已放置 · 双侧正向' +
+        paintText('已放置 · 双侧正向') +
         (near.width < item.width * 0.99
-          ? ' · 宽度改为 ' + Math.round(near.width * 100) + ' cm'
+          ? paintText(' · 宽度改为 ') + Math.round(near.width * 100) + ' cm'
           : '');
       return;
     }
@@ -2831,20 +2933,20 @@ async function start() {
       const far = near.placement!.center.distanceTo(item.placement!.center);
       edit(near);
       status.textContent =
-        '双侧正向' +
-        (far > 0.02 ? ' · 移动了 ' + Math.max(1, Math.round(far * 100)) + ' cm' : '') +
+        paintText('双侧正向') +
+        (far > 0.02 ? paintText(' · 移动了 ') + Math.max(1, Math.round(far * 100)) + ' cm' : '') +
         (near.width < item.width * 0.99
-          ? ' · 宽度改为 ' + Math.round(near.width * 100) + ' cm'
+          ? paintText(' · 宽度改为 ') + Math.round(near.width * 100) + ' cm'
           : '');
       return;
     }
     const target = panel();
     if (!target) {
-      status.textContent = '两侧都没有放得下的地方 · 请缩小后再试';
+      status.textContent = paintText('两侧都没有放得下的地方 · 请缩小后再试');
       return;
     }
     edit({ ...target, protected: true, linked: false, only: undefined });
-    status.textContent = '双侧正向 · 已移到' + target.pair.label + '，尺寸自动适配';
+    status.textContent = paintText('双侧正向 · 已移到') + target.pair.label + paintText('，尺寸自动适配');
   }
   get('pair').onclick = () => {
     if (current()) {
@@ -2958,18 +3060,18 @@ async function start() {
     }
     if (!best) {
       status.textContent = barrel
-        ? '炮管太窄，已保留原位置和尺寸 · 请手动缩小或换用更细的图案'
-        : '附近放不下完整的图案，已保留原样 · 可以缩小，或点“放到双侧正向位置”';
+        ? paintText('炮管太窄，已保留原位置和尺寸 · 请手动缩小或换用更细的图案')
+        : paintText('附近放不下完整的图案，已保留原样 · 可以缩小，或点“放到双侧正向位置”');
       return;
     }
     edit(best);
     commit();
     const far = best.placement!.center.distanceTo(placement.center);
     status.textContent =
-      '已完整显示' +
-      (far > 0.02 ? ' · 移动了 ' + Math.max(1, Math.round(far * 100)) + ' cm' : '') +
-      ' · 宽度' +
-      (best.width < item.width * 0.99 ? '改为 ' : ' ') +
+      paintText('已完整显示') +
+      (far > 0.02 ? paintText(' · 移动了 ') + Math.max(1, Math.round(far * 100)) + ' cm' : '') +
+      paintText(' · 宽度') +
+      (best.width < item.width * 0.99 ? paintText('改为 ') : ' ') +
       Math.round(fitWidth(best) * 100) +
       ' cm';
   };
@@ -2980,26 +3082,26 @@ async function start() {
     const { covered, left } = projector.finding(item);
     const cut = projector.cut(item);
     if (cut > 0.5)
-      return ' · 只露出约 ' + Math.max(1, Math.round((1 - cut) * 100)) + '%，这里太窄或被挡住';
-    if (cut >= CUT) return ' · 有一部分被切掉，可点“完整显示”';
-    if (Math.min(...field(item)) < THIN) return ' · 图案太细，放大后才看得见';
-    if (left > 0.01) return item.pair ? ' · 两侧共用贴图的部分未盖住' : ' · 重复零件保持原样';
-    if (covered > 0.002) return ' · 盖住的小零件，' + aboard + '同款也会带上颜色';
+      return paintText(' · 只露出约 ') + Math.max(1, Math.round((1 - cut) * 100)) + paintText('%，这里太窄或被挡住');
+    if (cut >= CUT) return paintText(' · 有一部分被切掉，可点“完整显示”');
+    if (Math.min(...field(item)) < THIN) return paintText(' · 图案太细，放大后才看得见');
+    if (left > 0.01) return item.pair ? paintText(' · 两侧共用贴图的部分未盖住') : paintText(' · 重复零件保持原样');
+    if (covered > 0.002) return paintText(' · 盖住的小零件，') + aboard + paintText('同款也会带上颜色');
     return '';
   }
   cover.onchange = () => {
     edit({ cover: cover.checked });
     commit();
     status.textContent = cover.checked
-      ? '已盖住重复小零件 · ' + aboard + '别处的同款也会带上颜色'
-      : '重复小零件保持原样';
+      ? paintText('已盖住重复小零件 · ') + aboard + paintText('别处的同款也会带上颜色')
+      : paintText('重复小零件保持原样');
   };
   flip.onchange = () => {
     edit({ mirror: flip.checked });
     commit();
     status.textContent = flip.checked
-      ? '另一侧已镜像 · 图案的朝向和这一侧一致'
-      : '另一侧不镜像 · 两侧看过去方向一样';
+      ? paintText('另一侧已镜像 · 图案的朝向和这一侧一致')
+      : paintText('另一侧不镜像 · 两侧看过去方向一样');
   };
   /** The size of a decal on the vehicle, in metres. */
   const field = ({ width, image }: Decal) => [
@@ -3025,10 +3127,10 @@ async function start() {
       status.textContent =
         locked === undefined
           ? (below && !below.part ? fixed(below.mesh) + ' · ' : '') +
-            '请将贴花移到' +
+            paintText('请将贴花移到') +
             surfaces +
-            '上'
-          : '贴花只能放在锁定的部件上';
+            paintText('上')
+          : paintText('贴花只能放在锁定的部件上');
       return;
     }
     const { hit, part, target } = pick,
@@ -3086,8 +3188,8 @@ async function start() {
       decals = before;
       syncDecals();
       status.textContent = free
-        ? '这里不能上色，图案显示不出来 · 请换个位置'
-        : '这里不能单独上色，图案显示不出来 · 换个位置，或打开“同款部件一起涂”';
+        ? paintText('这里不能上色，图案显示不出来 · 请换个位置')
+        : paintText('这里不能单独上色，图案显示不出来 · 换个位置，或打开“同款部件一起涂”');
       return;
     }
     if (target) {
@@ -3106,30 +3208,30 @@ async function start() {
       );
       if (width) {
         edit({ width });
-        suited = ' · 宽度按这里调到 ' + Math.round(width * 100) + ' cm';
+        suited = paintText(' · 宽度按这里调到 ') + Math.round(width * 100) + ' cm';
       }
     }
     status.textContent =
-      '已放置 · ' +
+      paintText('已放置 · ') +
       (pair
         ? pairText(current()!, projector.lost(current()!))
         : kind === 'mirror' && free
           ? current()?.lettering
-            ? '另一侧文字会反向'
-            : '另一侧同步镜像'
+            ? paintText('另一侧文字会反向')
+            : paintText('另一侧同步镜像')
           : both.checked
             ? !isSide(normal) && Math.abs(center.z) < widthAcross(normal, placement.right, item) / 2
-              ? '压在中线上，不用同步'
-              : '另一侧这里不能单独上色，未同步'
+              ? paintText('压在中线上，不用同步')
+              : paintText('另一侧这里不能单独上色，未同步')
             : partLabel(placement.part)) +
       (beside
-        ? ' · 点到的面太斜，放在了旁边的立面'
+        ? paintText(' · 点到的面太斜，放在了旁边的立面')
         : pick.bare
-          ? ' · 橡胶和裸金属上不显示'
+          ? paintText(' · 橡胶和裸金属上不显示')
           : flat
             ? Math.abs(normal.y) > 0.6
-              ? ' · 从这里看很扁，从上方看才正常'
-              : ' · 从这里看很窄，转到正对它的方向再看'
+              ? paintText(' · 从这里看很扁，从上方看才正常')
+              : paintText(' · 从这里看很窄，转到正对它的方向再看')
             : fittings()) +
       suited;
     if (refilled) status.textContent += ' · ' + refilled;
@@ -3215,8 +3317,8 @@ async function start() {
   linked.onchange = () => {
     spot(locked);
     status.textContent = linked.checked
-      ? '同款部件一起上色 · 画一个车轮，其他同款车轮也会有'
-      : '每个部件单独上色';
+      ? paintText('同款部件一起上色 · 画一个车轮，其他同款车轮也会有')
+      : paintText('每个部件单独上色');
     const item = current();
     if (mode !== 3 || !item?.placement || item.pair?.label) return;
     edit({
@@ -3237,7 +3339,7 @@ async function start() {
     if (!pair && !item.pair) return;
     edit({ pair });
     commit();
-    status.textContent = pair ? pairText(current()!, projector.lost(current()!)) : '已取消另一侧';
+    status.textContent = pair ? pairText(current()!, projector.lost(current()!)) : paintText('已取消另一侧');
   };
   canvas.addEventListener(
     'wheel',
@@ -3551,7 +3653,7 @@ async function start() {
   /** The shade at which a part's texture leaves the paint unchanged; the whole model has one. */
   function neutral() {
     const [look] = looks.values();
-    if (!look) throw wrong('未加载迷彩材质，请等模型显示后重试');
+    if (!look) throw wrong(paintText('未加载迷彩材质，请等模型显示后重试'));
     return look.neutral;
   }
   const ownPixels = new Map<Part, Uint8ClampedArray>();
@@ -3576,7 +3678,7 @@ async function start() {
         shared += check.shared;
         if (review && check.pixels) {
           previews.set(part, check.pixels);
-          rows.push(partLabel(part) + ' · 共用贴图需确认 ' + check.shared + ' 像素');
+          rows.push(partLabel(part) + paintText(' · 共用贴图需确认 ') + check.shared + paintText(' 像素'));
         }
       }
       if (!tinted.has(part) || !inked(layer)) continue;
@@ -3633,15 +3735,15 @@ async function start() {
     const show = (detail?: string) => {
       const phase =
         percent < 5
-          ? '整理图层'
+          ? paintText('整理图层')
           : percent < 17
-            ? '分析可见面'
+            ? paintText('分析可见面')
             : percent < 22
-              ? '合成贴图'
+              ? paintText('合成贴图')
               : percent < 63
-                ? '对比各视角'
-                : '核对差异';
-      notice.textContent = '正在' + doing + ' ' + percent + '% · ' + (detail ?? phase);
+                ? paintText('对比各视角')
+                : paintText('核对差异');
+      notice.textContent = paintText('正在') + doing + ' ' + percent + '% · ' + (detail ?? phase);
       status.textContent = notice.textContent;
     };
     try {
@@ -3752,7 +3854,7 @@ async function start() {
       let views: Views | undefined;
       if (cloth) {
         await restore(flat, cloth, lower, looksFor(true), (share, part) =>
-          step(0.17 + share * 0.03, '合成贴图 ' + part),
+          step(0.17 + share * 0.03, paintText('合成贴图 ') + part),
         );
         await step(0.2);
         const zone = all && new Uint8Array(all.width * all.width),
@@ -3798,7 +3900,7 @@ async function start() {
           layers.get(WHOLE)?.width ?? 1,
           maybe,
           soft || small,
-          (view, total) => step(0.22 + ((view - 1) / total) * 0.4, `对比各视角 ${view}/${total}`),
+          (view, total) => step(0.22 + ((view - 1) / total) * 0.4, `${paintText('对比各视角 ')}${view}/${total}`),
         );
       }
       /** What the game will show differently from the workshop, seen from all around the vehicle. */
@@ -3861,7 +3963,7 @@ async function start() {
           renew(old.keys());
           const next = new Map(original);
           await restore(next, cloth!, lower, looksFor(order), (share, part) =>
-            step(start + share * 0.08, `核对差异 · 避让第 ${tries} 轮 · ${part}`),
+            step(start + share * 0.08, `${paintText('核对差异 · 避让第 ')}${tries}${paintText(' 轮 · ')}${part}`),
           );
           const left = differences(next, result!.layer);
           const better = left.total < apart!.total;
@@ -3911,7 +4013,7 @@ async function start() {
             for (const k of [i, i + 1, i - 1, i + width, i - width])
               pixels[(k + pixels.length) % pixels.length] = 255;
           report.previews.set(part, pixels);
-          report.rows.push(partLabel(part) + ' · 预计差异约 ' + Math.round(area) + ' cm²');
+          report.rows.push(partLabel(part) + paintText(' · 预计差异约 ') + Math.round(area) + ' cm²');
         }
         for (const [part, pixels] of report.previews) {
           signals.get(part)!.value = coverageTexture(pixels, marksOf(part).width);
@@ -3933,7 +4035,7 @@ async function start() {
   type Looks = ReturnType<typeof partLooks>;
   /** What the places of a part need as a look of their own (restore.ts), if it has any that take camouflage. */
   function looksOf(part: Part, most: T.Texture, ranked: boolean, possible?: Uint8Array): Looks | undefined {
-    if (!looks.size) throw wrong('未加载迷彩材质，请等模型显示后重试');
+    if (!looks.size) throw wrong(paintText('未加载迷彩材质，请等模型显示后重试'));
     const near = meshes.flatMap((mesh) => {
       const { name } = mesh.material as T.Material,
         inside = sheer.value ? insides.get(name) : undefined,
@@ -3972,7 +4074,7 @@ async function start() {
   ) {
     const parts = [...flat].filter(([part]) => part !== WHOLE);
     for (const [i, [part, layer]] of parts.entries()) {
-      const label = `部件 ${i + 1}/${parts.length}`;
+      const label = `${paintText('部件 ')}${i + 1}/${parts.length}`;
       await progress(i / parts.length, label);
       const own = of(part);
       if (!own) continue;
@@ -3984,7 +4086,7 @@ async function start() {
       }
       // Yield between the all-face mask and the more expensive colour readbacks.
       own.maybe();
-      await progress((i + 0.5) / parts.length, label + ' · 合成颜色');
+      await progress((i + 0.5) / parts.length, label + paintText(' · 合成颜色'));
       const look = own.look(cloth),
         below = lower.get(part);
       if (!look && !below) continue;
@@ -4020,7 +4122,7 @@ async function start() {
       }
     }
     get('inspect').setAttribute('aria-pressed', 'false');
-    get('inspect').textContent = '检查导出冲突';
+    get('inspect').textContent = paintText('检查导出冲突');
     get('riskReport').hidden = true;
     render();
   }
@@ -4046,14 +4148,14 @@ async function start() {
       notes: [
         ...cut.map(
           (d) =>
-            '贴花“' +
+            paintText('贴花“') +
             d.name +
-            '” · 有 ' +
+            paintText('” · 有 ') +
             Math.max(2, Math.round(projector.cut(d) * 100)) +
-            '% 被切掉，选中后可点“完整显示”',
+            paintText('% 被切掉，选中后可点“完整显示”'),
         ),
-        ...reversed.map((d) => '贴花“' + d.name + '” · 两侧共用贴图，另一侧是反的'),
-        short && '两侧同步 · 有 ' + short + ' 笔在另一侧不完整',
+        ...reversed.map((d) => paintText('贴花“') + d.name + paintText('” · 两侧共用贴图，另一侧是反的')),
+        short && paintText('两侧同步 · 有 ') + short + paintText(' 笔在另一侧不完整'),
       ].filter((note) => typeof note === 'string'),
     };
   }
@@ -4062,7 +4164,7 @@ async function start() {
     const report = get('riskReport');
     report.hidden = false;
     report.scrollIntoView({ block: 'nearest' });
-    get('inspect').textContent = '关闭冲突标记';
+    get('inspect').textContent = paintText('关闭冲突标记');
     get('inspect').setAttribute('aria-pressed', 'true');
     status.textContent = checkedStatus;
     render();
@@ -4070,41 +4172,41 @@ async function start() {
   get('inspect').onclick = async () => {
     if (reviewing.value) {
       clearReview(true);
-      status.textContent = '已关闭冲突标记';
+      status.textContent = paintText('已关闭冲突标记');
       return;
     }
-    if (!(await atRest('正在检查…')) || reviewing.value || get('inspect').disabled) return;
+    if (!(await atRest(paintText('正在检查…'))) || reviewing.value || get('inspect').disabled) return;
     if (checkedStatus) return showReview();
     try {
       const { wide, rows, previews, direct, shared, linkedCount, before } = await takeTime(
-          '检查',
+          paintText('检查'),
           (step) => prepare(true, step),
         ),
         { notes } = unfinished();
       get('riskReport').textContent = [
-        wide ? '整车迷彩 · 200% / 旋转 0°' : '仅使用部件贴图',
-        before > direct && '自动避让后，看得见的差异 ' + before + ' → ' + direct + ' cm²',
-        linkedCount && '主动联动 · 共用 ' + linkedCount + ' 像素，已按设置同步',
-        direct && '粉红 · 导出后可能与预览不同，可移开这里的图案',
-        shared && '紫色 · 共用贴图可能导致其他部件也上色',
+        wide ? paintText('整车迷彩 · 200% / 旋转 0°') : paintText('仅使用部件贴图'),
+        before > direct && paintText('自动避让后，看得见的差异 ') + before + ' → ' + direct + ' cm²',
+        linkedCount && paintText('主动联动 · 共用 ') + linkedCount + paintText(' 像素，已按设置同步'),
+        direct && paintText('粉红 · 导出后可能与预览不同，可移开这里的图案'),
+        shared && paintText('紫色 · 共用贴图可能导致其他部件也上色'),
         ...notes,
-        !rows.length && !notes.length && '当前配置未检出导出冲突',
+        !rows.length && !notes.length && paintText('当前配置未检出导出冲突'),
         ...rows,
-        '检测结果仅供参考，请在游戏内确认效果。',
-        refits.length && '切换改装件后请重新检查。',
+        paintText('检测结果仅供参考，请在游戏内确认效果。'),
+        refits.length && paintText('切换改装件后请重新检查。'),
       ]
         .filter(Boolean)
         .join('\n');
       checkedStatus = previews.size
-        ? '检查完成 · ' + previews.size + ' 张贴图需复查'
-        : '检查完成 · ' +
-          (notes.length ? '有 ' + notes.length + ' 处不完整' : '未检出冲突') +
-          (linkedCount ? ' · 已识别主动联动' : '');
+        ? paintText('检查完成 · ') + previews.size + paintText(' 张贴图需复查')
+        : paintText('检查完成 · ') +
+          (notes.length ? paintText('有 ') + notes.length + paintText(' 处不完整') : paintText('未检出冲突')) +
+          (linkedCount ? paintText(' · 已识别主动联动') : '');
       showReview();
     } catch (error) {
       reviewing.value = true;
       clearReview();
-      status.textContent = '检查失败 · ' + paintFailure(error, '请稍后重试');
+      status.textContent = paintText('检查失败 · ') + paintFailure(error, paintText('请稍后重试'));
     }
   };
   const pictures = pictureFiles(),
@@ -4170,7 +4272,7 @@ async function start() {
     }
     opening = page.inert = true;
     stage.dataset.state = 'opening';
-    tell('正在' + doing + '…');
+    tell(paintText('正在') + doing + '…');
     // The words before the work.
     await new Promise((done) => setTimeout(done, 30));
     try {
@@ -4247,15 +4349,15 @@ async function start() {
         void stroke.cover;
         void stroke.copy?.cover;
         if (performance.now() < until) continue;
-        tell('正在' + doing + ' ' + Math.round(((i + 1) / strokes.length) * 100) + '%');
+        tell(paintText('正在') + doing + ' ' + Math.round(((i + 1) / strokes.length) * 100) + '%');
         await new Promise((done) => setTimeout(done));
         until = performance.now() + 60;
       }
       replay();
       return (
-        (missing.size ? ' · 有 ' + missing.size + ' 个贴花的图片已损坏，没有恢复' : '') +
-        (saved.late ? ' · 有贴花没来得及保存，请检查一遍' : '') +
-        (saved.model !== source || lost ? ' · 模型已更新，笔迹按位置重新画过，请检查一遍' : '')
+        (missing.size ? paintText(' · 有 ') + missing.size + paintText(' 个贴花的图片已损坏，没有恢复') : '') +
+        (saved.late ? paintText(' · 有贴花没来得及保存，请检查一遍') : '') +
+        (saved.model !== source || lost ? paintText(' · 模型已更新，笔迹按位置重新画过，请检查一遍') : '')
       );
     } catch (error) {
       history.splice(0, Infinity, ...before.history);
@@ -4269,7 +4371,7 @@ async function start() {
       stage.dataset.state = state;
     }
   }
-  const faultOf = (error: unknown) => paintFailure(error, '无法打开这个文件');
+  const faultOf = (error: unknown) => paintFailure(error, paintText('无法打开这个文件'));
   const visible = () => !get('save').disabled || decals.length > 0;
   /** Asks before a file changes what is on the screen. */
   function askToBring(title: string, go: string) {
@@ -4280,37 +4382,42 @@ async function start() {
   /** Opens a painting from an exported ZIP, for another vehicle on that one's page. */
   async function bring(file: File) {
     if (busy() || document.querySelector('dialog[open]')) return;
-    status.textContent = '正在读取 ' + file.name + '…';
+    status.textContent = paintText('正在读取 ') + file.name + '…';
     try {
       // Without the textures around it, which may be a hundred times larger.
-      const inside = new Blob([await projectIn(file)]),
+      let bytes;
+      try {bytes=await projectIn(file)} catch(error){
+        if(/\.zip$/i.test(file.name)){await previewLocal([file]);return}
+        throw error;
+      }
+      const inside = new Blob([bytes]),
         saved = await openProject(inside);
       if (saved.vehicle !== id) {
         if (!Object.hasOwn(vehicles, saved.vehicle))
-          throw wrong('涂装工坊里没有这套涂装的载具，无法打开');
+          throw wrong(paintText('涂装工坊里没有这套涂装的载具，无法打开'));
         const { name } = vehicles[saved.vehicle];
-        if (!(await askToBring('这是 ' + name + ' 的涂装', '切换并打开'))) {
-          status.textContent = '没有导入 · 这是 ' + name + ' 的涂装';
+        if (!(await askToBring(paintText('这是 ') + name + paintText(' 的涂装'), paintText('切换并打开')))) {
+          status.textContent = paintText('没有导入 · 这是 ') + name + paintText(' 的涂装');
           return;
         }
         await store.send(saved.vehicle, inside, file.name).catch(() => {
-          throw wrong('浏览器不允许保存数据 · 请先切换到 ' + name + ' 再导入');
+          throw wrong(paintText('浏览器不允许保存数据 · 请先切换到 ') + name + paintText(' 再导入'));
         });
         return change(saved.vehicle);
       }
       const covered = visible();
-      if (covered && !(await askToBring('用导入的涂装替换当前画面？', '替换'))) {
-        status.textContent = '没有导入';
+      if (covered && !(await askToBring(paintText('用导入的涂装替换当前画面？'), paintText('替换')))) {
+        status.textContent = paintText('没有导入');
         return;
       }
       await keep?.save();
-      const news = await adopt(saved, '打开涂装');
+      const news = await adopt(saved, paintText('打开涂装'));
       // The file still has it.
       exported = history.at(-1);
       status.textContent =
-        '已导入 ' + file.name + (covered ? ' · 撤销可以退回原来的画面' : '') + news;
+        paintText('已导入 ') + file.name + (covered ? paintText(' · 撤销可以退回原来的画面') : '') + news;
     } catch (error) {
-      status.textContent = '导入失败 · ' + faultOf(error);
+      status.textContent = paintText('导入失败 · ') + faultOf(error);
     }
   }
   function download(file: Blob, name: string) {
@@ -4327,14 +4434,14 @@ async function start() {
         painting = recovery ? [...history, ...[...future].reverse()] : shownOnly(history);
       await pictures.write(imagesOf(painting));
       const packed = written(painting, undone, false);
-      if (!packed) throw wrong('贴花尚未准备好，请稍后重试');
+      if (!packed) throw wrong(paintText('贴花尚未准备好，请稍后重试'));
       download(new Blob([projectFile(packed).slice()]), vehicle.folder + ENDING);
-      status.textContent = '已下载 ' + vehicle.folder + ENDING + ' · 用“导入涂装”可以重新打开';
+      status.textContent = paintText('已下载 ') + vehicle.folder + ENDING + paintText(' · 用“导入涂装”可以重新打开');
       // The browser takes it over before the page goes.
       if (!recovery) await new Promise((done) => setTimeout(done, 1200));
       return true;
     } catch (error) {
-      status.textContent = '下载失败 · ' + faultOf(error);
+      status.textContent = paintText('下载失败 · ') + faultOf(error);
       return false;
     }
   };
@@ -4375,16 +4482,16 @@ async function start() {
       if (dropped[0] && /\.(zip|wtpaint)$/i.test(dropped[0].name)) bring(dropped[0]);
       else if (images.length && !busy() && !document.querySelector('dialog[open]'))
         addPictures(images);
-      else status.textContent = '请拖入图片，或涂装工坊导出的 ZIP';
+      else status.textContent = paintText('请拖入图片，或涂装工坊导出的 ZIP');
     });
   }
   get('save').onclick = async () => {
-    if (!(await atRest('正在生成涂装…')) || get('save').disabled) return;
+    if (!(await atRest(paintText('正在生成涂装…'))) || get('save').disabled) return;
     try {
       const name = vehicle.folder + '.zip';
       // Encoding decal images and fetching aircraft textures can both yield to input.
       // Keep the project and the skin on the same edit until the ZIP is ready.
-      const risk = await takeTime('生成涂装', async (step) => {
+      const risk = await takeTime(paintText('生成涂装'), async (step) => {
         const last = history.at(-1),
           painting = shownOnly(history);
         await pictures.write(imagesOf(painting));
@@ -4393,7 +4500,7 @@ async function start() {
             ? { [vehicle.folder + ENDING]: [projectFile(packed), { level: 0 }] }
             : {};
         const report = await prepare(false, step);
-        await step(0.99, '打包涂装');
+        await step(0.99, paintText('打包涂装'));
         const zip = skins
           ? await aircraftZip(report.flat, id, more)
           : skinZip(
@@ -4410,49 +4517,49 @@ async function start() {
       });
       const { cut } = unfinished();
       status.textContent =
-        '已导出 ' +
+        paintText('已导出 ') +
         name +
-        ' · 解压到 UserSkins 后刷新游戏涂装' +
-        (risk.wide ? '，涂装大小须为 200%、旋转为 0' : '') +
+        paintText(' · 解压到 UserSkins 后刷新游戏涂装') +
+        (risk.wide ? paintText('，涂装大小须为 200%、旋转为 0') : '') +
         // A hand's breadth is worth a look.
-        (risk.direct >= 60 ? ' · 约 ' + risk.direct + ' cm² 可能与预览不同' : '') +
-        (cut.length ? ' · 有 ' + cut.length + ' 个贴花被切掉一部分' : '') +
-        (risk.shared ? ' · 共用贴图可能串色，请检查导出冲突' : '') +
-        (risk.linkedCount ? ' · 已保留主动联动' : '');
+        (risk.direct >= 60 ? paintText(' · 约 ') + risk.direct + paintText(' cm² 可能与预览不同') : '') +
+        (cut.length ? paintText(' · 有 ') + cut.length + paintText(' 个贴花被切掉一部分') : '') +
+        (risk.shared ? paintText(' · 共用贴图可能串色，请检查导出冲突') : '') +
+        (risk.linkedCount ? paintText(' · 已保留主动联动') : '');
     } catch (error) {
       status.textContent = paintFailure(error, '导出失败，请稍后重试');
     }
   };
-  let greeting = '在' + (skins ? '机身' : '装甲') + '表面拖动试画';
+  let greeting = paintText('在') + (skins ? paintText('机身') : paintText('装甲')) + paintText('表面拖动试画');
   try {
     const left = sessionStorage.getItem(LEFT);
     sessionStorage.removeItem(LEFT);
-    if (left) greeting = left + ' 的涂装已保留，切回去可以继续画';
+    if (left) greeting = left + paintText(' 的涂装已保留，切回去可以继续画');
   } catch {
     /* no storage */
   }
   // receive() consumes the imported file. Leave it in storage until the model is usable.
   const [draft, parcel] = await Promise.all([stored, store.receive().catch(() => undefined)]);
-  const backupMessage = '草稿已保存到备用存储，空间有限 · 建议导出备份';
+  const backupMessage = paintText('草稿已保存到备用存储，空间有限 · 建议导出备份');
   if (store.backedUp()) draftStatus(backupMessage);
   // Where the browser gave no answer yet it may do so later; each attempt to store begins anew.
   let drafts = true,
     news = '';
   if (draft)
     try {
-      news = await adopt(unpack(draft), '恢复上次的涂装');
-      if (visible()) greeting = '已恢复上次的涂装，不要了可以点“清空”' + news;
+      news = await adopt(unpack(draft), paintText('恢复上次的涂装'));
+      if (visible()) greeting = paintText('已恢复上次的涂装，不要了可以点“清空”') + news;
     } catch (error) {
-      greeting = '上次的涂装无法恢复 · ' + faultOf(error);
+      greeting = paintText('上次的涂装无法恢复 · ') + faultOf(error);
       // Written by a later version of this page: it stays as it is.
       if (error instanceof Error && 'newer' in error) drafts = false;
     }
   if (parcel)
     try {
       greeting =
-        '已导入 ' + parcel.name + (await adopt(await openProject(parcel.file), '打开涂装'));
+        paintText('已导入 ') + parcel.name + (await adopt(await openProject(parcel.file), paintText('打开涂装')));
     } catch (error) {
-      greeting = '导入失败 · ' + faultOf(error);
+      greeting = paintText('导入失败 · ') + faultOf(error);
     }
   if (drafts) {
     keep = keeper(store, {
@@ -4473,9 +4580,9 @@ async function start() {
           ? store.backedUp()
             ? backupMessage
             : ''
-          : '草稿未保存，正在重试 · 当前修改仅在本页，离开或刷新前请下载工程文件';
+          : paintText('草稿未保存，正在重试 · 当前修改仅在本页，离开或刷新前请下载工程文件');
         draftStatus(warning, !stored);
-        status.textContent = warning || '草稿已经存上';
+        status.textContent = warning || paintText('草稿已经存上');
       },
     });
     if (parcel || news) keep.touch();
@@ -4484,8 +4591,8 @@ async function start() {
   // The browser may have kept the switch over a reload.
   if (lock.checked) chooseLock();
   status.textContent =
-    (unknown ? '没有找到链接里的载具，已打开 ' + vehicle.name + ' · ' : '') +
-    '模型已就绪 · ' +
+    (unknown ? paintText('没有找到链接里的载具，已打开 ') + vehicle.name + ' · ' : '') +
+    paintText('模型已就绪 · ') +
     greeting;
   stage.dataset.state = 'ready';
   // After the vehicle has been seen.
@@ -4498,12 +4605,28 @@ function paintFailure(error: unknown, fallback: string) {
 }
 
 start().catch((error) => {
-  status.textContent = '加载失败 · ' + paintFailure(error, '请检查网络连接和 WebGL 设置后重试');
   const notice = get('notice');
-  const retry = document.createElement('button');
-  retry.type = 'button';
-  retry.textContent = '重新加载';
-  retry.onclick = () => location.reload();
-  notice.replaceChildren('模型加载失败', retry);
+  if (error instanceof Error && 'noWebGL' in error) {
+    const title = document.createElement('strong'),
+      help = document.createElement('span');
+    title.textContent = paintText('这个浏览器无法显示 3D 画面');
+    help.textContent =
+      paintText('WebGL 没有开启或不可用。请在浏览器设置里打开图形加速（硬件加速）后刷新页面，或换用最新版 Chrome、Edge、Firefox。');
+    notice.replaceChildren(title, help);
+    status.textContent = paintText('无法显示 3D 画面 · 浏览器没有开启 WebGL');
+  } else {
+    status.textContent = paintText('加载失败 · ') + paintFailure(error, paintText('请检查网络连接和 WebGL 设置后重试'));
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = paintText('重新加载');
+    retry.onclick = () => location.reload();
+    notice.replaceChildren(paintText('模型加载失败'), retry);
+  }
   stage.dataset.state = 'error';
+  // Without the vehicle nothing there could act; the list of vehicles, the guide and the link to WT Live still work.
+  get('ink').hidden = true;
+  for (const control of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+    '.paint-panel :is(button, input, select), #tools button, #views button, .paint-history button, .paint-actions :is(button, input):not(#guide)',
+  ))
+    control.disabled = true;
 });

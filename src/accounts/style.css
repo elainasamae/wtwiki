@@ -1,6 +1,11 @@
 .account-main {
   padding-bottom: 48px;
 }
+@media (max-width: 1279px) {
+  .uid-page.account-page {
+    min-height: 0;
+  }
+}
 .account-page .uid-heading {
   margin-bottom: 24px;
 }

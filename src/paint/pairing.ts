@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import * as T from 'three';
 import { pickSurface } from './armor';
 import type { Placement, Decal } from './decals';
@@ -6,8 +7,8 @@ export type Pair = { opposite: Placement; width: number; height: number; label: 
 // Landing areas measured on the revision-pinned models. Recheck the hit on both
 // sides against the current kit and material before using an anchor.
 const panels: Record<string, [string, number, number, number, number, number, number, string]> = {
-  ussr_2s38: ['2s38_body', -2.43, 1.642, -2.43, 1.642, 1.03, 0.29, '车体后侧'],
-  us_m1a2_sep2_abrams: ['m1a1_abrams_body', -3.423, 1.56, -3.423, 1.56, 0.62, 0.31, '车体后侧'],
+  ussr_2s38: ['2s38_body', -2.43, 1.642, -2.43, 1.642, 1.03, 0.29, paintText('车体后侧')],
+  us_m1a2_sep2_abrams: ['m1a1_abrams_body', -3.423, 1.56, -3.423, 1.56, 0.62, 0.31, paintText('车体后侧')],
   uk_challenger_2_tes: [
     'challenger_2_dorchester',
     0.191,
@@ -16,9 +17,9 @@ const panels: Record<string, [string, number, number, number, number, number, nu
     2.177,
     0.32,
     0.24,
-    '炮塔侧板',
+    paintText('炮塔侧板'),
   ],
-  ussr_t_80bvm: ['t_80bvm_armor', 1.402, 1.08, 1.402, 1.08, 0.38, 0.26, '原车侧板'],
+  ussr_t_80bvm: ['t_80bvm_armor', 1.402, 1.08, 1.402, 1.08, 0.38, 0.26, paintText('原车侧板')],
 };
 export function pairedPanel(
   id: string,

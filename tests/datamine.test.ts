@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { searchEntries, resolveBlock, flattenFields, numberValue, fieldGroups, fieldLabel, findEntry, singleTypePacks, weaponCount, weaponUses, type AmmoEntry, type AmmoIndex } from '../src/datamine/core';
 import { setOfficialTypeNames, typeLabel, valueLabel } from '../src/datamine/translations';
 // @ts-expect-error Shared data-import utility uses native ESM.
-import { projectileBlocks, projectileType } from '../tools/datamine-ammunition.mjs';
+import { nameGuidedVariants, projectileBlocks, projectileType } from '../tools/datamine-ammunition.mjs';
 
 test('extracts distinct projectile variants, nested missile blocks and bomb/torpedo blocks', () => {
   const data = { bullet: { mass: 1, caliber: .02 }, M829: { bullet: { mass: 4.8, caliber: .12 } },
@@ -17,6 +17,39 @@ test('extracts distinct projectile variants, nested missile blocks and bomb/torp
   assert.equal(blocks.find((block: { projectile: { mass: number } }) => block.projectile.mass === 14).path.join('.'), 'missile.bullet');
   assert.throws(() => resolveBlock(data, ['missing']), /未找到/);
   assert.equal(projectileType(['he_frag_i', 'he_frag_i']), 'he_frag_i');
+});
+
+test('guidance variants of one weapon get names of their own; unnamed rockets get their id', () => {
+  const entry = (file: string, name: string, nameEn: string, weapon: string, guidanceType?: string, extra = {}) =>
+    ({ file: `weapons/bombguns/${file}.blkx`, name, nameEn, weapon, guidanceType, group: 'bomb', type: 'rocket_tank', caliber: .356, ...extra });
+  const types = { rocket_tank: '火箭弹', chff: '干扰箔' };
+  const entries = [
+    entry('fr_500kg_aasm_500_hammer_gps', '356 毫米 火箭弹', '356 mm Rocket', 'FR 500KG AASM 500 hammer GPS', 'sns'),
+    entry('fr_500kg_aasm_500_hammer_ir', 'AASM 500 铁锤 制导炸弹', 'AASM 500 HAMMER guided bomb', 'AASM 500 铁锤 制导炸弹', 'optical'),
+    entry('fr_500kg_aasm_500_hammer_laser', 'AASM 500 铁锤 制导炸弹', 'AASM 500 HAMMER guided bomb', 'AASM 500 铁锤 制导炸弹', 'laser'),
+    entry('is_delilah', '330 毫米 黛利拉 巡航导弹', 'Delilah missiles', '黛利拉 巡航导弹', 'optical', { group: 'rocket' }),
+    entry('is_delilah_arm', '330 毫米 黛利拉 巡航导弹', 'Delilah missiles', '黛利拉 反辐射导弹', 'radar', { group: 'rocket' }),
+    // Launchers of one missile that guide alike keep the shared name.
+    entry('su_9m120', '130 毫米 9M120 攻击', '9M120', '9M120 攻击 反坦克导弹', 'saclos', { group: 'rocket', caliber: .13 }),
+    entry('su_9m120m_laser_guided_default', '130 毫米 9M120 攻击', '9M120', '9M120-1 攻击 反坦克导弹', 'saclos', { group: 'rocket', caliber: .13 }),
+    entry('us_zuni_wafar_mk63', '130.2 毫米 火箭弹', '130.2 mm Rocket', 'US ZUNI wafar MK63', undefined, { group: 'rocket', caliber: .1302 }),
+    // Countermeasures are rightly named by calibre and type.
+    entry('chaff_bullet_bol', '26 毫米 干扰箔', 'Chaff', 'chaff bullet BOL', undefined, { group: 'rocket', type: 'chff', caliber: .026 }),
+  ];
+  const names = nameGuidedVariants(entries, types).map((e: { name: string; nameEn: string }) => [e.name, e.nameEn]);
+  assert.deepEqual(names, [
+    ['AASM 500 铁锤 (GPS) 制导炸弹', 'AASM 500 HAMMER (GPS) guided bomb'],
+    ['AASM 500 铁锤 (红外) 制导炸弹', 'AASM 500 HAMMER (IR) guided bomb'],
+    ['AASM 500 铁锤 (激光) 制导炸弹', 'AASM 500 HAMMER (Laser) guided bomb'],
+    ['330 毫米 黛利拉 巡航导弹', 'Delilah missiles'],
+    ['330 毫米 黛利拉 反辐射导弹', 'Delilah (ARM) missiles'],
+    ['130 毫米 9M120 攻击', '9M120'],
+    ['130 毫米 9M120 攻击', '9M120'],
+    ['US ZUNI wafar MK63', 'US ZUNI wafar MK63'],
+    ['26 毫米 干扰箔', 'Chaff'],
+  ]);
+  // Already distinct names stay as they are.
+  assert.deepEqual(nameGuidedVariants(nameGuidedVariants(entries, types), types).map((e: { name: string }) => e.name), names.map((n: string[]) => n[0]));
 });
 
 test('original values and arrays survive field display; units only change summaries', () => {

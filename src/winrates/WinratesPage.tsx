@@ -1,4 +1,7 @@
+import { translate, rateMode, modeName, difficulties, validDifficulty } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { validDay } from '../shared/local-time';
+import { PREMIUM_MIN_GAMES, premiumRating, rankingFeed } from '../shared/premium-ranking';
 import { siteLanguageTag, uiText } from '../shared/site-language';
 import { useEffect, useState } from 'react';
 import { SiteHeader } from '../shared/SiteHeader';
@@ -8,7 +11,7 @@ import { replayCountries } from '../replays/countries';
 
 // Win rates in ground and air realistic battles per calendar month, CET (GET
 // /api/stats/nation-winrates?[mode=air&]month=, battles sampled from the official replay archive by the
-// server): each nation's, by room battle rating, and a ranking of the main battle tanks from 12.0.
+// server): each nation by room BR, and the same premium vehicle ranking as the home page.
 type Nation = { nation: string; wins: number; games: number; winRate: number | null };
 type Bracket = { id: string; label: string; battles: number; nations: Nation[] };
 type Tank = {
@@ -22,6 +25,7 @@ type Tank = {
   winRate: number | null;
 };
 type Data = {
+  mode?: string;
   updated_at: string | null;
   month: string;
   months: string[];
@@ -32,7 +36,7 @@ type Data = {
     ratings: (Pick<Bracket, 'battles' | 'nations'> & { br: number })[];
     ranges: (Pick<Bracket, 'battles' | 'nations'> & { min: number; max: number })[];
   };
-  tanks?: { battles: number; vehicles: Tank[]; pending?: Tank[] };
+  premiums?: { vehicles: Tank[]; pending?: Tank[] };
 };
 function validMonth(value: string | null): value is string {
   return !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
@@ -52,20 +56,18 @@ function validStats(d: Data) {
     (!d.heatmap || (Array.isArray(d.heatmap.ratings) && Array.isArray(d.heatmap.ranges) &&
       d.heatmap.ratings.every(r => row(r) && Number.isFinite(r.br)) &&
       d.heatmap.ranges.every(r => row(r) && Number.isFinite(r.min) && Number.isFinite(r.max)))) &&
-    (!d.tanks || (tanks(d.tanks.vehicles) && tanks(d.tanks.pending ?? [])));
+    (!d.premiums || (tanks(d.premiums.vehicles) && tanks(d.premiums.pending ?? [])));
 }
 
 type View = 'nations' | 'tanks' | 'air';
 const views: [View, string][] = [
   ['nations', '陆战系别'],
-  ['tanks', '主战坦克 12.0+'],
+  ['tanks', '金币车辆 11.7+'],
   ['air', '空战系别'],
 ];
 
 /** Fewer player-games than this: shown, but too few to compare. */
 const FEW_GAMES = 300;
-/** Tanks with fewer games than this are listed below the ranking. */
-const TANK_MIN_GAMES = 30;
 /** Each half spans 50 percentage points, so the full track covers 0–100 %. */
 const SPAN = 0.5;
 const percent = (rate: number) => uiText(`${(rate * 100).toFixed(1)}%`);
@@ -93,8 +95,10 @@ const tones = ['#a43737', '#b44434', '#ed9983', '#f7c4ae', '#f7dfd3', '#edf0ed',
 const tone = (rate: number) => Math.max(0, Math.min(10, Math.round((rate - 0.5) * 25) + 5));
 const brLabel = (min: number, max: number) => min === max ? min.toFixed(1) : `${min.toFixed(1)}–${max.toFixed(1)}`;
 
-function NationView({ data, precision, onPrecision }: {
+function NationView({ data, mode, precision, onPrecision }: {
   data: Data;
+  /** Realistic battles only: 'air' is air RB, everything else ground RB. */
+  mode: 'air' | 'ground';
   precision: string;
   onPrecision: (value: string) => void;
 }) {
@@ -160,13 +164,13 @@ function NationView({ data, precision, onPrecision }: {
   }
   return (
     <>
-      <div className="winrate-toolbar">
+          <div className="winrate-toolbar">
         {heat && <div className="winrate-tabs" role="group" aria-label={uiText("对局权重")}>
           <button type="button" aria-pressed={!exact} onClick={() => onPrecision('range')}>{uiText("权重区间")}</button>
           <button type="button" aria-pressed={exact} onClick={() => onPrecision('exact')}>{uiText("逐档权重")}</button>
         </div>}
         <p className="winrate-meta">
-          {dateRange(data)}{uiText(" · 抽样 ")}{count(battles)}{uiText(" 局 · ")}{count(games)}{uiText(" 人次")}
+          {rateMode(data.mode??mode+'_realistic')}{' · '}{dateRange(data)}{uiText(" · 抽样 ")}{count(battles)}{uiText(" 局 · ")}{count(games)}{uiText(" 人次")}
         </p>
       </div>
       <div className="wr-key">
@@ -223,25 +227,25 @@ function TankRow({ tank, rank }: { tank: Tank; rank?: number }) {
 }
 
 function TankView({ data }: { data: Data }) {
-  const tanks = [...(data.tanks?.vehicles ?? []), ...(data.tanks?.pending ?? [])];
-  const ranked = tanks.filter((t) => t.games >= TANK_MIN_GAMES);
+  const tanks = [...(data.premiums?.vehicles ?? []), ...(data.premiums?.pending ?? [])].filter(t => premiumRating(t.br));
+  const ranked = tanks.filter((t) => t.games >= PREMIUM_MIN_GAMES);
   const pending = tanks.filter((t) => t.games === 0);
-  const few = tanks.filter((t) => t.games > 0 && t.games < TANK_MIN_GAMES).sort((a, b) => b.games - a.games);
+  const few = tanks.filter((t) => t.games > 0 && t.games < PREMIUM_MIN_GAMES).sort((a, b) => b.games - a.games);
   const sorties = tanks.reduce((sum, t) => sum + t.games, 0);
   return (
     <>
       <p className="winrate-meta winrate-tank-meta">
-        {dateRange(data)}{document.documentElement.lang === "en" ? " · BR 12.0+ · " : uiText(" · 12.0 以上对局 ")}{uiText(count(data.tanks?.battles ?? 0))}{uiText(" 局 · ")}{uiText(count(sorties))}{uiText(" 次出击")}</p>
+        {dateRange(data)} · {rateMode(data.mode??'ground_realistic')} · {uiText(count(sorties))}{uiText(" 次出击")}</p>
       {ranked.length ? (
         <ol className="winrate-list winrate-tanks">
           {ranked.map((tank, i) => <TankRow key={tank.id} tank={tank} rank={i + 1} />)}
         </ol>
       ) : (
-        <p className="winrate-status">{uiText("这个月还没有达到 ")}{TANK_MIN_GAMES}{uiText(" 局的主战坦克，正在持续抽样。")}</p>
+        <p className="winrate-status">{uiText("本月暂无符合排名条件的金币车辆。")}</p>
       )}
       {few.length > 0 && (
         <>
-          <h2 className="winrate-subhead">{uiText("样本不足 ")}{TANK_MIN_GAMES}{uiText(" 局（不参与排名，仅供参考）")}</h2>
+          <h2 className="winrate-subhead">{uiText("样本不足 ")}{PREMIUM_MIN_GAMES}{uiText(" 局（不参与排名，仅供参考）")}</h2>
           <ul className="winrate-list winrate-tanks">
             {few.map((tank) => <TankRow key={tank.id} tank={tank} />)}
           </ul>
@@ -255,12 +259,13 @@ function TankView({ data }: { data: Data }) {
           </ul>
         </>
       )}
-      <p className="winrate-note">{uiText("统计 12.0 及以上的主战坦克（中型、重型坦克，不含轻型坦克、坦克歼击车和防空车）。在 12.0 以上的对局中读取整局回放，玩家这局出击过的每辆主战坦克各计一次该局胜负（同一辆车多次出击只算一次）。胜率 = 获胜局数 ÷ 出击局数；双方票数都归零算双方失败，无法判断胜负的对局不计入。权重为该车在对局中的匹配权重，中线为 50%，少于 ")}{TANK_MIN_GAMES}{uiText(" 局的坦克不参与排名。当前符合范围但尚无样本的载具会单独列出，不计算胜率，其权重使用当前陆战 RB 数据。")}</p>
+      <p className="winrate-note">{data.mode && !data.mode.endsWith("realistic") ? translate("仅统计当前模式下权重 11.7 及以上金币车辆（含礼包车），至少 30 局参与排名。","Premium vehicles at BR 11.7+ in this mode. Ranking starts at 30 battles.") : uiText("统计陆战历史模式中权重 11.7 及以上的金币车辆（含礼包车）。每名玩家每局使用同一辆车只计一次。胜率为胜场数除以出击场数，样本不足 30 场的车辆不参与排名。")}</p>
     </>
   );
 }
 
 export default function WinratesPage() {
+  const [diff,setDiff]=useState(()=>validDifficulty(new URLSearchParams(location.search).get('difficulty')));
   const [cache, setCache] = useState<Record<string, Data>>({});
   const [failedKey, setFailedKey] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -275,38 +280,39 @@ export default function WinratesPage() {
     return validMonth(value) ? value : '';
   });
   const mode = view === 'air' ? 'air' : 'ground';
-  const key = `${mode} ${month}`;
+  const key = `${diff} ${mode} ${month}`;
   const data = cache[key];
 
   useEffect(() => {
     setFailedKey('');
     if (cache[key]) return;
     const controller = new AbortController();
-    const query = new URLSearchParams({ ...(mode === 'air' ? { mode } : {}), ...(month ? { month } : {}) });
-    fetch(`/api/stats/nation-winrates${query.size ? `?${query}` : ''}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
+    const query = new URLSearchParams({ ...(diff==='realistic'?{}:{difficulty:diff}), ...(mode === 'air' ? { mode } : {}), ...(month ? { month } : {}) });
+    fetch(`${rankingFeed}${query.size ? `?${query}` : ''}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
       .then((r) => {
         if (!r.ok) throw Error('胜率数据加载失败，请稍后再试。');
         return r.json();
       })
       .then((d: Data) => {
-        if (!validStats(d)) throw Error();
+        if (!validStats(d) || ((d.mode||diff!=='realistic') && d.mode!==mode+'_'+diff)) throw Error();
         if (!controller.signal.aborted) setCache((all) => ({ ...all, [key]: d }));
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailedKey(key);
       });
     return () => controller.abort();
-  }, [key, mode, month, cache, attempt]);
+  }, [key, mode, month, cache, attempt, diff]);
   useEffect(() => {
     const url = new URL(location.href);
     if (view === 'nations') url.searchParams.delete('view');
     else url.searchParams.set('view', view);
     if (view === 'tanks' || !['range', 'exact'].includes(precision)) url.searchParams.delete('br');
     else url.searchParams.set('br', precision);
+    if (diff==='realistic') url.searchParams.delete('difficulty'); else url.searchParams.set('difficulty',diff);
     if (month) url.searchParams.set('month', month);
     else url.searchParams.delete('month');
     history.replaceState(null, '', url);
-  }, [view, precision, month]);
+  }, [view, precision, month, diff]);
 
   return (
     <div className="uid-page winrate-page">
@@ -317,7 +323,7 @@ export default function WinratesPage() {
           <div>
             <p className="uid-eyebrow">WIN RATES // GROUND &amp; AIR RB</p>
             <h1>{uiText("胜率统计")}</h1>
-            <p>{uiText("陆战历史和空战历史（RB）各系胜率，以及 12.0 以上主战坦克胜率排行。")}</p>
+            <p>{uiText("各系胜率与金币车辆胜率排行")}</p>
           </div>
         </div>
         {uiText(data?.updated_at && (
@@ -325,6 +331,7 @@ export default function WinratesPage() {
           </p>
         ))}
         <section className="winrate-panel" aria-label={uiText("胜率统计")}>
+          <div className="wt-win-mode" role="group" aria-label={translate('战斗模式','Battle mode')}>{difficulties.map(id=><button key={id} type="button" aria-pressed={diff===id} onClick={()=>setDiff(id)}>{modeName(id)}</button>)}</div>
           <div className="winrate-toolbar">
             <div className="winrate-views" role="group" aria-label={uiText("统计内容")}>
               {views.map(([id, label]) => (
@@ -348,10 +355,12 @@ export default function WinratesPage() {
             </div>
           ) : !data ? (
             <p className="winrate-status" role="status">{uiText("正在加载胜率数据…")}</p>
+          ) : diff!=='realistic'&&!data.brackets.some(b=>b.battles>0) ? (
+            <p role="status" className="winrate-status">{translate('该模式本月暂无有效对局样本。','No verified battles for this mode and month yet.')}</p>
           ) : view === 'tanks' ? (
             <TankView data={data} />
           ) : (
-            <NationView key={key} data={data} precision={precision} onPrecision={setPrecision} />
+            <NationView key={key} data={data} mode={mode} precision={precision} onPrecision={setPrecision} />
           )}
         </section>
       </main>

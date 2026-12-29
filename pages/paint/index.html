@@ -49,11 +49,12 @@
           <button id="clear" type="button" title="清空" aria-label="清空" disabled><svg class="i" aria-hidden="true"><use href="#i-trash" /></svg></button>
         </div>
         <div class="paint-actions">
+          <a id="paint-language" href="/en/paint/" lang="en" title="English">EN</a>
           <button id="guide" type="button" title="使用说明" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-help" /></svg><span>使用说明</span></button>
           <button id="import" type="button" title="打开导出过的 ZIP 继续编辑，也可以把文件拖到画面里" disabled><svg class="i" aria-hidden="true"><use href="#i-open" /></svg><span>导入涂装</span></button>
           <input id="importFile" type="file" accept=".zip,.wtpaint" hidden />
           <button id="cover" type="button" title="按当前角度导出 1920 × 1080 的 PNG" disabled><svg class="i" aria-hidden="true"><use href="#i-cover" /></svg><span>导出封面</span></button>
-          <button id="save" type="button" class="paint-primary" disabled><svg class="i" aria-hidden="true"><use href="#i-save" /></svg><span>导出<span class="paint-long">涂装</span></span></button>
+          <button id="save" type="button" aria-label="导出涂装" class="paint-primary" disabled><svg class="i" aria-hidden="true"><use href="#i-save" /></svg><span>导出<span class="paint-long">涂装</span></span></button>
         </div>
       </header>
 

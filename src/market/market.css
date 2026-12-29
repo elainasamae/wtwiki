@@ -170,6 +170,32 @@
     outline-offset: 1px;
   }
 }
+/* 涨幅榜 and 跌幅榜: brings back the items of which only a few are on sale. */
+.market-scarce-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+:root[data-theme] .market-page .market-toolbar .market-scarce-toggle input {
+  flex: none;
+  width: 16px;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+/* So few on sale that one asking price makes the quote. */
+.market-scarce {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--gold, #fdf5e0);
+  color: var(--gold-ink, #6d5210);
+}
 /* The kinds, and below them the branches of the chosen kind. */
 .market-filters {
   display: flex;
@@ -498,5 +524,68 @@
   .market-table th:nth-child(8),
   .market-table td:nth-child(8) {
     display: none;
+  }
+}
+/* An item without a picture, or whose picture failed: a plain sign in the same box. */
+.market-thumb.missing > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  box-sizing: border-box;
+  color: var(--muted);
+  opacity: 0.65;
+}
+.market-thumb.big.missing > svg {
+  padding: 20px;
+}
+/* All columns on a narrow screen: the star and the name stay at the left, the name in two lines at most, and the
+   figures scroll sideways beside them, the price and the change first. */
+@media (max-width: 1100px) {
+  :root .market-board:has(.market-columns input:checked) .market-table {
+    width: max-content;
+    min-width: 100%;
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tr > :is(:first-child, :nth-child(2)) {
+    position: sticky;
+    z-index: 1;
+    box-sizing: border-box;
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tr > :first-child {
+    left: 0;
+    width: 34px;
+    min-width: 34px;
+    max-width: 34px;
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tr > :nth-child(2) {
+    left: 34px;
+    width: clamp(8.5rem, 38vw, 15rem);
+    min-width: clamp(8.5rem, 38vw, 15rem);
+    max-width: clamp(8.5rem, 38vw, 15rem);
+    white-space: normal !important;
+    box-shadow: inset -1px 0 var(--line);
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tbody td:is(:first-child, :nth-child(2)) {
+    background: var(--page, var(--surface));
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tbody tr:hover > td:is(:first-child, :nth-child(2)) {
+    background: var(--tile, var(--surface-soft));
+  }
+  :root .market-board:has(.market-columns input:checked) .market-table tbody tr.selected > td:is(:first-child, :nth-child(2)) {
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--page, var(--surface));
+  }
+  :root .market-board:has(.market-columns input:checked) .market-name .market-open {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* Room for the toggle: the search box gives way before the colours go to a row of their own. */
+@media (min-width: 761px) {
+  :root[data-theme] .market-page .market-toolbar:has(.market-scarce-toggle) input[type='search'] {
+    flex-basis: 110px;
   }
 }

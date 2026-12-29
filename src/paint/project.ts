@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import * as T from 'three';
 import { deflateSync, inflateSync, strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { SurfaceState } from './armor';
@@ -234,7 +235,7 @@ export function packDabs(dabs: Dab[], path?: Dab[]): Uint8Array {
   return done();
 }
 
-const broken = () => wrong('工程文件已损坏，无法打开');
+const broken = () => wrong(paintText('工程文件已损坏，无法打开'));
 /** More dabs than this no hand draws in one stroke; more points between two of them neither. */
 const DABS = 200000,
   POINTS = 5000;
@@ -662,7 +663,7 @@ export function unpack({ head, strokes, pictures, fonts, covers, stamp }: Packed
   const all = fields(json);
   if (all.format !== FORMAT) throw broken();
   if (integer(all.version, 1, 1e6) > VERSION)
-    throw Object.assign(wrong('这个文件来自更新版本的涂装工坊，请刷新页面后再试'), {
+    throw Object.assign(wrong(paintText('这个文件来自更新版本的涂装工坊，请刷新页面后再试')), {
       newer: true,
     });
   const refits = list(all.refits, 3).map((x): [string, boolean] => {
@@ -908,7 +909,7 @@ function readFile(bytes: Uint8Array): Packed {
     files = unzipSync(bytes, {
       filter: ({ name, originalSize }) => {
         if (Object.hasOwn(NAMES, name) && originalSize > NAMES[name])
-          throw wrong('工程文件太大，无法打开');
+          throw wrong(paintText('工程文件太大，无法打开'));
         return Object.hasOwn(NAMES, name);
       },
     });
@@ -948,7 +949,7 @@ function readFile(bytes: Uint8Array): Packed {
 const LARGEST = 1e9;
 /** Takes the painting out of a file that the user chose: an exported skin, or that alone. */
 export async function projectIn(source: Blob): Promise<Uint8Array<ArrayBuffer>> {
-  if (source.size > LARGEST) throw wrong('文件太大，不是涂装工坊导出的 ZIP');
+  if (source.size > LARGEST) throw wrong(paintText('文件太大，不是涂装工坊导出的 ZIP'));
   const bytes = new Uint8Array(await source.arrayBuffer());
   let inside: Uint8Array<ArrayBuffer> | undefined,
     alone = false,
@@ -966,15 +967,15 @@ export async function projectIn(source: Blob): Promise<Uint8Array<ArrayBuffer>> 
       }),
     );
   } catch {
-    throw wrong('这个文件打不开：不是 ZIP，或者已经损坏');
+    throw wrong(paintText('这个文件打不开：不是 ZIP，或者已经损坏'));
   }
   // The painting itself, taken out of its skin.
   if (alone) inside = bytes;
   if (!inside)
     throw wrong(
       skin
-        ? '这个 ZIP 里没有工程文件（旧版导出的，或不是在涂装工坊画的），不能继续编辑'
-        : '这不是涂装工坊导出的 ZIP',
+        ? paintText('这个 ZIP 里没有工程文件（旧版导出的，或不是在涂装工坊画的），不能继续编辑')
+        : paintText('这不是涂装工坊导出的 ZIP'),
     );
   return inside;
 }

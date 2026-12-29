@@ -1319,7 +1319,8 @@ def _trees(site):
                 units[uid].update(zh=names.get(uid) or v['vehicle'], country=country,kind=kind,uid=uid,group_id=v.get('group_id'),group_position=v.get('group_position'))
                 # The names it bears without the mark of another nation in front or behind.
                 units[uid]['plain'] = {_compact(text) for text in (v['vehicle'], names.get(uid)) if text and not re.search(r'^[^\w(]|[^\w\s\x21-\x7e”"]$', text)}
-                for text in {uid, v['vehicle'], names.get(uid), re.sub(r' Abrams$', '', v['vehicle'])}:
+                short_name = re.sub(r'式坦克\s*(?=[A-Za-z])', '式', names.get(uid) or '')
+                for text in {uid, v['vehicle'], names.get(uid), short_name, re.sub(r' Abrams$', '', v['vehicle'])}:
                     if text:
                         alias = _compact(text)
                         if len(alias) >= 2 and not alias.isdigit() and uid not in aliases[alias]:
@@ -1338,11 +1339,11 @@ def _trees(site):
     return units, sorted(aliases.items(), key=lambda row:-len(row[0]))
 
 
-_AFTER_NAME = ('the','rank','place','among','stand','by','reverse','weigh','climb','turn','gun','power','go','run','fly','carry','zoom','crew','engine','ceiling','takeoff','wing','displace','really','and','also','plus','what','which','can','list','is','max','top','br','rb','ab','sb','battlerating','rank','winrate','penetration','stats','prerequisite','research','rp','sl','silverlions',
+_AFTER_NAME = ('next','successor','the','rank','place','among','stand','by','reverse','weigh','climb','turn','gun','power','go','run','fly','carry','zoom','crew','engine','ceiling','takeoff','wing','displace','really','and','also','plus','what','which','can','list','is','max','top','br','rb','ab','sb','battlerating','rank','winrate','penetration','stats','prerequisite','research','rp','sl','silverlions',
                'or','vs','versus','than','have','has','with','compare','in','to','reload','speed','higher','lower','better','faster','good','pros','cons','play','cost','use','support','equipment','aps','thermal','laser','smoke','radar','helmet','night','stabilizer','stabiliser','active','rwr','maws','ess','lws','flares','chaff','already','left','from','now','how',
                'penetrat','pierce','getthrough','getsthrough','gothrough','goesthrough','punch','kill','destroy','beat','frontal','front','side','turret','hull','armor','armour','against',
                'at1','at2','at3','at4','at5','at6','at7','at8','at9','arethere','areavailable','arein','variant','version','worthit','worthbuying','worthgetting','worthplaying','price')
-_BEFORE_NAME = ('all','use','uses','carry','carries','carrying','has','having','shoot','shoots','launch','launches','equip','mount','mounts','about','can','will','could','would','should','using','fire','fires','firing','penetrate','penetrates','pierce','pierces','through','against','beat','kill','destroy',
+_BEFORE_NAME = ('after','all','use','uses','carry','carries','carrying','has','having','shoot','shoots','launch','launches','equip','mount','mounts','about','can','will','could','would','should','using','fire','fires','firing','penetrate','penetrates','pierce','pierces','through','against','beat','kill','destroy',
                 'the','leopard','for','tellme','does','and','is','of','on','br','rb','ab','sb','rate','before','unlock','with',
                 'or','vs','versus','than','compare','between','to','from','reach','own','have','got','get','unlocked','researched','my',
                 'usa','american','germany','german','ussr','soviet','russian','britain','british','japan','japanese','china','chinese','italy','italian','france','french','sweden','swedish','israel','israeli')
@@ -2174,8 +2175,8 @@ def _tree_single(q,zh,previous,uid=None):
         if re.search(r'路线|研发链|路径|全部|full path',q):
             answer += '\n'+' → '.join(chain[::-1]+[name])
         return answer,uid
-    if re.search(r'后续|后继|下一辆|unlocks|successor',q):
-        return name+'\n'+_following(uid,units,zh),uid
+    if re.search(_NEXT_QUERY,q):
+        return name+'\n'+_following(uid,units,zh,bool(re.search(_COST_QUERY,q))),_next_link(uid,units,q)
     if re.search(_COST_QUERY,q):
         return '**%s** · %s' % (name,_vehicle_cost(u)),uid
     mode = 'ab' if re.search(r'街机|\bab\b',q) else 'sb' if re.search(r'全真|\bsb\b',q) else 'rb'
@@ -3265,7 +3266,7 @@ def _count(q,default=None):
 
 def _rate_questions(q):
     """Split a question asking about nations and about single vehicles into one part for each."""
-    tank=r'主战|主戰|坦克|单车|单辆|mbt|tank'
+    tank=r'主战|主戰|坦克|单车|单辆|mbt|tank|车辆|車輛|金币|金幣|礼包车|载具|premium|vehicles?'
     nation=r'哪个系|哪一系|哪系|各系|各国|系别|哪个国家|哪国|阵营|顶级房|by nation|which nation|top[ -]tier'
     parts=[]
     for segment in re.split(r'[?？。;；,，!！\n]+',q):
@@ -3285,7 +3286,20 @@ def _rate_questions(q):
 def _rates(q,zh):
     air=bool(re.search(r'空战|空軍|空军|\bair\b',q))
     _,ids=_find_units(q)
-    tank=bool(re.search(r'主战|主戰|坦克|单车|单辆|mbt|tank',q))
+    # The premium sample cannot establish a winner for a whole vehicle class.
+    if not ids:
+        categories = [
+            ('轻型坦克', 'light tanks', r'轻型?坦克?|輕型?坦克?|\blight tanks?\b'),
+            ('防空车', 'anti-aircraft vehicles', r'防空(?:车|車|炮|坦克|载具|战车|导弹车)|自行高炮|\b(?:spaa|anti[- ]air(?:craft)? (?:vehicles?|guns?))\b'),
+            ('坦克歼击车', 'tank destroyers', r'坦克[歼殲][击擊][车車]|坦[歼殲]|\btank destroyers?\b'),
+        ]
+        requested=[cn if zh else en for cn,en,pattern in categories if re.search(pattern,q)]
+        if requested:
+            kinds=('、' if zh else ' and ').join(requested)
+            text=(f'本站暂无{kinds}的独立胜率榜，无法确定这类载具的胜率排名。目前的单车榜只统计陆战历史模式（RB）中权重 11.7 及以上的金币车辆（含礼包车）。' if zh else
+                  f'There is no separate win-rate table for {kinds}, so this class cannot be ranked. The vehicle table only covers premium vehicles at BR 11.7+ in Ground RB, including packs.')
+            return text,''
+    tank=bool(re.search(r'主战|主戰|坦克|单车|单辆|mbt|tank|车辆|車輛|金币|金幣|礼包车|载具|premium|vehicles?',q))
     if re.search(r'各国|各系|哪个系|哪系|哪个国家|顶级房|各阵营|by nation|top[ -]tier',q) and not tank:
         ids=[]
     view='air' if air else 'tanks' if tank or ids else 'nations'
@@ -3299,10 +3313,10 @@ def _rates(q,zh):
         query['month']=(today.replace(day=1)-datetime.timedelta(days=1)).strftime('%Y-%m')
     if 'month' in query:
         url+='&month='+query['month']
-    label={'tanks':('主战坦克 12.0+','MBTs 12.0+'),'air':('空战系别','Air win rates'),
+    label={'tanks':('金币车辆 11.7+','Premium vehicles 11.7+'),'air':('空战系别','Air win rates'),
            'nations':_PAGES['winrates']}[view][0 if zh else 1]
-    link='[%s](https://wtwiki.pw/%swinrates/%s)'%(label,'' if zh else 'en/','?'+urllib.parse.urlencode(query) if query else '')
     d=_feed(url)
+    link='[%s](https://wtwikiapp.com/%swinrates/%s)'%(label,'' if zh else 'en/','?'+urllib.parse.urlencode(query) if query else '')
     if 'month' in query and d['month']!=query['month']:
         return ('站内没有 %s 的胜率数据。' if zh else 'No win rates for %s.')%query['month'],link
     return _rate_table(q,zh,d,view,ids),link
@@ -3334,12 +3348,15 @@ def _rate_table(q,zh,d,view,ids):
     named=_countries(q)
     count=_count(q)
     if view=='tanks':
-        tanks=d.get('tanks') or {}
-        vehicles=(tanks.get('vehicles') or [])+(tanks.get('pending') or [])
+        vehicles=(d.get('premiums') or {}).get('vehicles') or []
+        title='金币车辆 11.7+ · 陆战历史 RB' if zh else 'Premium vehicles 11.7+ · Ground RB'
         for t in vehicles:
-            if t['games'] and (t['id'] in ids if ids else t['games']>=30 and (not named or t.get('nation') in named)):
-                rows.append((_display_name(t['name']),t['wins'],t['games']))
-        title='主战坦克 12.0+' if zh else 'MBT 12.0+'
+            if (t.get('br') or 0)<11.7 or not t.get('games'):
+                continue
+            if (t['id'] in ids if ids else t['games']>=30 and (not named or t.get('nation') in named)):
+                rows.append((_display_name(t['name'] if zh else t.get('english') or t['name']),t['wins'],t['games']))
+        if not rows:
+            return title+' · '+date+('\n没有符合条件的样本。' if zh else '\nNo matching samples.')
         if not ids:
             if named:
                 title+=' · '+('、'.join(_NATIONS[c] for c in named) if zh else ', '.join(c.upper() for c in named))
@@ -3671,32 +3688,45 @@ def _speed(uid,zh,mode):
     return mode.upper()+' · '+'，'.join(parts) if parts else ''
 
 
-def _following(uid,units,zh):
-    u=units[uid]
-    folder=u.get('group_id')
-    peers=[v for v in units.values() if folder and v.get('group_id')==folder and v['country']==u['country'] and v['kind']==u['kind']]
-    first=min(peers,key=lambda v:v.get('group_position') or 999) if peers else None
+_NEXT_QUERY = (r'后续|後續|后继|下(?:一)?(?:辆|輛|台|架|艘|款|个载具|个要研|个研发|个是|个车|个飞机)|往下研发|接下来(?:要|该)?研发|'
+               r'(?:后面|之后|后)(?:的|要|该|再|接着)?(?:研[发發]|解锁|是哪|是什么|一辆|一台|一架|载具|车|飞机|坦克)|'
+               r'\bunlocks\b|\bsuccessors?\b|\bnext\s+(?:vehicle|tank|plane|aircraft|ship)\b|comes? (?:right )?after')
+
+
+def _successors(uid,units):
+    unit=units[uid]
+    folder=unit.get('group_id')
+    direct, outside=[], []
+    for v in units.values():
+        if v['country']!=unit['country'] or v['kind']!=unit['kind']:
+            continue
+        req=v.get('requirement_id')
+        if req==uid:
+            direct.append(v)
+        elif folder and req==folder:
+            outside.append(v)
+    return direct, outside
+
+
+def _following(uid,units,zh,cost=False):
+    direct,outside=_successors(uid,units)
     def display(v):
-        return '%s (BR %s)'%(_unit_name(v,zh),v['battle_rating_rb'])
-    def after(req):
-        return [v for v in units.values() if v.get('requirement_id')==req and v['country']==u['country'] and v['kind']==u['kind']]
-    direct=after(uid)
-    outside=after(folder) if folder else []
+        name='%s (BR %s)'%(_unit_name(v,zh),v['battle_rating_rb'])
+        return name+' · '+_vehicle_cost(v) if cost else name
     lines=[]
-    if len(peers)>1:
-        lines.append(('%s 在 %s 载具组内。' if zh else '%s is in the %s folder.')%(_unit_name(u,zh),_unit_name(first,zh)))
     if direct:
         lines.append(('直接后续为 ' if zh else 'Direct successor: ')+' / '.join(map(display,direct)))
     if outside:
-        following=' / '.join(map(display,outside))
-        if len(outside)==1:
-            next_rows=after(outside[0]['uid'])
-            if next_rows:
-                following+=' → '+' / '.join(map(display,next_rows))
-        lines.append(('组后研发顺序为 ' if zh else 'After the folder: ')+following)
-    if not direct and not outside:
-        lines.append('当前版本未列出后续研发载具。' if zh else 'No subsequent research vehicle is listed in this release.')
-    return '\n'.join(lines)
+        lines.append(('载具组之后可研发 ' if zh else 'After the folder: ')+' / '.join(map(display,outside)))
+    return '\n'.join(lines) or ('当前版本未列出后续研发载具。' if zh else 'No subsequent research vehicle is listed in this release.')
+
+
+def _next_link(uid,units,q):
+    if re.search(_NEXT_QUERY,q):
+        direct,outside=_successors(uid,units)
+        if len(direct)+len(outside)==1:
+            return (direct or outside)[0]['uid']
+    return uid
 
 
 def _ammo_link(q,zh):
@@ -6436,7 +6466,7 @@ def _intents(q):
         ('penetration',r'穿深|穿甲能力|penetration'),
         ('range',r'射程|missile range|\brange\b|导弹[^,，。?？]{0,12}(?:最远|更远|多远)|(?:最远|更远)[^,，。?？]{0,8}导弹'),
         ('map',r'(?:陆战|空战|地面|所有|哪些|列表|有什么).*地图|地图.*(列表|哪些|多少|有哪)|\b(?:ground|air) maps\b|\b(?:what|which|list)\b.*\bmaps\b'),
-        ('tree',r'(?<![a-z])br(?![a-z]|-?\d{3})|战斗权重|分房|权重|前置|先研发|研发链|研发路线|后续载具|后继|下一辆|battle rating|prerequisite|before.*research|\bcomes? (?:right |directly )?before\b|最大速度|极速|最高速度|top speed|max(?:imum)? speed|successor|下一个载具|'+_COST_QUERY),
+        ('tree',_NEXT_QUERY+r'|(?<![a-z])br(?![a-z]|-?\d{3})|战斗权重|分房|权重|前置|先研发|研发链|研发路线|battle rating|prerequisite|before.*research|\bcomes? (?:right |directly )?before\b|最大速度|极速|最高速度|top speed|max(?:imum)? speed|successor|下一个载具|'+_COST_QUERY),
     ]
     # Broad prompts such as "What is ... and which maps ..." start before
     # the actual map question. Use the topic word to order answers and links.
@@ -6547,7 +6577,7 @@ def _grounded(session,q,language,ctx,extra=()):
                 results=[_rates(part,zh) for part in _rate_questions(q)]
                 missing='该项没有查到数据。' if zh else 'No data for this part.'
                 text='\n\n'.join(t or missing for t,_ in results)
-                found=[link for _,link in results]
+                found=[link for _,link in results if link]
             elif intent=='beginner':
                 text=('刚入门更建议先玩中型坦克，进入高等级后再试主战坦克。\n\n'
                       '- **中型和主战坦克**更适合练瞄准、利用掩体和选路线，失误时通常有更多调整机会。\n'
@@ -7067,8 +7097,8 @@ _HELP = [
      '买卖要去 Gaijin 官方市场，本站只展示行情。',
      'The **Market** page shows the market index and the top gainers and losers over 24 hours or 7 days. Search for an item or filter by type and nation, open it for its price history, and star it for your watchlist; the back button, Esc or the × in its corner return to the list. Trading itself happens on the official Gaijin Market.'),
     (r'胜率统计|各系胜率|胜率(?:从哪|数据来|怎么算|怎么统计|准不准)|win rates? (?:page|source)','胜率统计|各系胜率',('winrates',),
-     '**胜率统计** 页有三个标签：陆战系别、主战坦克 12.0+、空战系别，都是历史模式，按自然月和 BR 档统计。\n\n数据来自官网回放随机抽样。坦克胜率 = 获胜局数 ÷ 出击局数，同一局多次出击只算一次。',
-     'The **Win Rates** page has three tabs: ground by nation, MBTs at 12.0+ and air by nation, all realistic battles by month and BR bracket. The data comes from a random sample of official replays.'),
+     '**胜率统计** 页有三个标签：陆战系别、金币车辆 11.7+（含礼包车）、空战系别，都是历史模式，按自然月和 BR 档统计。\n\n数据来自官网回放随机抽样。车辆胜率 = 获胜局数 ÷ 出击局数，同一局多次出击只算一次。',
+     'The **Win Rates** page has three tabs: ground by nation, premium ground vehicles at BR 11.7+ and air by nation, all realistic battles by month and BR bracket. The data comes from a random sample of official replays.'),
     (r'三维(?:导弹)?弹道|3d ?(?:导弹)?弹道|3d (?:missile )?ballistics','(?:三维|3d) ?(?:导弹)?弹道(?:模拟)?',('missiles/3d','missiles'),
      '**三维弹道** 页用来在三维场景里摆放发射点和目标点，看一枚导弹怎么飞、能否命中：\n1. 在“导弹型号”里搜索并选择导弹，空空、空对地、地对空都有，每次看一枚。“载机”可以不指定。\n'
      '2. 选“发射点”或“目标点”，拖动场景里的彩色箭头，或直接填 X、Y（高度）、Z 坐标。勾选“锁定双方距离”后，两点的距离保持不变。\n3. 填发射速度和目标速度。发射方向默认自动对准目标，拖动黄色箭头可以改方向。\n'
@@ -7132,7 +7162,7 @@ def _site_help(q,zh,named_only=False):
         return secret
     if re.search(_OVERVIEW,q) and not named_only:
         rows=[('tree','各国科技树、研发路线、载具详情','tech trees, research routes and vehicle details'),('replays','按昵称查近期对局和战绩','recent battles of a player'),
-              ('winrates','各系和主战坦克胜率、玩家载具数据','win rates by nation and MBT, player statistics'),('market','Gaijin 市场价格和涨跌榜','Gaijin Market prices and movers'),
+              ('winrates','各系和 11.7+ 金币车辆胜率、玩家载具数据','win rates by nation and premium vehicle (11.7+), player statistics'),('market','Gaijin 市场价格和涨跌榜','Gaijin Market prices and movers'),
               ('missiles','导弹弹道计算与对比','missile ballistics'),('models','三维模型、装甲内构、射击模拟','3D models, armor and shot simulation'),
               ('map','陆战和空战地图、回放走线','battle maps and replay tracks'),('gamedata','弹药、载具、爆反原始参数','raw ammunition, vehicle and ERA data'),
               ('blacklist','社区玩家名单','community player list')]
@@ -7160,7 +7190,7 @@ def _site_help(q,zh,named_only=False):
 def _family_answer(missing,q,zh):
     """The figure asked for, or the BR, of all models one name stands for: 雄猫极速多少, 雷霆的 BR."""
     token=missing[0].strip()
-    if len(missing)>1 or _missiles(q) or re.search(r'前置|后续|后继|下一辆|prerequisite|successor|unlock',q):
+    if len(missing)>1 or _missiles(q) or re.search(_NEXT_QUERY+r'|前置|prerequisite|unlock',q):
         return ''
     if re.search(_COST_QUERY+'|研发|价格|research|silver',q):
         costs=token+(' 研发点多少?' if zh else ' research points?')
@@ -7193,7 +7223,7 @@ def _tree_answer(q,zh,previous):
     ids=groups[0] if groups else []
     if not ids and missing:
         return _family_answer(missing,q,zh) or _similar_answer(missing,q,zh),None
-    if not ids and previous and re.search(r'它的|该车|这辆|\bits (?:br|prerequisite)|^(那|它|前置|后续|历史|街机|全真|what about|and |rb|ab|sb)|'+_FIGURE_FIRST,q) and not re.search(r'[a-z][\w-]*\d',q):
+    if not ids and previous and re.search(_NEXT_QUERY+r'|它的|该车|这辆|\bits (?:br|prerequisite)|^(那|它|前置|后续|历史|街机|全真|what about|and |rb|ab|sb)|'+_FIGURE_FIRST,q) and not re.search(r'[a-z][\w-]*\d',q):
         ids=[previous] if previous in units else []
     if len(ids)!=1:
         return _tree_single(q,zh,None)
@@ -7206,7 +7236,7 @@ def _tree_answer(q,zh,previous):
     if others:
         text+='\n\n'+(('同名的还有 %s%s，写出完整名称可以查。'%('、'.join(others[:4]),' 等 %d 款'%len(others) if len(others)>4 else '')) if zh else
                       'Others of that name: %s%s. Give the full name for its details.'%(', '.join(others[:4]),' and %d more'%(len(others)-4) if len(others)>4 else ''))
-    return text+('\n\n'+_similar_answer(missing,q,zh) if missing else ''),ids[0]
+    return text+('\n\n'+_similar_answer(missing,q,zh) if missing else ''),_next_link(ids[0],units,q)
 
 
 _SPEED = r'最高速度|最大速度|极速|倒车|(?<!装填)多快|top speed|max(?:imum)? speed|reverse speed'
@@ -7273,10 +7303,12 @@ def _vehicle_facts(uid,q,zh):
     if match:=re.search(r'前置|前面|前一|之前|先研发|prerequisite|before|先研|解锁路线|研发路线|研发链',q):
         text,_=_tree_single(q,zh,uid,uid)
         parts.append((match.start(),text.removeprefix(label).strip().removeprefix('的').replace('requires **','Requires **',1)))
-    if match:=re.search(r'后续|后继|下一辆|下一个载具|unlocks|successor',q):
-        parts.append((match.start(),_following(uid,units,zh)))
-    if match:=re.search(_COST_QUERY,q):
-        parts.append((match.start(),_vehicle_cost(unit)))
+    next_step=re.search(_NEXT_QUERY,q)
+    cost=re.search(_COST_QUERY,q)
+    if next_step:
+        parts.append((next_step.start(),_following(uid,units,zh,bool(cost))))
+    elif cost:
+        parts.append((cost.start(),_vehicle_cost(unit)))
     if not parts:
         return _tree_single(q,zh,uid,uid)[0]
     return '**'+label+'**\n'+'\n'.join(text for _,text in sorted(parts))
@@ -7835,6 +7867,59 @@ def _point_at(session, message, zh):
     return None
 
 
+def _lineup_answer(message,zh):
+    """Recommend a mixed lineup at or below the requested cap, not a crew skill answer."""
+    q=message.lower()
+    if not re.search(r'阵容|陣容|\d\.\d.*车组|车组.*\d\.\d|配车|配一套|配个车|组一套|配队|车组搭配|车组推荐|组个车组|搭配.*车组|推荐.*车组|车组怎么配|配.*车组|\bline[ -]?ups?\b',q):
+        return
+    if re.search(r'加点|乘员技能|车组技能|训练费|熟练度|crew skills?',q):
+        return
+    nations=_countries(q)
+    number=re.search(r'(?<![\d.\-])(?:1[0-9]|[1-9])\.[0-9](?!\d)',q) or re.search(r'(?:br|权重|分房)\s*[:：]?\s*(1[0-9]|[1-9])\b',q)
+    if not number or len(nations)!=1:
+        return '请给出一个国家和目标权重，例如“德国 6.7 陆战历史配车组”。' if zh else 'Please specify a nation and BR, for example “German 6.7 Ground RB lineup”.'
+    rating=float(number[1] if number.lastindex else number[0])
+    cap=round((rating-1)*3)
+    if cap<0 or cap>43 or round(1+cap/3,1)!=rating:
+        return '请使用游戏中的权重档位，例如 6.0、6.3、6.7。' if zh else 'Use an in-game BR step such as 6.0, 6.3 or 6.7.'
+    nation=nations[0]
+    kind='aviation' if re.search(r'空战|空军|飞机|\bair\b|aviation',q) else 'ground'
+    mode='ab' if 'arcade' in q or '街机' in q or re.search(r'(?<![a-z])ab(?![a-z])',q) else 'sb' if 'simulator' in q or '全真' in q or re.search(r'(?<![a-z])sb(?![a-z])',q) else 'rb'
+    path=_SITE/(nation+'-'+kind+'.json')
+    if not path.is_file():return
+    regular=not re.search(r'(?<!不)(?:含|带|包含|可以用|加上)(?:金币|礼包)|include premiums',q)
+    candidates=[]
+    for v in _json_file(path)['vehicles']:
+        if regular and v.get('tree_section')!='researchable':continue
+        try: br=float(v.get('battle_rating_'+mode))
+        except (TypeError,ValueError):continue
+        dyn=v.get('dynamic_battle_rating') or {}
+        base=(dyn.get('base_ranks') or {}).get(mode)
+        if base is not None:br=round(1+(base+max([0,*dyn.get('modifications',{}).values()]))/3,1)
+        if rating-1. < br <= rating:
+            role=v.get('classification') or {}
+            candidates.append((br,v['unit_id'],role.get('code'),role.get('name_zh' if zh else 'name') or ''))
+    title=(_NATIONS[nation] if zh else _nation_en(nation))+' '+(('陆战' if zh else 'Ground') if kind=='ground' else ('空战' if zh else 'Air'))+' '+mode.upper()+' · BR '+format(rating,'.1f')
+    if not candidates:
+        return title+(' 附近没有符合条件的载具，可以换一个权重或允许加入金币载具。' if zh else ' — No matching vehicles. Try another BR or include premiums.')
+    slots=re.search(r'([2-6])\s*(?:个车组|辆|架|车位|slots?)',q)
+    size=int(slots[1]) if slots else 5
+    selected=[]
+    while candidates and len(selected)<size:
+        used={v[2] for v in selected}
+        pick=max(candidates,key=lambda v:(v[0]+(0.54 if selected and v[2] not in used else 0)+(0.25 if v[2]=='type_spaa' and selected and v[2] not in used else 0),v[0]))
+        selected.append(pick)
+        candidates.remove(pick)
+    rows=['**'+title+(' 推荐车组' if zh else ' lineup')+'**']
+    for br,uid,_,label in selected:
+        link=_tree_link(uid,zh,True).replace('wtwiki.pw/','wtwikiapp.com/').replace('tree/?','tree/?mode='+mode+'&')
+        rows.append('- '+link+' · '+label+' · BR '+format(br,'.1f'))
+    rows.append(('优先按权重接近、车型互补搭配。' if zh else 'Chosen for similar BR and varied roles. ')+
+      (('只含常规科技树载具。' if zh else 'Researchable vehicles only.') if regular else '')+
+      (('全真可用载具以当期名单为准。' if zh else ' Check the current SB roster.') if mode=='sb' else ''))
+    return '\n'.join(rows)
+
+
 def _answer(agent,session,message,language,page=None):
     """Answer every part of a message: how to use a page and how to play a branch from texts of our own, the rest by the site's data or the model."""
     lang=agent.map_language(language)
@@ -7846,6 +7931,8 @@ def _answer(agent,session,message,language,page=None):
         message,said=pointed
         if said:
             return [said],lang
+    if lineup:=_lineup_answer(message,zh):
+        return [lineup],lang
     ready,left,stage=_parts(message,_context(session),zh)
     if not ready:
         return _answer_one(agent,session,message,language)

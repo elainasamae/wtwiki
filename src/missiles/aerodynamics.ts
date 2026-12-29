@@ -189,19 +189,21 @@ export function advanceAttitude(
       : errorAngle > Math.PI / 2
         ? scale(right, errorAngle)
         : ([0, 0, 0] as Vector);
+  const arm = Math.max(r.distFromCmToStab ?? aero.length * 0.2, 0.001);
+  // The lift acts staticMarginFraction of the length behind the centre of mass, but never behind the
+  // stabilisers (distFromCmToStab), the rearmost lifting surfaces.
   const restoringAxis = cross(body, flow);
   const restoring =
     Math.hypot(...restoringAxis) > 1e-9
       ? scale(
           unit(restoringAxis),
-          aero.liftMagnitude * aero.length * ATTITUDE_MODEL.staticMarginFraction,
+          Math.min(aero.liftMagnitude * aero.length * ATTITUDE_MODEL.staticMarginFraction, aero.liftMagnitude * arm),
         )
       : ([0, 0, 0] as Vector);
   const { naturalFrequency: w, damping } = ATTITUDE_MODEL;
   const command = error.map(
     (e, i) => inertia * (w * w * e - 2 * damping * w * state.angularVelocity[i]) - restoring[i],
   ) as Vector;
-  const arm = Math.max(r.distFromCmToStab ?? aero.length * 0.2, 0.001);
   // CDK documentation defines fin limits as fractions of 90 degrees. These are
   // actuator limits, not body AoA. Seeker rateMax is not used as a body turn rate.
   const moment = (limit: number | undefined) => {

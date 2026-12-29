@@ -288,7 +288,7 @@ export function eraLabel(id: string) { return gameEraNames[id]?.[siteLanguage] ?
 /** Every name of a material, so a search for Relikt, 化石 or "Relict" finds it whatever the page language. */
 export function eraSearchNames(id: string) { return [...Object.values(gameEraNames[id] ?? {}), eraNames[id] ?? ''].join(' '); }
 export function moduleLabel(path: string) {
-  const words: Record<string, string> = { era: '爆反', turret: '炮塔', hull: '车体', front: '正面', rear: '后部', side: '侧面', inner: '内层', outer: '外层', main: '主模块', driver: '驾驶员区域', bag: '软包', left: '左侧', right: '右侧', top: '顶部', bottom: '底部', upper: '上部', lower: '下部', relict: 'Relikt', kontakt: 'Kontakt', roof: '顶面', screen: '屏障', screens: '屏障' };
+  const words: Record<string, string> = { era: '爆反', turret: '炮塔', hull: '车体', front: '正面', rear: '后部', side: '侧面', inner: '内层', outer: '外层', main: '主模块', driver: '驾驶员区域', bag: '软包', left: '左侧', right: '右侧', top: '顶部', bottom: '底部', upper: '上部', lower: '下部', relict: 'Relikt', kontakt: 'Kontakt', roof: '顶面', screen: '屏障', screens: '屏障', ufp: '首上装甲', lfp: '首下装甲', box: '爆反盒', tiles: '爆反块', shields: '护板', plate: '板', canvas: '帆布罩', light: '轻型', blazer: 'Blazer' };
   return path.split(/[_.]/).map(word => words[word.toLowerCase()] ?? word).join(' · ');
 }
 

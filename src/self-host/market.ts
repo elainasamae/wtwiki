@@ -205,6 +205,7 @@ function batches<T>(rows: T[], size: number) {
   return out;
 }
 
+import { marketFees } from './market-fees';
 export function createMarket(options: {
   pool: Pool;
   /** The admin's market token (a 0600 JSON file). */
@@ -251,8 +252,9 @@ export function createMarket(options: {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function call(action: string, params: Record<string, string | number>, signal: AbortSignal, using = token!.token) {
-    const response = await fetcher(API, {
+    const response = await fetcher(action === 'GetAssetClassInfo' ? 'https://market-proxy.gaijin.net/assetAPI' : API, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         Origin: 'https://trade.gaijin.net',
@@ -274,6 +276,7 @@ export function createMarket(options: {
     return result;
   }
 
+  const feeFor = marketFees(call, call);
   /** The last quote of every item and the latest index, read once from the database. */
   async function load() {
     if (last) return;
@@ -554,7 +557,8 @@ export function createMarket(options: {
           const list = (ticks as TickRow[]).map(tickOf);
           return reply(
             {
-              item: { id, name: item.name, hash: item.hash_name, appid: Number(item.appid), color: item.color, icon: item.icon, firstSeen: Number(item.first_seen) },
+              item: { id, name: item.name, hash: item.hash_name, appid: Number(item.appid), color: item.color, icon: item.icon, firstSeen: Number(item.first_seen),
+                feeBps: token ? await feeFor(id, Number(item.appid), item.hash_name) : null },
               ticks: list.length,
               candles: candles(list, bucket, Math.max(Math.floor(Date.now() / 1000), status.lastRun ?? 0)),
             },

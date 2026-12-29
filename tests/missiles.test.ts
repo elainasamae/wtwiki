@@ -89,8 +89,8 @@ test('the lock state changes over the flight: inertial and datalink, then the se
   // An infrared missile is locked from launch.
   const r73 = data.missiles.find((m) => m.id === 'su_r_73')!;
   assert.equal(lockAt(simulate(r73, { ...DEFAULTS, distance: 8000 }), 5), '红外锁定');
-  // A lost lock is the last state (AIM-54C at a target crossing 6 km ahead, level at 5 km: it leaves the seeker's view).
-  const phoenix = simulate(data.missiles.find((m) => m.id === 'us_aim_54c')!, { ...DEFAULTS, launchAltitude: 5000, targetAltitude: 5000, targetCourse: 90, distance: 6000 });
+  // A lost lock is the last state (AIM-54C at a target crossing 3 km ahead, level at 5 km: it leaves the seeker's view).
+  const phoenix = simulate(data.missiles.find((m) => m.id === 'us_aim_54c')!, { ...DEFAULTS, launchAltitude: 5000, targetAltitude: 5000, targetCourse: 90, distance: 3000 });
   assert.equal(phoenix.outcome, 'lockLost');
   assert.equal(phoenix.lockPhases.at(-1)!.label, '脱锁');
 });

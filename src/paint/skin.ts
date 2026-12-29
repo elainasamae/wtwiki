@@ -1,4 +1,5 @@
 import { wrong } from './pictures';
+import { paintText } from './language';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 
 import { fleet as vehicles } from './fleet';
@@ -97,12 +98,12 @@ export function skinZip(
         '',
       ].join('\r\n');
     }
-    files['使用说明.txt'] = strToU8(
+    files[paintText('使用说明.txt')] = strToU8(
       '\ufeff' +
         [
-          '这套涂装的部分图案画在覆盖全车的迷彩上。',
-          '请在游戏的自定义外观里选中它，并确认“涂装大小”为 200%、“涂装旋转”为 0。',
-          '数值不对时，图案会错位或重复出现。',
+          paintText('这套涂装的部分图案画在覆盖全车的迷彩上。'),
+          paintText('请在游戏的自定义外观里选中它，并确认“涂装大小”为 200%、“涂装旋转”为 0。'),
+          paintText('数值不对时，图案会错位或重复出现。'),
         ].join('\r\n'),
     );
   }
@@ -121,7 +122,7 @@ export function skinZip(
       '',
     ].join('\r\n');
   }
-  if (!Object.keys(files).length) throw wrong('请先在可绘制区域添加图案。');
+  if (!Object.keys(files).length) throw wrong(paintText('请先在可绘制区域添加图案。'));
   files[id + '.blk'] = strToU8(config);
   return zipSync({ [folder]: { ...files, ...more } }, { level: 3 });
 }

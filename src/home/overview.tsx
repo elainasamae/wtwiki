@@ -1,6 +1,7 @@
 import { percentText } from '../market/percent-text';
 import { localizedSiteHref, uiText } from '../shared/site-language';
 import { SITE_TIME_ZONE } from '../shared/cet-day';
+import { PREMIUM_MIN_GAMES, premiumRating, rankingFeed } from '../shared/premium-ranking';
 import { replayCountries } from '../replays/countries';
 import { Tank } from '../tree/TankIcon';
 import { Anchor, ChartLine, GitBranch, Helicopter, Medal, Plane, Ship, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
@@ -34,7 +35,7 @@ function Tile({ name, href, title, icon: Icon, note, description, children }: {
   href: string;
   title: string;
   icon: LucideIcon;
-  note?: string;
+  note?: ReactNode;
   description: string;
   children?: ReactNode;
 }) {
@@ -194,7 +195,7 @@ const branches = [
   ['ship', '蓝水舰队', Ship], ['boat', '近海舰队', Anchor],
 ] as const;
 
-/** These nations have no fleets: their two naval icons go to the first nation that has. */
+/** These nations have no fleets: their two naval icons are greyed out, as on the tree page. */
 const WITHOUT_FLEET = ['china', 'sweden', 'israel'];
 const [FIRST_NATION] = Object.keys(replayCountries);
 /** The nation last seen in the tree, from the tree page's own settings (src/tree/App.tsx); before any visit the first of the card. */
@@ -243,13 +244,21 @@ export function TreeTile() {
       </ul>
       <ul className="home-branches">
         {branches.map(([type, label, Icon]) => {
-          const naval = type === 'ship' || type === 'boat';
-          const country = naval && WITHOUT_FLEET.includes(nation) ? FIRST_NATION : nation;
-          const name = `${uiText(replayCountries[country].name)} · ${uiText(label)}`;
+          const country = replayCountries[nation].name;
+          // Without a link the icon cannot be clicked; phones have no hover, so it looks disabled too.
+          if ((type === 'ship' || type === 'boat') && WITHOUT_FLEET.includes(nation)) {
+            const missing = uiText(`${country}没有${label}`);
+            return (
+              <li key={type}>
+                <a role="link" aria-disabled="true" aria-label={missing} title={missing}><Icon size={19} aria-hidden="true" /></a>
+              </li>
+            );
+          }
+          const name = `${uiText(country)} · ${uiText(label)}`;
           return (
             <li key={type}>
-              <a href={localizedSiteHref(`/tree/?country=${country}&type=${type}`)} aria-label={name} title={name}
-                data-other={country !== nation || undefined} onClick={() => rememberNation(country, type)}><Icon size={19} aria-hidden="true" /></a>
+              <a href={localizedSiteHref(`/tree/?country=${nation}&type=${type}`)} aria-label={name} title={name}
+                onClick={() => rememberNation(nation, type)}><Icon size={19} aria-hidden="true" /></a>
             </li>
           );
         })}
@@ -258,8 +267,10 @@ export function TreeTile() {
   );
 }
 
-const winrates = '/api/stats/nation-winrates?interval=1';
+// /stats/… reaches the same API through nginx and, unlike /api/, may be kept by the CDN.
+const winrates = rankingFeed;
 interface Winrates {
+  month?: string;
   brackets?: { id: string; label: string; nations: { nation: string; winRate: number | null }[] }[];
   /** Premium vehicles from 11.7, best win rate first. */
   premiums?: { vehicles?: { id: string; name: string; nation: string | null; image: string | null; br: number | null; wins: number; games: number; winRate: number | null }[] };
@@ -277,7 +288,7 @@ export function WinratesTile() {
       ? [{ nation: row.nation, winRate: row.winRate }] : [])
     .sort((a, b) => b.winRate - a.winRate);
   return (
-    <Tile name="winrates" href="/winrates/" title="胜率统计" icon={Trophy} description="各系胜率、主战坦克排行与玩家载具胜率">
+    <Tile name="winrates" href="/winrates/" title="胜率统计" icon={Trophy} description="各系胜率与金币车辆胜率排行">
       {nations.length > 0 && (
         <ol>
           {nations.map((entry, index) => (
@@ -293,29 +304,30 @@ export function WinratesTile() {
   );
 }
 
-/** Fewer battles than this are not ranked, as on /winrates/. */
-const MIN_GAMES = 30;
-
 /** Premium vehicles (Golden Eagles, packs) from 11.7 by win rate; each opens its card in the tree, with the price of today. */
 export function VehiclesTile() {
   const data = useData<Winrates>(winrates);
   // Not the Chinese names for a moment: in other languages the page's own texts are there before the names (main.tsx).
   const waiting = document.documentElement.dataset.siteTexts === 'own';
   const rows = data?.premiums?.vehicles;
+  const month = data?.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(data.month) ? data.month : '';
+  const href = '/winrates/?view=tanks';
   const vehicles = (!waiting && Array.isArray(rows) ? rows : [])
     .flatMap((row) => typeof row?.id === 'string' && row.id && typeof row.name === 'string' &&
-      validRate(row.winRate) && Number.isFinite(row.games) && row.games >= MIN_GAMES &&
-      Number.isFinite(row.wins) && (row.br == null || Number.isFinite(row.br))
+      validRate(row.winRate) && Number.isFinite(row.games) && row.games >= PREMIUM_MIN_GAMES &&
+      Number.isFinite(row.wins) && row.wins >= 0 && row.wins <= row.games && premiumRating(row.br)
       ? [{ ...row, winRate: row.winRate }] : [])
     .slice(0, 10);
   return (
-    <Tile name="vehicles" href="/winrates/?view=tanks" title="车辆胜率" icon={Medal} description="11.7 及以上金币（礼包）车辆的胜率排行">
+    <Tile name="vehicles" href={href} title="车辆胜率"
+      note={<>{uiText('金币车辆 11.7+')} · {uiText('陆战历史 RB')}{month && ' · ' + month}</>}
+      icon={Medal} description="11.7 及以上金币（礼包）车辆的胜率排行">
       {vehicles.length > 0 && (
         <ol>
           {vehicles.map((vehicle, index) => (
             <li key={vehicle.id} className={index ? '' : 'first'}>
               <a href={localizedSiteHref(vehicle.nation && Object.hasOwn(replayCountries, vehicle.nation)
-                  ? `/tree/?country=${vehicle.nation}&type=ground&vehicle=${encodeURIComponent(vehicle.id)}` : '/winrates/?view=tanks')}
+                  ? `/tree/?country=${vehicle.nation}&type=ground&vehicle=${encodeURIComponent(vehicle.id)}` : href)}
                 title={uiText(`胜 ${vehicle.wins} / ${vehicle.games} 局`)}>
                 {vehicle.image ? <img src={vehicle.image} alt="" loading="lazy" decoding="async" /> : <i />}
                 <span>{uiText(vehicle.name)}</span>

@@ -30,3 +30,23 @@ test('ground missile snapshot preserves category, source, stationary ground targ
   }
   assert.ok(!ground.missiles.some((m) => m.id === 'su_9m342'));
 });
+test('AASM variants take their seeker from guidanceType', () => {
+  const get = (id: string) => ground.missiles.find((m) => m.id === id)!;
+  // The 500 kg IR variant also carries the laser variant's laserSeeker block.
+  assert.equal(guidance(get('fr_500kg_aasm_500_hammer_ir')), '红外');
+  assert.equal(guidance(get('fr_250kg_aasm_250_hammer_ir')), '红外');
+  assert.equal(guidance(get('fr_500kg_aasm_500_hammer_laser')), '激光');
+  assert.equal(guidance(get('fr_250kg_aasm_250_hammer_laser')), '激光');
+});
+test('Mavericks hit a standing target from a level launch, and no flight goes below the ground', () => {
+  const get = (id: string) => ground.missiles.find((m) => m.id === id)!;
+  const close = { ...GROUND_DEFAULTS, launchAltitude: 2000, distance: 5000 };
+  for (const id of ['us_agm_65a', 'us_agm_65b', 'us_agm_65d', 'us_agm_65e', 'us_agm_65k', 'su_kh_29t'])
+    for (const c of [GROUND_DEFAULTS, close]) assert.equal(simulate(get(id), c).outcome, 'hit', `${id} ${c.distance} m`);
+  for (const m of ground.missiles) {
+    const f = simulate(m, close);
+    assert.ok(f.samples.every((s) => s.y >= 0), m.id);
+    // A flight that ends on the ground ends where it reached it.
+    if (f.reason.includes('触地')) assert.equal(f.samples.at(-1)!.y, 0, m.id);
+  }
+});

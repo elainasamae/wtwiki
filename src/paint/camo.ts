@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import * as T from 'three';
 import { BARE } from './whole';
 
@@ -8,11 +9,11 @@ import { BARE } from './whole';
  */
 
 export const STYLES = {
-  blotch: '斑块',
-  stripe: '条纹',
-  digital: '数码',
-  splinter: '折线',
-  spot: '斑点',
+  blotch: paintText('斑块'),
+  stripe: paintText('条纹'),
+  digital: paintText('数码'),
+  splinter: paintText('折线'),
+  spot: paintText('斑点'),
 } as const;
 export type Style = keyof typeof STYLES;
 export type Camo = {
@@ -39,7 +40,7 @@ const usual = { share: 0.5, soft: 0, mirror: false };
 export const PRESETS: (Omit<Camo, 'seed'> & { name: string })[] = [
   {
     ...usual,
-    name: '北约三色',
+    name: paintText('北约三色'),
     style: 'blotch',
     size: 1.5,
     share: 0.6,
@@ -47,23 +48,23 @@ export const PRESETS: (Omit<Camo, 'seed'> & { name: string })[] = [
   },
   {
     ...usual,
-    name: '苏俄三色',
+    name: paintText('苏俄三色'),
     style: 'blotch',
     size: 1.4,
     share: 0.56,
     colours: ['#4f5b36', '#b39b6a', '#2b2d27'],
   },
-  { ...usual, name: '沙漠双色', style: 'stripe', size: 1.6, colours: ['#c4ab7c', '#8f6d49'] },
+  { ...usual, name: paintText('沙漠双色'), style: 'stripe', size: 1.6, colours: ['#c4ab7c', '#8f6d49'] },
   {
     ...usual,
-    name: '冬季',
+    name: paintText('冬季'),
     style: 'blotch',
     size: 1.3,
     colours: ['#e4e7e4', '#98a19f', '#4c5548'],
   },
   {
     ...usual,
-    name: '暗黄三色',
+    name: paintText('暗黄三色'),
     style: 'stripe',
     size: 0.9,
     soft: 0.35,
@@ -71,7 +72,7 @@ export const PRESETS: (Omit<Camo, 'seed'> & { name: string })[] = [
   },
   {
     ...usual,
-    name: '伏击斑点',
+    name: paintText('伏击斑点'),
     style: 'spot',
     size: 0.5,
     soft: 0.1,
@@ -79,28 +80,28 @@ export const PRESETS: (Omit<Camo, 'seed'> & { name: string })[] = [
   },
   {
     ...usual,
-    name: '林地数码',
+    name: paintText('林地数码'),
     style: 'digital',
     size: 1.1,
     colours: ['#8d9a6b', '#4f6239', '#6b5a3e', '#23282a'],
   },
   {
     ...usual,
-    name: '沙地数码',
+    name: paintText('沙地数码'),
     style: 'digital',
     size: 1.1,
     colours: ['#c9b48a', '#a08560', '#6f5d45'],
   },
   {
     ...usual,
-    name: '绿色折线',
+    name: paintText('绿色折线'),
     style: 'splinter',
     size: 1.2,
     colours: ['#4d5f3a', '#2f3b2c', '#8a9468', '#1f2322'],
   },
   {
     ...usual,
-    name: '城市灰',
+    name: paintText('城市灰'),
     style: 'splinter',
     size: 1.1,
     colours: ['#8b9094', '#565c62', '#2a2d31'],

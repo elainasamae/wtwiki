@@ -10,7 +10,7 @@ const tank = (id: string, name: string, nation: string, wins: number, games: num
   games,
   winRate: games ? wins / games : null,
 });
-// As the server sends it: tanks by win rate, whatever their number of games.
+// As the server sends it: premium vehicles by win rate, whatever their number of games.
 const data = {
   updated_at: '2026-10-21T12:00:00.000Z',
   mode: 'ground_realistic',
@@ -32,17 +32,30 @@ const data = {
     },
     { id: '10+', label: '10.0+', min: 10, max: 99, battles: 6, nations: [] },
   ],
-  tanks: {
-    battles: 40,
+  tanks: { battles: 40, vehicles: [tank('ussr_t_80bvm', 'T-80BVM', 'ussr', 100, 100)] },
+  premiums: {
     pending: [tank('germ_leopard_2a8', '豹 2A8', 'germany', 0, 0), tank('sw_leopard_2a8no', '豹 2A8NO', 'sweden', 0, 0)],
     vehicles: [
       tank('jp_type_10', '10 式', 'japan', 3, 4),
-      tank('germ_leopard_2a7v', '豹 2A7V', 'germany', 40, 70),
-      tank('ussr_t_80bvm', 'T-80BVM', 'ussr', 55, 110),
+      { ...tank('skip', '不符合条件', 'usa', 80, 80), br: 11.3 },
+      tank('ussr_bmpt_72', 'BMPT-72', 'ussr', 40, 70),
+      { ...tank('premium', '11.7 车辆', 'china', 55, 110), br: 11.7 },
       tank('us_m1a2_sep2_abrams', 'M1A2 SEPv2', 'usa', 30, 66),
     ],
   },
 };
+
+test('the home card opens the same monthly Ground RB premium ranking', async ({ page }) => {
+  await page.route(/^https:\/\//, route => route.abort());
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/stats/nation-winrates.json*', route => route.fulfill({ json: data }));
+  await page.goto('/');
+  const card = page.locator('.home-vehicles');
+  await expect(card.locator('h2')).toContainText('金币车辆 11.7+ · 陆战历史 RB · 2026-10');
+  await expect(card.locator('li span').first()).toHaveText('BMPT-72');
+  await card.locator('h2 a').click();
+  await expect(page.locator('ol.winrate-tanks li .winrate-tank b').first()).toHaveText('BMPT-72');
+});
 
 // Air realistic battles: nations only.
 const air = {
@@ -64,14 +77,14 @@ const air = {
   tanks: { battles: 0, vehicles: [] },
 };
 
-test('win rates switch between ground nations, the main battle tank ranking and air nations', async ({ page }) => {
+test('win rates switch between ground nations, the premium vehicle ranking and air nations', async ({ page }) => {
   await page.route(/^https:\/\/(?!static\.encyclopedia\.warthunder\.com\/)/, (route) => route.abort());
   await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
   const requested: string[] = [];
-  await page.route('**/api/stats/nation-winrates**', (route) => {
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) => {
     const url = new URL(route.request().url());
     requested.push(url.search);
-    const selected = url.searchParams.get('month') === '2026-09' ? { ...data, month: '2026-09', tanks: { ...data.tanks, pending: [] } } : data;
+    const selected = url.searchParams.get('month') === '2026-09' ? { ...data, month: '2026-09', premiums: { ...data.premiums, pending: [] } } : data;
     return route.fulfill({ json: url.searchParams.get('mode') === 'air' ? air : selected });
   });
   await page.goto('/winrates/');
@@ -84,15 +97,15 @@ test('win rates switch between ground nations, the main battle tank ranking and 
   await page.getByRole('button', { name: '陆战系别' }).click();
   await expect(page.locator('.wr-grid tbody th')).toHaveText(['10.0+']);
   expect(requested).toEqual(['', '?mode=air']);
-  await page.getByRole('button', { name: '主战坦克 12.0+' }).click();
+  await page.getByRole('button', { name: '金币车辆 11.7+' }).click();
   await expect(page).toHaveURL(/\/winrates\/\?view=tanks$/);
   // Ranked from 30 games by win rate; fewer games are listed below without a rank.
   const ranked = page.locator('ol.winrate-tanks li');
-  await expect(ranked.locator('.winrate-tank b')).toHaveText(['豹 2A7V', 'T-80BVM', 'M1A2 SEPv2']);
+  await expect(ranked.locator('.winrate-tank b')).toHaveText(['BMPT-72', '11.7 车辆', 'M1A2 SEPv2']);
   await expect(ranked.locator('.winrate-rank')).toHaveText(['1', '2', '3']);
   await expect(ranked.first().locator('strong')).toHaveText('57.1%');
-  await expect(ranked.first().locator('.winrate-tank small')).toContainText('德国 · 12.7');
-  await expect(ranked.first().locator('.winrate-tank-image img')).toHaveAttribute('src', /\/slots\/germ_leopard_2a7v\.png$/);
+  await expect(ranked.first().locator('.winrate-tank small')).toContainText('苏联 · 12.7');
+  await expect(ranked.first().locator('.winrate-tank-image img')).toHaveAttribute('src', /\/slots\/ussr_bmpt_72\.png$/);
   await expect(page.locator('ul.winrate-tanks:not(.winrate-pending) li .winrate-tank b')).toHaveText(['10 式战车']);
   const pending = page.locator('.winrate-pending li');
   await expect(pending.locator('.winrate-tank b')).toHaveText(['豹 2A8', '豹 2A8NO']);
@@ -106,6 +119,7 @@ test('win rates switch between ground nations, the main battle tank ranking and 
     new Intl.DateTimeFormat(document.documentElement.lang, { month: 'short', day: 'numeric' })
       .formatRange(new Date(from + 'T12:00:00'), new Date(to + 'T12:00:00')), data);
   await expect(page.locator('.winrate-tank-meta')).toContainText(period);
+  await expect(page.locator('.winrate-tank-meta')).toContainText('陆战历史 RB');
   const image = await ranked.first().locator('.winrate-tank-image img').boundingBox();
   expect(image!.width).toBeLessThanOrEqual(60);
   expect(image!.height).toBeLessThanOrEqual(30);
@@ -127,7 +141,7 @@ test('the heatmap distinguishes missing samples from losses and shows all BR ste
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(/^https:\/\//, route => route.abort());
   await page.route('**/api/accounts/session', route => route.fulfill({ json: { user: null } }));
-  await page.route('**/api/stats/nation-winrates**', route => {
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, route => {
     const isAir = route.request().url().includes('mode=air');
     const source = isAir ? air : data;
     const top = isAir ? 15 : 14;
@@ -163,7 +177,8 @@ test('the heatmap distinguishes missing samples from losses and shows all BR ste
 test('the fixed admin sees nation win rates and player statistics as tabs of one header entry', async ({ page }) => {
   await page.route(/^https:\/\//, (route) => route.abort());
   await page.route('**/api/player-access', (route) => route.fulfill({ status: 204 }));
-  await page.route('**/api/stats/nation-winrates**', (route) => route.fulfill({ json: data }));
+  await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) => route.fulfill({ json: data }));
   await page.goto('/winrates/');
   const tabs = page.getByRole('navigation', { name: '胜率统计' });
   await expect(tabs.getByRole('link')).toHaveText(['各系胜率', '玩家数据']);

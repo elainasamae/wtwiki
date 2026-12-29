@@ -15,6 +15,7 @@ import {
   memoryWinrates,
   monthOf,
   mysqlWinrates,
+  MODES,
   summarize,
   type Total,
 } from '../src/self-host/nation-winrates';
@@ -45,6 +46,21 @@ const battle = (overrides: Partial<Teams> = {}): Teams => ({
   ],
   sorties: null,
   ...overrides,
+});
+test('nation samples are exclusive across both branches and all three difficulties', async () => {
+  const db = memoryWinrates();
+  for (const [key, mode] of Object.entries(MODES)) {
+    const teams = battle({ gameMode: mode.difficulty, statisticGroup: mode.techType });
+    for (const candidate of Object.keys(MODES) as Array<keyof typeof MODES>) {
+      const result = battleTotals(teams, undefined, candidate);
+      assert.equal(!!result, key === candidate);
+      if (result) await db.add(candidate, result.totals.map(t => ({ ...t, month: result.month })));
+    }
+  }
+  for (const key of Object.keys(MODES) as Array<keyof typeof MODES>) {
+    const rows = await db.month(key, '2026-10');
+    assert.equal(rows.find(row => row.kind === 'battles')?.games, 1);
+  }
 });
 // A battle from 12.0 read whole: who spawned which vehicles during the battle.
 const topBattle = () =>

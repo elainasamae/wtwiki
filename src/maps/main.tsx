@@ -1,3 +1,5 @@
+import { translate, accepts, ratings as ratingSteps } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { chineseSite, dataLanguage, localizedName, uiText } from '../shared/site-language';
 import { closeUp, searchKey } from '../shared/search-key';
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
@@ -50,6 +52,7 @@ function MapsPage() {
   // The link named a ground map that does not exist; said until another map is chosen.
   const [unknownMap, setUnknownMap] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>('arcade');
+  const [brFilter,setBrFilter]=useState('');
   const [query, setQuery] = useState('');
   const [layers, setLayers] = useState<Layers>({ image: true, grid: true, captures: true, spawns: true });
   // The whole level: airfields and helipads instead of the tank battle's zones and spawns.
@@ -278,7 +281,7 @@ function MapsPage() {
     const source = range.source === 'game' ? '游戏内地图偏好' : `近 ${ratings!.window_days} 天 · ${range.n} 场回放`;
     return [m.id, { label: formatRange(range), source, title: `${DIFFICULTY_LABELS[difficulty]}对局权重 · ${source}` }] as const;
   })), [data, gameRatings, ratings, difficulty]);
-  const visible = data?.maps.filter((m) => !term || [m.name.zh, m.name.en, m.id].some((name) => searchKey(name).includes(term))) ?? [];
+  const visible = data?.maps.filter((m) => accepts(ranges.get(m.id)?.label,brFilter) && (!term || [m.name.zh, m.name.en, m.id].some((name) => searchKey(name).includes(term)))) ?? [];
   const selectedRange = ranges.get(mapId);
   const observations = map && mapRating(ratings ?? null, map, difficulty);
   const rangeDetail = selectedRange?.source ?? (ratings === undefined || gameRatings === undefined ? '正在加载权重数据…'
@@ -386,7 +389,8 @@ function MapsPage() {
       <Film size={16} aria-hidden="true" />
       <input
         aria-label={uiText("回放链接")}
-        placeholder={uiText("粘贴回放链接（warthunder.com/…/replay/…）或输入回放编号")}
+        placeholder={uiText("粘贴回放链接或输入回放编号")}
+        title={uiText("粘贴回放链接（warthunder.com/…/replay/…）或输入回放编号")}
         value={replayInput}
         onChange={(e) => { cancelTracks(); setReplayInput(e.target.value); }}
       />
@@ -444,8 +448,13 @@ function MapsPage() {
                 <Search size={15} aria-hidden="true" />
                 <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
-              <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => selectMap(data.maps.find((m) => m.id === e.target.value)!)}>
-                {data.maps.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(ranges.get(m.id) && ` · ${ranges.get(m.id)!.label}`)}</option>)}
+              <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+                <option value="">{translate('全部权重','All BRs')}</option>
+                {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
+              </select>
+        <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => selectMap(data.maps.find((m) => m.id === e.target.value)!)}>
+                {!visible.some(m=>m.id===map.id) && <option disabled value={map.id}>{translate(visible.length?"请选择地图":"无匹配地图",visible.length?"Select a map":"No matching maps")}</option>}
+            {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(ranges.get(m.id) && ` · ${ranges.get(m.id)!.label}`)}</option>)}
               </select>
               <nav className="maps-items">
                 {visible.map((m) => (
@@ -512,7 +521,7 @@ function MapsPage() {
               <dl className="maps-facts">
                 <div><dt>{uiText(`${DIFFICULTY_LABELS[difficulty]}对局权重`)}</dt><dd><TextGroups text={(selectedRange ? uiText(selectedRange.label) + ' · ' : '') + uiText(rangeDetail)} /></dd></div>
                 <div><dt>{uiText("战场范围")}</dt><dd><TextGroups text={`${Math.round(variant.area.w)} × ${Math.round(variant.area.h)}${uiText(" 米")}`} /></dd></div>
-                <div><dt>{uiText("网格边长")}</dt><dd>{Math.round(variant.area.w / 10)}{uiText(" 米")}</dd></div>
+                <div><dt>{uiText("网格边长")}</dt><dd><TextGroups text={(Math.round(variant.area.w / 10) === Math.round(variant.area.h / 10) ? `${Math.round(variant.area.w / 10)}` : `${Math.round(variant.area.w / 10)} × ${Math.round(variant.area.h / 10)}`) + uiText(" 米")} /></dd></div>
                 {spawnGap !== undefined && <div><dt>{uiText("双方出生点最近")}</dt><dd><TextGroups text={uiText((spawnGap / 1000).toFixed(2)) + uiText(" 公里")} /></dd></div>}
                 <div><dt>{uiText("底图")}</dt><dd><TextGroups text={uiText(level.image ? '游戏战术地图' : '暂无，仅显示网格')} /></dd></div>
               </dl>
@@ -581,7 +590,7 @@ function MapsPage() {
                     ])}
                   </ul>
                   {!(map.airfields ?? []).length && !(map.helipads ?? []).length && <p className="maps-muted">{uiText("这张地图的任务文件中没有机场和停机坪数据。")}</p>}
-                  <p className="maps-muted">{uiText("机场按房间等级分低等级与中高等级两处；直升机分前沿与后方停机坪。黄色方框为坦克战场范围。")}</p>
+                  <p className="maps-muted">{uiText("机场按房间等级分低等级与中高等级两处；直升机分前沿与后方停机坪。蓝色方框为坦克战场范围。")}</p>
                 </>
               )}
               {variant.captures.length > 0 && <>

@@ -244,7 +244,8 @@ export function matchesMissile(m: Missile, query: string) {
 export function guidance(m: Missile) {
   const r = m.rocket;
   const signature = r.guidance?.opticalSeeker?.targetSignatureType?.toLowerCase();
-  if (r.guidance?.laserSeeker || r.guidanceType === 'laser') return '激光';
+  // guidanceType names the seeker in use: the AASM 500 IR (optical) also carries the laser variant's laserSeeker.
+  if (r.guidanceType === 'laser' || (r.guidance?.laserSeeker && r.guidanceType !== 'optical')) return '激光';
   if (signature === 'optic') return '电视';
   if (signature === 'infrared' || r.guidanceType === 'ir' || r.guidanceType === 'infrared')
     return '红外';
@@ -484,10 +485,12 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
     let stepClosest = distance,
       k = 1;
     const last = previous;
+    // A step that goes below the ground ends where it crosses it.
+    const ground = last && p[1] < 0 && last.p[1] >= 0 ? last.p[1] / (last.p[1] - p[1]) : 1;
+    const d = last ? (rel.map((x, i) => x - last.rel[i]) as V) : ([0, 0, 0] as V);
     if (last) {
-      const d = rel.map((x, i) => x - last.rel[i]) as V;
       const span = dot(d, d);
-      k = span > 0 ? Math.min(1, Math.max(0, -dot(last.rel, d) / span)) : 1;
+      k = span > 0 ? Math.min(ground, Math.max(0, -dot(last.rel, d) / span)) : ground;
       stepClosest = norm(last.rel.map((x, i) => x + d[i] * k) as V);
     }
     previous = { rel, p, target, t };
@@ -499,7 +502,7 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
       off = (Math.acos(Math.min(1, Math.max(-1, dot(attitude.body, rel) / Math.max(distance, 1e-9)))) * 180) / Math.PI;
       if (off <= gimbal) {
         if (distance <= seekerRange) seen = true;
-      } else if (seen && acquired && !hit) {
+      } else if (seen && acquired && !hit && p[1] >= 0) {
         lockLost = true;
         reason = closest < 100 ? `从目标旁掠过` : `脱锁：目标超出导引头视场 ±${gimbal}°`;
         // Without guidance it flies on a little; the outcome is already decided.
@@ -565,6 +568,7 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
     const normalG =
       norm(aero.lift.map((x, i) => x + thrustNormal[i]) as V) / Math.max(mot.mass, 1) / 9.80665;
     // Keep the termination frame even when it falls between regular chart samples.
+    const end = hit ? k : ground;
     if (
       samples.length === 0 ||
       Math.round(t / dt) % 5 === 0 ||
@@ -600,17 +604,17 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
         bodyPitch: aero.bodyPitch,
         drag: aero.drag,
         lift: aero.liftMagnitude,
-        // A detonation between two steps is shown where it happened.
-        ...(hit && last && k < 1
+        // A detonation or ground impact between two steps is shown where it happened.
+        ...(last && end < 1
           ? {
-              t: last.t + (t - last.t) * k,
-              x: last.p[0] + (p[0] - last.p[0]) * k,
-              y: last.p[1] + (p[1] - last.p[1]) * k,
-              z: last.p[2] + (p[2] - last.p[2]) * k,
-              tx: last.target[0] + (target[0] - last.target[0]) * k,
-              ty: last.target[1] + (target[1] - last.target[1]) * k,
-              tz: last.target[2] + (target[2] - last.target[2]) * k,
-              distance: stepClosest,
+              t: last.t + (t - last.t) * end,
+              x: last.p[0] + (p[0] - last.p[0]) * end,
+              y: Math.max(0, last.p[1] + (p[1] - last.p[1]) * end),
+              z: last.p[2] + (p[2] - last.p[2]) * end,
+              tx: last.target[0] + (target[0] - last.target[0]) * end,
+              ty: last.target[1] + (target[1] - last.target[1]) * end,
+              tz: last.target[2] + (target[2] - last.target[2]) * end,
+              distance: norm(last.rel.map((x, i) => x + d[i] * end) as V),
             }
           : {}),
       });

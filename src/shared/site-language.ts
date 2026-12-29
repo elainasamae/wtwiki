@@ -85,6 +85,8 @@ export const siteLanguageTag = siteLocale(siteLanguage).tag;
 export function localizedSiteHref(href: string) {
   const separator = href.search(/[?#]/);
   const path = separator === -1 ? href : href.slice(0, separator);
+  // The standalone paint editor currently has two language editions.
+  if (path === '/paint/') return siteLanguage === 'en' ? '/en' + href : href;
   const destination = localizedPath(path, siteLanguage);
   // The account page has no language prefix. A bare Chinese link also needs an
   // explicit language when storage is blocked or the visitor arrived via ?lang.

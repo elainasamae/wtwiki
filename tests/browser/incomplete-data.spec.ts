@@ -9,6 +9,17 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('squadron details use total squadron XP even when regular research is free', async ({ page }) => {
+  for (const [country, vehicle, xp] of [
+    ['usa', 'us_m901_itv', '400,000'],
+    ['germany', 'germ_leopard_2pl', '570,000'],
+  ]) {
+    await page.goto(`/tree/?country=${country}&type=ground&vehicle=${vehicle}`);
+    const row = page.locator('dialog[open] .detail-rows > div').filter({ hasText: '所需联队经验' });
+    await expect(row.locator('dd')).toHaveText(xp);
+  }
+});
+
 for (const [file, json] of [
   ['countries.json', { countries: [null] }],
   ['vehicle-names-zh.json', { groups: {} }],
@@ -169,7 +180,7 @@ test('an invalid account row cannot replace the list with unusable actions', asy
 
 for (const path of ['/', '/en/']) {
   test(`home retains valid win rates beside incomplete records on ${path}`, async ({ page }) => {
-    await page.route('**/api/stats/nation-winrates?*', (route) =>
+    await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) =>
       route.fulfill({
         json: {
           brackets: [
@@ -178,7 +189,7 @@ for (const path of ['/', '/en/']) {
           premiums: {
             vehicles: [
               null,
-              { id: 'test', name: 'Example', wins: 15, games: 30, winRate: 0.5 },
+              { id: 'test', name: 'Example', br: 11.7, wins: 15, games: 30, winRate: 0.5 },
               { id: 'other', name: 'Broken', games: 31, wins: 15, winRate: 0.5, br: 'invalid' },
             ],
           },

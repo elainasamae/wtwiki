@@ -1,8 +1,11 @@
+import { englishWorkshop, paintText } from './language';
+import { english as namesEn } from '../../Data/vehicle-names-zh.json';
 import standard from './catalogue.json';
 import special from './vehicles.json';
 import planes from './aircraft.json';
 import { replayCountries } from '../replays/countries';
 import { identifyVariants } from './variants';
+import { searchMatcher } from '../shared/search-key';
 export type Kind = 'ground' | 'air' | 'heli';
 /** A texture of an aircraft: a skin replaces it as a whole, so its picture is needed in full. */
 export type Skin = {
@@ -56,6 +59,14 @@ for (const [key, config] of Object.entries({ ...special, ...standard }))
     fleet[key] = { name, file, bindings, folder: 'WTWIKI_' + key, kind, nation, rank, skins };
   }
 }
+const originalNames = new Map<string, string>();
+if (englishWorkshop) {
+  const english: Record<string, string> = namesEn;
+  for (const [key, vehicle] of Object.entries(fleet)) {
+    originalNames.set(key, vehicle.name);
+    vehicle.name = english[key] || paintText(vehicle.name);
+  }
+}
 identifyVariants(fleet);
 // The first part of a ground vehicle's id names its nation.
 const nations = {
@@ -71,7 +82,9 @@ const nations = {
   il: 'israel',
 };
 const countries = Object.fromEntries(
-  Object.entries(nations).map(([code, name]) => [code, replayCountries[name]]),
+  Object.entries(nations).map(([code, name]) => [code, {
+    ...replayCountries[name], name: paintText(replayCountries[name].name),
+  }]),
 );
 const ranks = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /** The picture of the tech tree's card. */
@@ -115,15 +128,10 @@ function thumbnail(key: string) {
   insist(img, slot(key));
   return img;
 }
-const normalize = (s: string) =>
-  s
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^a-z0-9\u3400-\u9fff]/g, '');
 const kinds: [Kind, string, string][] = [
-  ['ground', '陆战', '辆'],
-  ['air', '空军', '架'],
-  ['heli', '直升机', '架'],
+  ['ground', paintText('陆战'), paintText('辆')],
+  ['air', paintText('空军'), paintText('架')],
+  ['heli', paintText('直升机'), paintText('架')],
 ];
 /** Vehicles outside the trees have no rank. */
 const OTHER = 99;
@@ -152,12 +160,10 @@ export function setupPicker(id: string, change: (next: string) => void) {
       key,
       v,
       rank: v.rank || OTHER,
-      text: normalize(
-        v.name + ' ' + key + ' ' + countries[v.nation].name + ' ' + v.file.split('-')[0],
-      ),
+      names: [v.name, originalNames.get(key) ?? '', key, countries[v.nation].name, v.file.split('-')[0]],
     }))
     .sort(
-      (a, b) => a.rank - b.rank || a.v.name.localeCompare(b.v.name, 'zh-CN', { numeric: true }),
+      (a, b) => a.rank - b.rank || a.v.name.localeCompare(b.v.name, englishWorkshop ? 'en' : 'zh-CN', { numeric: true }),
     );
   type Item = (typeof items)[number];
   const choice = remembered(fleet[id].kind);
@@ -197,7 +203,7 @@ export function setupPicker(id: string, change: (next: string) => void) {
   const showNations = chips(
     dialog.querySelector('#nations')!,
     [
-      ['', '全部国家'],
+      ['', paintText('全部国家')],
       ...Object.entries(countries).map(([code, { name, flag }]) => [code, name, flag] as const),
     ],
     () => choice.nation,
@@ -205,7 +211,7 @@ export function setupPicker(id: string, change: (next: string) => void) {
   );
   const showRanks = chips(
     dialog.querySelector('#ranks')!,
-    [[0, '全部等级'], ...ranks.slice(1).map((name, i) => [i + 1, name] as const), [OTHER, '其他']],
+    [[0, paintText('全部等级')], ...ranks.slice(1).map((name, i) => [i + 1, name] as const), [OTHER, paintText('其他')]],
     () => choice.rank,
     (rank) => (choice.rank = rank),
   );
@@ -226,7 +232,7 @@ export function setupPicker(id: string, change: (next: string) => void) {
       hint.append(
         picture(countries[v.nation].flag, 18, 12, false),
         // Several nations have a vehicle of the same name.
-        countries[v.nation].name + (v.rank ? ' · ' + ranks[v.rank] + ' 级' : ''),
+        countries[v.nation].name + (v.rank ? ' · ' + ranks[v.rank] + paintText(' 级') : ''),
       );
       b.append(thumbnail(key), name, hint);
       rows.set(key, b);
@@ -253,18 +259,34 @@ export function setupPicker(id: string, change: (next: string) => void) {
   function filter() {
     const { kind, nation, rank } = choice,
       ofKind = items.filter(({ v }) => v.kind === kind);
-    const terms = input.value.split(/\s+/).map(normalize).filter(Boolean),
-      matches = ({ text }: Item) => terms.every((t) => text.includes(t));
+    const query = input.value.trim(),
+      whole = searchMatcher(query),
+      terms = query.split(/\s+/).filter(Boolean);
+    // What is typed is one name, however its parts are spaced or joined: "豹 2A6" finds what "豹2A6" does. Only where no
+    // vehicle at all has it does each word count for itself, in any of the names, so that "德国 豹" finds German Leopards.
+    let matches = ({ names }: Item) => whole(...names);
+    if (terms.length > 1 && !items.some(matches)) {
+      const each = terms.map((term) => searchMatcher(term));
+      matches = ({ names }) => each.every((has) => has(...names));
+    }
     list = ofKind.filter(
       (item) =>
         (!nation || nation === item.v.nation) && (!rank || rank === item.rank) && matches(item),
     );
     const unit = kinds.find(([k]) => k === kind)![2];
-    info.textContent = list.length ? list.length + ' ' + unit : '没有匹配的载具';
+    info.textContent = list.length ? list.length + ' ' + unit : paintText('没有匹配的载具');
     // A name is meant wherever the vehicle belongs.
+    let outside = '';
     if (!list.length && terms.length) {
       list = items.filter(matches);
-      if (list.length) info.textContent = '其他分类中找到 ' + list.length + ' 个';
+      if (list.length) {
+        const sameType = list.filter(item => item.v.kind === kind).length;
+        outside = !sameType ? paintText('这些载具属于其他分类。')
+          : sameType < list.length ? paintText('这些载具不在所选分类、国家或等级内。')
+          : nation && rank ? paintText('这些载具不在所选国家或等级内。')
+          : nation ? paintText('这些载具不在所选国家内。') : paintText('这些载具不在所选等级内。');
+        info.textContent = paintText('筛选外的结果 ') + list.length;
+      }
     }
     showKinds(() => true);
     showNations((code) => !code || code === nation || ofKind.some(({ v }) => v.nation === code));
@@ -276,6 +298,12 @@ export function setupPicker(id: string, change: (next: string) => void) {
     );
     built = 0;
     results.replaceChildren();
+    if (outside) {
+      const note = document.createElement('p');
+      note.className = 'paint-elsewhere';
+      note.textContent = paintText('当前筛选下没有匹配的载具。') + outside;
+      results.append(note);
+    }
     more();
     results.scrollTop = 0;
   }

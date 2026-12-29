@@ -29,6 +29,9 @@ test('only the market CDNs are picture sources', () => {
   assert.equal(iconSource('https://cdn-live.warthunder.com/uploads/x/Cover.jpg'), 'https://cdn-live.warthunder.com/uploads/x/Cover.jpg');
   // Older skins (item 912609) still have their picture on the site's former file server, with a space and a "!" in its name.
   assert.equal(iconSource('https://staticfiles.warthunder.com/upload/image/!2016/April/a%20b.png'), 'https://staticfiles.warthunder.com/upload/image/!2016/April/a%20b.png');
+  // MiG-15bis 'Red 23' (2016).
+  const old = 'https://staticfiles.warthunder.com/upload/image/!2016/April/aces-dev%202015-10-02%2013-51-22-2106_450_16039c1aff2f734da9cb6449eaaab9bc.png';
+  assert.equal(iconSource(old), old);
   for (const bad of ['http://static-ggc.gaijin.net/a.png', 'https://static-ggc.gaijin.net:8443/a.png', 'https://user@wt-ugc.cdn.gaijin.net/a', 'https://evil.example/a.png', 'not a url', null])
     assert.equal(iconSource(bad), null);
 });

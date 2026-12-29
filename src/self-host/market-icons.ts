@@ -7,7 +7,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 // pictures are 30–110 KB each on Gaijin's CDNs, which can be slow from China; the server fetches each
 // once, shrinks it to a thumbnail and keeps it on disk.
 
-/** The CDNs the market's pictures come from; nothing else is fetched. */
+/** The CDNs the market's pictures come from; nothing else is fetched. A few old skins keep theirs on staticfiles. */
 const HOSTS = ['static-ggc.gaijin.net', 'wt-ugc.cdn.gaijin.net', 'cdn-live.warthunder.com', 'staticfiles.warthunder.com'];
 /** Twice the size the page shows them at. */
 const WIDTH = 96;

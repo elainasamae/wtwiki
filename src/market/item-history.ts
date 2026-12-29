@@ -5,6 +5,8 @@ export type SortKey = 'name' | 'price' | 'change' | 'changeAmount' | 'buyPrice' 
 export interface ListFilters {
   tab: Tab;
   sort: { key: SortKey; dir: 1 | -1 };
+  /** The order chosen inside 涨幅榜 or 跌幅榜; none: the list's own. */
+  rankSort?: { key: SortKey; dir: 1 | -1 } | null;
   period: 'change24' | 'change7d';
   search: string;
   page: number;

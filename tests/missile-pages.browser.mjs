@@ -6,7 +6,14 @@ await mkdir('artifacts', { recursive: true });
 const origin = process.env.PREVIEW_URL || 'http://127.0.0.1:5173';
 const catalogCount = (await Promise.all(['air-to-air','air-to-ground','surface-to-air'].map(async type =>
   JSON.parse(await readFile(`Data/${type}-ballistics.json`, 'utf8')).missiles.length))).reduce((a,b) => a+b, 0);
-const englishNames = () => localStorage.setItem('wt-settings', JSON.stringify({chinese:false}));
+// Missile names follow the page language: the Chinese page shows the game's Chinese names.
+const AIM = 'AIM-120A AMRAAM',
+  AGM = 'AGM-65D 小牛';
+// A designation in a list keeps its hyphens unbroken with word joiners.
+const listed = (name) => new RegExp(name.replace(/-/g, '-\u2060?'));
+// The live page shells load the AI assistant's widget; it is not part of these pages.
+const noAssistant = (page) =>
+  page.route(/chat\.wtwiki\.pw/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 const browser = await chromium.launch({
   headless: true,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -15,13 +22,13 @@ const errors = [],
   checks = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-  await page.addInitScript(englishNames);
+  await noAssistant(page);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto(`${origin}/missiles/?type=agm`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: '移除 AGM-65D', exact: true }).waitFor();
+  await page.getByRole('button', { name: `移除 ${AGM}`, exact: true }).waitFor();
   assert.equal(
     await page.getByRole('spinbutton', { name: '目标高度', exact: true }).inputValue(),
     '0',
@@ -31,11 +38,11 @@ try {
   await page.goto(`${origin}/missiles/`, { waitUntil: 'domcontentloaded' });
   const selected = page.getByRole('region', { name: '已选导弹', exact: true });
   const catalog = page.locator('.missile-list');
-  await selected.getByRole('button', { name: '移除 AIM-120A', exact: true }).waitFor();
+  await selected.getByRole('button', { name: `移除 ${AIM}`, exact: true }).waitFor();
   assert.equal(await selected.locator('.selected-missile').count(), 2);
   const aimOption = catalog
     .locator('button')
-    .filter({ has: page.getByText('AIM-120A', { exact: true }) });
+    .filter({ has: page.locator('strong').filter({ hasText: listed(AIM) }) });
   assert.equal(await aimOption.isDisabled(), true);
   const tooltip = page.getByRole('tooltip');
   // Move the real pointer to the marker's screen position. Overlapping SVG circles
@@ -57,17 +64,19 @@ try {
       .locator('dl > div')
       .filter({ has: page.getByText(label, { exact: true }) })
       .locator('dd');
+  // The card's own time; the lock phases below it have times too.
+  const cardTime = tooltip.locator('.missile-telemetry-heading time');
   const replayTime = page.getByRole('slider', { name: '回放时间' });
   await replayTime.press('Home');
   for (let i = 0; i < 30; i++) await replayTime.press('ArrowRight');
-  const aimMarker = page.getByRole('button', { name: '查看 AIM-120A 当前参数', exact: true });
+  const aimMarker = page.getByRole('button', { name: `查看 ${AIM} 当前参数`, exact: true });
   for (const view of ['侧视弹道', '俯视弹道', '空间投影', '速度曲线']) {
     await page.getByRole('button', { name: view, exact: true }).click();
     await hoverMarker(aimMarker);
     await tooltip.waitFor({ state: 'visible' });
-    assert.equal(await tooltip.locator('strong').innerText(), 'AIM-120A');
-    assert.equal(await tooltip.locator('time').innerText(), '3 s');
-    assert.equal(await metric('锁定模式（参数）').innerText(), '主动雷达');
+    assert.equal(await tooltip.locator('strong').innerText(), AIM);
+    assert.equal(await cardTime.innerText(), '3 s');
+    assert.equal(await metric('导引方式').innerText(), '主动雷达');
     assert.match(await metric('攻角').innerText(), /^-?\d+(\.\d+)?°$/);
     assert.ok(Math.abs(parseFloat(await metric('攻角').innerText())) > 0.1);
     const bodyPitch = parseFloat(await metric('弹体俯仰').innerText());
@@ -75,9 +84,10 @@ try {
     assert.ok(
       Math.abs(parseFloat(await metric('攻角').innerText()) - (bodyPitch - flightPitch)) < 0.2,
     );
+    // Rows are ordered by hit time, so find the AIM-120A's row.
     assert.equal(
       await metric('速度').innerText(),
-      await page.locator('.telemetry tbody tr').first().locator('td').first().innerText(),
+      await page.locator('.telemetry tbody tr').filter({ has: page.locator('th').filter({ hasText: listed(AIM) }) }).locator('td').first().innerText(),
     );
     await inViewport();
     await page.mouse.move(0, 0);
@@ -87,17 +97,17 @@ try {
   const rMarker = page.getByRole('button', { name: '查看 R-27ER 当前参数', exact: true });
   await hoverMarker(rMarker);
   await tooltip.waitFor({ state: 'visible' });
-  assert.equal(await metric('锁定模式（参数）').innerText(), '半主动雷达');
+  assert.equal(await metric('导引方式').innerText(), '半主动雷达');
   await aimMarker.focus();
-  assert.equal(await tooltip.locator('strong').innerText(), 'AIM-120A');
+  assert.equal(await tooltip.locator('strong').innerText(), AIM);
   await aimMarker.press('Escape');
   await tooltip.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: '播放弹道', exact: true }).click();
   await aimMarker.focus();
-  const oldTime = await tooltip.locator('time').innerText();
+  const oldTime = await cardTime.innerText();
   const oldAoA = await metric('攻角').innerText();
   await page.waitForFunction(
-    (old) => document.querySelector('[role="tooltip"] time')?.textContent !== old,
+    (old) => document.querySelector('[role="tooltip"] .missile-telemetry-heading time')?.textContent !== old,
     oldTime,
   );
   await page.waitForFunction(
@@ -117,30 +127,30 @@ try {
   );
   await page.getByRole('textbox', { name: '搜索导弹' }).fill('no-such-missile');
   assert.equal(await selected.locator('.selected-missile').count(), 2);
-  await selected.getByRole('button', { name: '移除 AIM-120A', exact: true }).click();
+  await selected.getByRole('button', { name: `移除 ${AIM}`, exact: true }).click();
   assert.equal(await selected.locator('.selected-missile').count(), 1);
   await page.getByRole('textbox', { name: '搜索导弹' }).fill('');
   await aimOption.click();
   assert.equal(await selected.locator('.selected-missile').count(), 2);
   assert.equal(await aimOption.isDisabled(), true);
-  await catalog.locator('button:not(:disabled)').first().click();
-  await catalog.locator('button:not(:disabled)').first().click();
-  assert.equal(await selected.locator('.selected-missile').count(), 4);
+  const LIMIT = 10;
+  while ((await selected.locator('.selected-missile').count()) < LIMIT)
+    await catalog.locator('button:not(:disabled)').first().click();
   assert.equal(await catalog.locator('button:not(:disabled)').count(), 0);
   await selected.locator('button').first().click();
-  assert.equal(await selected.locator('.selected-missile').count(), 3);
+  assert.equal(await selected.locator('.selected-missile').count(), LIMIT - 1);
   assert.ok((await catalog.locator('button:not(:disabled)').count()) > 0);
   await page.getByRole('combobox', { name: '制导类型' }).selectOption('红外');
-  assert.equal(await selected.locator('.selected-missile').count(), 3);
+  assert.equal(await selected.locator('.selected-missile').count(), LIMIT - 1);
   checks.push(
-    'selected missiles remain independently visible through search and filters; the catalog only adds and the four-missile limit holds',
+    'selected missiles remain independently visible through search and filters; the catalog only adds and the ten-missile limit holds',
   );
   while (await selected.locator('button').count()) await selected.locator('button').first().click();
   assert.match(await selected.innerText(), /还未选择/);
   await page.getByRole('button', { name: '空对地导弹', exact: true }).click();
-  await selected.getByRole('button', { name: '移除 AGM-65D', exact: true }).waitFor();
+  await selected.getByRole('button', { name: `移除 ${AGM}`, exact: true }).waitFor();
   await page.getByRole('textbox', { name: '搜索导弹' }).fill('not-found');
-  await selected.getByRole('button', { name: '移除 AGM-65D', exact: true }).click();
+  await selected.getByRole('button', { name: `移除 ${AGM}`, exact: true }).click();
   assert.equal(await selected.locator('.selected-missile').count(), 1);
   await page.getByRole('textbox', { name: '搜索导弹' }).fill('');
   await page.screenshot({ path: 'artifacts/missile-selection.png' });
@@ -192,8 +202,8 @@ try {
   const projectile = page.locator('.scene-missile-hotspot');
   await projectile.hover();
   await tooltip.waitFor({ state: 'visible' });
-  assert.equal(await tooltip.locator('strong').innerText(), 'AIM-120A');
-  assert.equal(await tooltip.locator('time').innerText(), '3 s');
+  assert.equal(await tooltip.locator('strong').innerText(), AIM);
+  assert.equal(await cardTime.innerText(), '3 s');
   assert.match(await metric('攻角').innerText(), /^-?\d+(\.\d+)?°$/);
   assert.ok(Math.abs(parseFloat(await metric('攻角').innerText())) > 0.1);
   await inViewport();
@@ -263,7 +273,7 @@ try {
   checks.push('air-to-ground placement, playback, pause and rewind work');
 
   await reset();
-  for (const view of ['俯视', '正视', '侧视', '透视'])
+  for (const view of ['俯视', '正视', '侧视', '透视视角'])
     await page.getByRole('button', { name: view, exact: true }).click();
   for (const width of [2000, 1440, 768, 360]) {
     await page.setViewportSize({ width, height: width === 360 ? 800 : 960 });
@@ -278,8 +288,10 @@ try {
   }
   await page.screenshot({ path: 'artifacts/missiles3d-mobile.png', fullPage: true });
   checks.push('all four views and responsive layouts at 360, 768, 1440 and 2000 pixels work');
+  // The 2D page keeps the tab's comparison (emptied above); start again from the default one.
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto(`${origin}/missiles/`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: '移除 AIM-120A', exact: true }).waitFor();
+  await page.getByRole('button', { name: `移除 ${AIM}`, exact: true }).waitFor();
   await aimMarker.focus();
   await tooltip.waitFor({ state: 'visible' });
   await inViewport();
@@ -294,9 +306,9 @@ try {
     hasTouch: true,
   });
   mobile.on('pageerror', (error) => errors.push(error.message));
-  await mobile.addInitScript(englishNames);
+  await noAssistant(mobile);
   await mobile.goto(`${origin}/missiles/?type=agm`, { waitUntil: 'domcontentloaded' });
-  await mobile.getByRole('button', { name: '移除 AGM-65D', exact: true }).click();
+  await mobile.getByRole('button', { name: `移除 ${AGM}`, exact: true }).click();
   await mobile.getByRole('button', { name: '查看 Kh-29T 当前参数', exact: true }).tap();
   await mobile.getByRole('tooltip').waitFor({ state: 'visible' });
   assert.equal(await mobile.getByRole('tooltip').locator('strong').innerText(), 'Kh-29T');

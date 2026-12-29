@@ -1,3 +1,5 @@
+import { translate, accepts, ratings as ratingSteps } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { localizedName, uiText } from '../shared/site-language';
 import { closeUp, searchKey } from '../shared/search-key';
 import { useEffect, useMemo, useState } from 'react';
@@ -18,17 +20,18 @@ const LAYER_LABELS: [keyof AirLayers, string][] = [['image', '底图'], ['grid',
 const runwayTurn = (a: AirSimAirfield) =>
   a.runway ? (Math.atan2(-(a.runway[1].z - a.runway[0].z), a.runway[1].x - a.runway[0].x) * 180) / Math.PI - 90 : 0;
 const km = (m: number) => `${(m / 1000).toFixed(1)} 公里`;
-// Leave room for the point numbers. A narrow viewport needs more zoom to
-// separate the same four modules. Never move points away from their positions.
-function moduleSize({ points }: AirSimAirfield, pixel: number) {
-  let size = 60;
+// The module points always stay exactly at their positions; how they are drawn depends on how far
+// apart the closest two are on screen. From 15 px they are numbered discs, from 40 px the discs show
+// the module icons with the number beside them. A narrow viewport needs more zoom for the same.
+const NUMBERED = 15, WITH_ICONS = 40;
+function moduleMarks({ points }: AirSimAirfield, pixel: number) {
+  if (!points.length) return undefined;
+  let gap = Infinity;
   for (let i=0; i<points.length; i++) {
-    for (let j=0; j<i; j++) {
-      const separation = Math.hypot(points[i].x-points[j].x, points[i].z-points[j].z);
-      size = Math.min(size, separation/pixel - 12);
-    }
+    for (let j=0; j<i; j++) gap = Math.min(gap, Math.hypot(points[i].x-points[j].x, points[i].z-points[j].z)/pixel);
   }
-  return points.length && size>=20 ? size : 0;
+  if (gap >= WITH_ICONS) return { icons: true, size: Math.min(60, gap - 12) };
+  return gap >= NUMBERED ? { icons: false, size: Math.min(24, gap - 3) } : undefined;
 }
 
 /** Air simulator (Enduring Confrontation) maps: the game grid and the airfields with their CCRP points. */
@@ -50,6 +53,7 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
   const within = (value: number, min: number, max: number | null) => value >= min - 0.05 && (max === null || value <= max + 0.05);
   const tier = map?.tiers.find((t) => within(br, t.min, t.max)) ?? map?.tiers.at(-1);
   const hp = data.airfieldHp?.find((row) => within(br, row.minBr, row.maxBr));
+  const [brFilter,setBrFilter]=useState('');
   const [query, setQuery] = useState('');
   const [layers, setLayers] = useState<AirLayers>({ image: true, grid: true, airfields: true, carriers: true });
 
@@ -67,7 +71,7 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
   const area = useMemo(() => (map ? airArea(map) : undefined), [map]);
   if (!map || !area) return <div role="status" className="maps-empty">{uiText("没有全真空战地图数据")}</div>;
   const term = searchKey(query);
-  const visible = data.maps.filter((m) => !term || [m.name.zh, m.name.en, m.id].some((name) => searchKey(name).includes(term)));
+  const visible = data.maps.filter((m) => accepts(listRatings.get(m.id)?.label,brFilter) && (!term || [m.name.zh, m.name.en, m.id].some((name) => searchKey(name).includes(term))));
   // The airfields a battle of the chosen room ranks opens: their approximate places.
   const fields = map.airfields.filter((a) => a.tier === (tier?.id ?? a.tier));
 
@@ -94,24 +98,26 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
         </>
       )}
       {layers.airfields && fields.map((a) => {
-        const size = moduleSize(a, pixel);
+        const marks = moduleMarks(a, pixel);
         const length = runwayLength(a);
         return (
           <g key={`af${a.team}-${a.row}-${a.n}`} className={`maps-airbase air-airfield team-${a.team}`}>
             <title>{uiText(`队伍 ${a.team} · ${ROW_LABELS[a.row] ?? ''}机场（大概位置）· ${airCell(map, a)} 附近${length ? ` · 跑道约 ${km(length)}` : ''}`)}</title>
-            {size>0 && a.runway && (
+            {marks && a.runway && (
               <g transform={`translate(${a.x} ${-a.z}) scale(${pixel})`} color={airTeamColors[a.team]}>
                 <AirRunway x1={(a.runway[0].x-a.x)/pixel} y1={(a.z-a.runway[0].z)/pixel}
                   x2={(a.runway[1].x-a.x)/pixel} y2={(a.z-a.runway[1].z)/pixel}/>
               </g>
             )}
-            {size>0 ? (
+            {marks ? (
               a.points.map((p) => (
                 <g key={p.n} className="air-ccrp" transform={`translate(${p.x} ${-p.z}) scale(${pixel})`}>
                   <title>{uiText(`CCRP ${p.n} · ${CCRP_LABELS[p.n]}`)}</title>
-                  <circle r={size/2} color={airTeamColors[a.team]} strokeWidth={2}/>
-                  <image href={moduleIcons[p.n]} x={-size/2} y={-size/2} width={size} height={size}/>
-                  <text x={size/2+6} y={4} fontSize={12} textAnchor="middle">{p.n}</text>
+                  <circle r={marks.size/2} color={airTeamColors[a.team]} strokeWidth={marks.icons ? 2 : 1.5}/>
+                  {marks.icons ? <>
+                    <image href={moduleIcons[p.n]} x={-marks.size/2} y={-marks.size/2} width={marks.size} height={marks.size}/>
+                    <text x={marks.size/2+6} y={4} fontSize={12} textAnchor="middle">{p.n}</text>
+                  </> : <text dy="0.35em" fontSize={Math.round(Math.min(14, Math.max(9, marks.size*0.62)))} textAnchor="middle">{p.n}</text>}
                 </g>
               ))
             ) : (
@@ -138,8 +144,13 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
           <Search size={15} aria-hidden="true" />
           <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
+        <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+                <option value="">{translate('全部权重','All BRs')}</option>
+                {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
+              </select>
         <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => setMapId(e.target.value)}>
-          {data.maps.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(listRatings.get(m.id) && ' · '+listRatings.get(m.id)!.label)}</option>)}
+          {!visible.some(m=>m.id===map.id) && <option disabled value={map.id}>{translate(visible.length?"请选择地图":"无匹配地图",visible.length?"Select a map":"No matching maps")}</option>}
+            {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(listRatings.get(m.id) && ' · '+listRatings.get(m.id)!.label)}</option>)}
         </select>
         <nav className="maps-items">
           {visible.map((m) => (

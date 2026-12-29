@@ -1,4 +1,4 @@
-import { uiText } from '../shared/site-language';
+import { siteLanguage, uiText } from '../shared/site-language';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { ReplayResult, TargetClass, VehicleBattleStats } from './core';
@@ -8,6 +8,7 @@ import { validScore } from './client-response';
 import { replayCountries } from './countries';
 import { fetchTimeline } from './timeline-client';
 import { useVehicleNames } from '../shared/vehicle-display-names';
+import { namesMatch } from '../shared/name-search';
 import {
   aggregateVehicles,
   killDeathRatio,
@@ -20,11 +21,6 @@ import type { BattleHistory } from './battle-history';
 // The official archive keeps about two weeks; older replays can no longer be parsed.
 const PARSEABLE_MS = 13 * 86400000;
 const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('zh-CN');
-const normalize = (text: string) =>
-  text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]+/gu, '');
 /** Not drawn anew with every letter in the form above it. */
 export const VehicleStatistics = memo(function VehicleStatistics({
   result,
@@ -103,10 +99,18 @@ export const VehicleStatistics = memo(function VehicleStatistics({
     return map;
   }, [history, result.items]);
   const summary = useMemo(() => aggregateVehicles(performances, merged), [performances, merged]);
+  // Scoreboards arrive in batches. Count only distinct query battles already included in the aggregate.
+  const included = useMemo(() => {
+    const requested = new Set(result.items.map(item => item.id));
+    return new Set(performances.filter(stats => stats.status === 'available' && requested.has(stats.replayId))
+      .map(stats => stats.replayId)).size;
+  }, [performances, result.items]);
   const since = performances.reduce((min, stats) => Math.min(min, startTimes.get(stats.replayId) ?? Infinity), Infinity);
-  const rows = summary.rows.filter((row) =>
-    normalize(names.searchNames(row.id, row.name)).includes(normalize(filter)),
-  );
+  // Each name on its own, as shown and in the site's languages; not the unit id.
+  const rows = summary.rows.filter((row) => {
+    const label = names.label(row.id, row.name);
+    return namesMatch([uiText(label), label, row.name, ...names.nameList(row.id)], filter);
+  });
   const games = new Set(rows.flatMap((row) => [...row.games]));
   const unparsed = performances.filter(
     (stats) => stats.status === 'available' && !(merged[stats.replayId] || stats.vehicleStats)?.complete,
@@ -159,13 +163,13 @@ export const VehicleStatistics = memo(function VehicleStatistics({
             if (timeline.replayId !== stats.replayId || !parsed) throw Error('Missing statistics');
             if (!controller.signal.aborted) {
               onDetails(stats.replayId, parsed);
-              if (!parsed.complete) failures++;
+              if (parsed.complete) done++;
+              else failures++;
             }
           } catch {
             if (!controller.signal.aborted) failures++;
           }
           if (!controller.signal.aborted) {
-            done++;
             setFailed(failures);
             setProgress(`已解析 ${done} / ${pending.length} 局`);
           }
@@ -174,7 +178,7 @@ export const VehicleStatistics = memo(function VehicleStatistics({
     );
     if (!controller.signal.aborted) {
       setLoading(false);
-      setProgress('');
+      setProgress(failures ? `已解析 ${done} / ${pending.length} 局` : '');
       active.current = null;
     }
   }
@@ -196,7 +200,13 @@ export const VehicleStatistics = memo(function VehicleStatistics({
                   .filter(Boolean)
                   .join(' · '))}
               </span>
-            )}{uiText("本站累计 ")}{summary.available}{uiText(" 局")}{uiText(filtered ? '符合条件的' : '')}{uiText("战绩")}{uiText(Number.isFinite(since) ? `（自 ${day(since)} 起）` : '')}{uiText("，其中本次查询 ")}{result.items.length}{uiText(" 局；按具体出击型号统计。 官网只保留约两周的回放，本站会长期保存查询过的对局，查询越多统计越完整。")}</p>
+            )}{siteLanguage === 'en' ? (
+              `${filtered ? 'Matching battles' : 'Total battles'} on this site: ${summary.available} `
+            ) : (
+              <>{uiText("本站累计 ")}{summary.available}{uiText(" 局")}{uiText(filtered ? '符合条件的' : '')}{uiText("战绩")}</>
+            )}{uiText(Number.isFinite(since) ? `（自 ${day(since)} 起）` : '')}
+            {uiText("，本次查询已计入 ")}{included}{included < result.items.length && ` / ${result.items.length}`}
+            {uiText(" 局；按具体出击型号统计。 官网只保留约两周的回放，本站会长期保存查询过的对局，查询越多统计越完整。")}</p>
         </div>
         <button
           type="button"
@@ -237,7 +247,10 @@ export const VehicleStatistics = memo(function VehicleStatistics({
       {uiText((progress || failed > 0 || summary.conflicts > 0) && (
         <p className="replay-aggregate-note" role="status">
           {uiText(progress)}
-          {uiText(failed > 0 && ` ${failed} 局回放未完整读取，可再次补全。`)}
+          {failed > 0 && progress && ' · '}
+          {siteLanguage === 'en' && failed === 1
+            ? '1 replay was not fully read. You can try again.'
+            : uiText(failed > 0 && `${failed} 局回放未完整读取，可再次补全。`)}
           {uiText(summary.conflicts > 0 &&
             ` ${summary.conflicts} 局事件与结算不一致，仅保留结算数量，分类暂不分配。`)}
         </p>

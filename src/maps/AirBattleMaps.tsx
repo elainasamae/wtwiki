@@ -1,3 +1,5 @@
+import { translate, accepts, ratings as ratingSteps } from '../shared/player-tools';
+import '../shared/player-tools.css';
 import { dataLanguage, localizedName, uiText } from '../shared/site-language';
 import { searchKey } from '../shared/search-key';
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
@@ -5,7 +7,7 @@ import { Search } from 'lucide-react';
 import { AirReplay } from './AirReplay';
 import { airMapFrame, airMapListRating, airMissionLabels, airModeNames as modes, airRatingFor, brLabel, defaultAirMission, findAirBattleMap, runwayLines, type AirBattleMap, type AirRatings, type MissionLayout } from './airReplayMap';
 import { MapView, type Layers } from './MapView';
-import { MapListItem } from './MapListItem';
+import { MapListItem, keepNumbers } from './MapListItem';
 import { AirMapObjects, missionLayoutBands, bombingBaseSummary, layoutMarkers, limitBombingBases, rankBr, teamAirfields } from './AirMapObjects';
 
 type Replay = Omit<ComponentProps<typeof AirReplay>, 'gameMap' | 'layers' | 'fields' | 'showGround' | 'ratingPanel' | 'targetKinds' | 'blueTeam'>;
@@ -19,6 +21,7 @@ export function AirBattleMaps({ replay, ratings, form, mapId, onSelect, mission:
   const [targetKinds, setTargetKinds] = useState<Record<string,string>>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [brFilter,setBrFilter]=useState('');
   const [query, setQuery] = useState('');
   const [showFields,setShowFields] = useState(true), [showGround,setShowGround] = useState(true);
   const [layoutChoice,setLayoutChoice] = useState<{mission:string; min:number}>();
@@ -89,14 +92,14 @@ export function AirBattleMaps({ replay, ratings, form, mapId, onSelect, mission:
   const frame = useMemo(() => selected && airMapFrame(selected.level, selected.map, selected.image), [selected]);
   const term = searchKey(query);
   const mapItems=useMemo(()=>maps.map(map=>({map,rating:airMapListRating(map,ratings)})),[maps,ratings]);
-  const visible = mapItems.filter(({map:m}) => !term || [m.name.zh, m.name.en, m.level].some(name => searchKey(name).includes(term)));
+  const visible = mapItems.filter(({map:m,rating}) => accepts(rating?.label,brFilter) && (!term || [m.name.zh, m.name.en, m.level].some(name => searchKey(name).includes(term))));
   const stats=useMemo(()=>ratings && layouts && mission ? airRatingFor(ratings,layouts,mission) : undefined,[ratings,layouts,mission]);
   const sampleBr=stats && brLabel(stats);
   const ratingPanel=selected && <section className="maps-air-br" aria-label={uiText("空战对局权重")}>
     <span>{layout && uiText(modes[layout.mode]) + ' · '}{uiText("对局权重")}</span>
     {stats ? <><strong>BR {uiText(sampleBr)}</strong>
-      <small>{uiText(stats.scope==='同图同模式'?'当前任务暂无样本，参考同图同模式':stats.scope)} · {uiText(`近 ${ratings?.windowDays} 天 ${stats.n} 场回放实测`)}</small></>
-      : <small>{uiText(ratings===null || layouts===null ? '权重数据暂时无法加载' : !ratings || (url && layouts===undefined) ? '正在加载权重…' : '近 '+ratings.windowDays+' 天暂无该任务和同图同模式的回放样本')}</small>}
+      <small>{uiText(stats.scope==='同图同模式'?'当前任务暂无样本，参考同图同模式':stats.scope)} · {keepNumbers(uiText(`近 ${ratings?.windowDays} 天 ${stats.n} 场回放实测`))}</small></>
+      : <small>{keepNumbers(uiText(ratings===null || layouts===null ? '权重数据暂时无法加载' : !ratings || (url && layouts===undefined) ? '正在加载权重…' : '近 '+ratings.windowDays+' 天暂无该任务和同图同模式的回放样本'))}</small>}
     {rank!==undefined && <span>{uiText("本场 ")}<strong>BR {uiText(rankBr(rank))}</strong></span>}
   </section>;
   return <section className="maps-layout maps-air-layout" aria-label={uiText("空战回放")}>
@@ -104,9 +107,14 @@ export function AirBattleMaps({ replay, ratings, form, mapId, onSelect, mission:
       <label className="maps-search"><Search size={15} aria-hidden="true" />
         <input type="search" aria-label={uiText("搜索空战地图")} placeholder={uiText("搜索地图…")} value={query} onChange={e => setQuery(e.target.value)} />
       </label>
-      <select className="maps-select" aria-label={uiText("选择空战地图")} value={selected?.level ?? ''} onChange={e => onSelect(e.target.value)}>
+      <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+                <option value="">{translate('全部权重','All BRs')}</option>
+                {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
+              </select>
+        <select className="maps-select" aria-label={uiText("选择空战地图")} value={selected?.level ?? ''} onChange={e => onSelect(e.target.value)}>
         {!selected && <option value="">{uiText(replay ? '当前回放地图' : '选择地图')}</option>}
-        {mapItems.map(({map:m,rating}) => <option key={m.level} value={m.level}>{localizedName(m.name)} · {uiText('modeLabel' in rating ? rating.modeLabel+' BR ' : '')}{uiText(rating.label)}</option>)}
+        {selected&&!visible.some(r=>r.map.level===selected.level)&&<option disabled value={selected.level}>{translate(visible.length?"请选择地图":"无匹配地图",visible.length?"Select a map":"No matching maps")}</option>}
+        {visible.map(({map:m,rating}) => <option key={m.level} value={m.level}>{localizedName(m.name)} · {uiText('modeLabel' in rating ? rating.modeLabel+' BR ' : '')}{uiText(rating.label)}</option>)}
       </select>
       <nav className="maps-items">{visible.map(({map:m,rating}) =>
         <MapListItem key={m.level} name={m.name} selected={m === selected}

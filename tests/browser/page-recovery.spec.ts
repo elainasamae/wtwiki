@@ -226,7 +226,7 @@ test('winrates recovers from malformed and failed data without losing the cached
   };
   let ground = 0,
     air = 0;
-  await page.route('**/api/stats/nation-winrates*', (route) => {
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) => {
     const query = new URL(route.request().url()).searchParams;
     if (query.has('mode') && ++air === 1) return route.fulfill({ status: 503 });
     if (!query.has('mode') && ++ground === 1)
@@ -478,10 +478,10 @@ test('a missing crew list is retryable on the shot page', async ({ page }) => {
 
 test('tank rankings reject a missing rate instead of rendering NaN and still accept zero', async ({ page }) => {
   let ready = false;
-  await page.route('**/api/stats/nation-winrates*', route => route.fulfill({ json: {
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, route => route.fulfill({ json: {
     month: '2026-10', months: ['2026-10'], from: '2026-10-01', to: '2026-10-31',
     brackets: [{ id: 'all', label: '全部', battles: 30, nations: [] }],
-    tanks: { battles: 30, vehicles: [{
+    premiums: { vehicles: [{
       id: 'test', name: 'Sample', br: 12.0, games: 30, wins: 0, winRate: ready ? 0 : undefined,
     }] },
   } }));

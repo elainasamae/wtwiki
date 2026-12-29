@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('home keeps zero win rates, skips missing rates and avoids a null nation link', async ({
   page,
 }) => {
-  await page.route('**/api/stats/nation-winrates?*', (route) =>
+  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) =>
     route.fulfill({
       json: {
         brackets: [
@@ -23,7 +23,7 @@ test('home keeps zero win rates, skips missing rates and avoids a null nation li
         ],
         premiums: {
           vehicles: [
-            { id: 'unknown', nation: null, name: 'Test Tank', winRate: 0, games: 31, wins: 0 },
+            { id: 'unknown', nation: null, name: 'Test Tank', br: 12, winRate: 0, games: 31, wins: 0 },
           ],
         },
       },

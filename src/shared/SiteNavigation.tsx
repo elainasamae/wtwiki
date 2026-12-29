@@ -8,6 +8,7 @@ const links = [
   ['/market/', '市场行情'],
   ['/missiles/', '导弹弹道'],
   ['/models/', '载具模型'],
+  ['/paint/', '涂装工坊'],
   ['/map/', '战场地图'],
   ['/gamedata/', '拆包数据'],
   ['/blacklist/', 'UID 黑名单'],

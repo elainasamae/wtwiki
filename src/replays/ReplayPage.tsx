@@ -1,6 +1,7 @@
 import { validDay } from '../shared/local-time';
 import { uiText } from '../shared/site-language';
 import { OfficialPlayerProfile } from '../shared/OfficialPlayerProfile';
+import { inSiteLanguage } from '../shared/official-site';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import { SiteHeader } from '../shared/SiteHeader';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -253,7 +254,7 @@ const ReplayCard = memo(function ReplayCard({
       </div>
       <a
         className="replay-open"
-        href={item.url}
+        href={inSiteLanguage(item.url)}
         target="_blank"
         rel="noopener noreferrer"
       >{uiText("打开回放 ")}<ExternalLink size={16} />
@@ -389,6 +390,14 @@ export default function ReplayPage() {
     },
     [],
   );
+  // A shared or saved link with a nickname shows its result at once, the way it was asked (once per page load).
+  const linkedSearch = useRef(false);
+  useEffect(() => {
+    if (linkedSearch.current) return;
+    linkedSearch.current = true;
+    const query = new URLSearchParams(location.search);
+    if (query.get('nickname')?.trim()) void search({ preventDefault() {} } as React.SyntheticEvent, query.get('performance') === '1');
+  }, []);
   async function search(event: React.SyntheticEvent, performance = false) {
     event.preventDefault();
     if (loading || wrongDates) return;
@@ -438,7 +447,9 @@ export default function ReplayPage() {
         setProgress(
           update.phase === 'stats'
             ? update.total >= ALL_AVAILABLE ? `已读取战绩 ${update.loaded} 场，继续读取官网全部可用回放…` : `已读取战绩 ${update.loaded} / ${update.total} 场`
-            : `战绩已显示，正在补充胜负与载具 ${update.loaded} / ${update.total} 场`,
+            : performance || narrowed
+              ? `战绩已显示，正在补充胜负与载具 ${update.loaded} / ${update.total} 场`
+              : `回放已显示，正在补充分房权重与国家 ${update.loaded} / ${update.total} 场`,
         );
         if (update.phase === 'details') setLoading(false);
       }, nickname.trim());
@@ -447,6 +458,7 @@ export default function ReplayPage() {
       setRecent(rememberNickname(data.nickname));
       saveSettings(SETTINGS_KEY, { limit, mode });
       const address = new URLSearchParams({ nickname: data.nickname, mode, limit });
+      if (performance) address.set('performance', '1');
       if (onlyWithPerformance) address.set('onlyWithPerformance', '1');
       if (country) address.set('country', country);
       // Restore the text the visitor chose. The API still receives the resolved vehicle ID.
@@ -664,7 +676,13 @@ export default function ReplayPage() {
               />{uiText("只查看有战绩的对局")}</label>
           </div>
         </form>
-        <OfficialPlayerProfile nickname={profileNickname} />
+        <OfficialPlayerProfile
+          nickname={profileNickname}
+          // Only a search without any filter that found no battle at all says the nickname may not exist.
+          missing={!!result && !loading && !result.items.length && !result.performanceFilter &&
+            !applied.country && !applied.vehicle && applied.from === undefined && applied.to === undefined &&
+            (!applied.mode || applied.mode === 'all')}
+        />
         <p className="replay-help">{uiText("保留完整昵称及 @live / @psn 等后缀。点击回放后，在官网选择开始播放，并保持游戏客户端已启动。")}</p>
         <div aria-live="polite" aria-busy={loading}>
           {uiText(error && (

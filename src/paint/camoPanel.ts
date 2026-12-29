@@ -1,3 +1,4 @@
+import { paintText } from './language';
 import {
   MOST,
   PRESETS,
@@ -57,7 +58,7 @@ export function setupCamo({
       ctx.fillRect(0, (k * SIDE) / length, SIDE, SIDE);
     });
     chip.append(canvas);
-    chip.onclick = () => change({ ...kind, seed: seed() }, '已铺上“' + name + '” · 可以继续往上画');
+    chip.onclick = () => change({ ...kind, seed: seed() }, paintText('已铺上“') + name + paintText('” · 可以继续往上画'));
     kinds.append(chip);
     return { chip, ctx, kind };
   });
@@ -113,31 +114,31 @@ export function setupCamo({
         if (camo && settled()) moving(read());
       });
     });
-    input.addEventListener('change', () => camo && change(read(), '迷彩已调整'));
+    input.addEventListener('change', () => camo && change(read(), paintText('迷彩已调整')));
   }
-  style.onchange = () => change(read(), '花纹已换成' + STYLES[style.value as Style]);
+  style.onchange = () => change(read(), paintText('花纹已换成') + STYLES[style.value as Style]);
   mirror.onchange = () =>
-    change(read(), mirror.checked ? '两侧的迷彩一样了' : '两侧的迷彩不再一样');
+    change(read(), mirror.checked ? paintText('两侧的迷彩一样了') : paintText('两侧的迷彩不再一样'));
   get('camoLess').onclick = () => {
     const now = read();
-    change({ ...now, colours: now.colours.slice(0, -1) }, '迷彩少了一种颜色');
+    change({ ...now, colours: now.colours.slice(0, -1) }, paintText('迷彩少了一种颜色'));
   };
   get('camoMore').onclick = () => {
     const now = read(),
       more = ['#23252a', '#8f8a6a', '#5a4632', '#dcdcd2'].find(
         (hex) => !now.colours.includes(hex),
       )!;
-    change({ ...now, colours: [...now.colours, more] }, '迷彩多了一种颜色 · 点色块可以改');
+    change({ ...now, colours: [...now.colours, more] }, paintText('迷彩多了一种颜色 · 点色块可以改'));
   };
-  get('camoAgain').onclick = () => change({ ...read(), seed: seed() }, '斑块换了一种排布');
-  get('camoOff').onclick = () => change('', '已恢复原来的迷彩');
+  get('camoAgain').onclick = () => change({ ...read(), seed: seed() }, paintText('斑块换了一种排布'));
+  get('camoOff').onclick = () => change('', paintText('已恢复原来的迷彩'));
   return {
     show,
     /** Draws the kinds as they are. */
     async picture() {
       const own = await maker();
       twins = mirror.disabled = own.twins;
-      if (twins) mirror.closest('label')!.title = '这辆车的两侧共用同一块迷彩，只能对称';
+      if (twins) mirror.closest('label')!.title = paintText('这辆车的两侧共用同一块迷彩，只能对称');
       show(camo);
       for (const { ctx, kind } of chips) {
         await calm();

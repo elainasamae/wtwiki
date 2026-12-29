@@ -33,7 +33,9 @@ export function marketVehicleName(item: Listing, names: Names) {
     const name = names.label(id, '');
     if (name) return {
       name: name + (item.name.match(/（[^（）]+）$/)?.[0] ?? ''),
-      searchNames: names.searchNames(id, item.name) + calledTiger(id),
+      // The market's own name and the vehicle's names in the site's languages; not the game's internal id.
+      searchNames: [item.name, ...names.nameList(id)],
+      units: [id],
     };
   }
   return null;

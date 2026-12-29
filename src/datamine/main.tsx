@@ -12,6 +12,8 @@ import './styles.css';
 import { typeLabel, valueLabel, eraLabel, setOfficialTypeNames } from './translations';
 import { catalogues, readDataset, entryName, summary } from './catalogues';
 import { sortByName } from '../shared/search-key';
+// @ts-expect-error Shared data-import utility uses native ESM.
+import { nameGuidedVariants } from '../../tools/datamine-ammunition.mjs';
 
 const PAGE_SIZE = 40;
 // Labels such as "100 磅" and "1,000 磅" sort by their numbers, not character by character.
@@ -69,7 +71,7 @@ function FieldTable({ raw }: { raw: unknown }) {
   const isOpen = (key: string) => open[key] ?? (!!needle || !key || all.length <= SHORT_FILE || sizes.get(key)! <= SHORT_GROUP);
   const allOpen = shown.every(group => isOpen(group.key));
   return <div role="tabpanel">
-    <div className="datamine-field-tools"><input className="datamine-field-search" aria-label={uiText("搜索原始字段")} placeholder={uiText("搜索字段或中文说明，如 mass、质量、guidance…")} value={search} onChange={event => { setSearch(event.target.value); setOpen({}); }} />{shown.length > 1 && <button type="button" onClick={() => setOpen(Object.fromEntries(groups.map(group => [group.key, !allOpen])))}>{uiText(allOpen ? '全部收起' : '全部展开')}</button>}</div>
+    <div className="datamine-field-tools"><input className="datamine-field-search" aria-label={uiText("搜索原始字段")} placeholder={uiText("搜索字段或说明，如 mass、质量")} value={search} onChange={event => { setSearch(event.target.value); setOpen({}); }} />{shown.length > 1 && <button type="button" onClick={() => setOpen(Object.fromEntries(groups.map(group => [group.key, !allOpen])))}>{uiText(allOpen ? '全部收起' : '全部展开')}</button>}</div>
     <div className="datamine-field-scroll"><table className="datamine-fields"><thead><tr><th>{uiText("参数 / 原始字段")}</th><th>{uiText("数值 / 原始值")}</th></tr></thead>
       {shown.map(({ key, fields }) => <tbody key={key}>
         {groups.length > 1 && <tr className="datamine-group"><th colSpan={2} scope="rowgroup"><button type="button" aria-expanded={isOpen(key)} onClick={() => setOpen({ ...open, [key]: !isOpen(key) })}>
@@ -99,12 +101,13 @@ function AmmunitionPage() {
   const index = useMemo(() => {
     if (!sourceIndex) return sourceIndex;
     const byName = (entries: AmmoIndex['entries']) => ({ ...sourceIndex, entries: sortByName(entries, entry => entryName(entry, dataset)) });
-    if (dataset === 'ammunition') return byName(sourceIndex.entries);
+    // Indexes built before the names of guidance variants were told apart get them here.
+    if (dataset === 'ammunition') return byName(nameGuidedVariants(sourceIndex.entries, sourceIndex.typeNames));
     return byName(sourceIndex.entries.map(entry => {
       const id = dataset === 'vehicles' ? entry.id : entry.vehicleId;
       if (!id) return entry;
       const field = dataset === 'vehicles' ? 'name' : 'weapon';
-      return { ...entry, [field]: names.label(id, entry[field]), searchNames: names.searchNames(id, entry[field]) };
+      return { ...entry, [field]: names.label(id, entry[field]), searchNames: names.searchNames(id, entry[field]), unit: id };
     }));
   }, [sourceIndex, dataset, names]);
   const [error, setError] = useState('');
@@ -233,7 +236,7 @@ function AmmunitionPage() {
           </section></>}
           {uiText(selectedId && !selected && <div role="alert" className="datamine-empty">{uiText(`未找到这条${noun}数据，请返回目录重新选择。`)}</div>)}
           {selected && <section id="ammo-detail" tabIndex={-1} className="datamine-detail" aria-label={uiText(`${noun}详情`)}><div className="datamine-detail-heading"><div><small>{uiText((selected.groups ?? [selected.group]).map(key => (config.groups as Record<string, string>)[key] ?? key).join(' / '))} · {displayedType(selected.type)}</small><h1>{uiText(entryName(selected, dataset))}</h1><p>{uiText(selected.weapon)}</p></div></div>
-            <div className="datamine-summary">{summary(selected, dataset).filter(([, value]) => value !== '—').map(([label, value]) => <span key={label}>{uiText(label)}<b>{uiText(value)}</b></span>)}</div>
+            <div className="datamine-summary">{summary(selected, dataset, raw).filter(([, value]) => value !== '—').map(([label, value]) => <span key={label}>{uiText(label)}<b>{uiText(value)}</b></span>)}</div>
             {dataset === 'ammunition' && manInTheLoop(raw) && <p className="datamine-mitl"><b>{uiText("人在回路")}</b>{uiText("投放后可切换到弹体视角，通过数据链手动选择或修正目标（目标指示来源含 shellFpv）。")}</p>}
             {!!selected.usedBy?.length && <details className="datamine-uses" open={uses.length <= 8}><summary>{uiText(`使用此${noun}的武器与弹链（${weaponCount(selected)} 种武器 · ${selected.usedBy.length} 处）`)}</summary><ul>{uses.map(item => <li key={item.weapon + item.files[0]}><b>{uiText(item.weapon)}</b>{item.belts.map(belt => <span key={belt}>{belt}</span>)}<em>{item.count}{uiText(" 处")}</em>{item.files.map(file => <code key={file} title={file}>{file.split('/').at(-1)}</code>)}</li>)}</ul></details>}
             {uiText(selected.materialId && <p><a href={localizedSiteHref(`/gamedata/?dataset=era&id=${encodeURIComponent(selected.materialId)}`)}>{uiText("查看 ")}{uiText(eraLabel(selected.armorClass!))}{uiText(" 的材质预设")}</a></p>)}

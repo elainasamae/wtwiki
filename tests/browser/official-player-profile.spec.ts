@@ -144,4 +144,16 @@ test('English profile keeps the official nickname and squadron names verbatim', 
   await expect(card.locator('.official-profile-heading strong')).toHaveText('全部');
   await expect.soft(card.locator('img')).toHaveAttribute('alt', /^全部/);
   await expect(card.locator('.official-profile-details a')).toHaveText('战斗机 · 直升机');
+  // The official pages open in the page's language, not in the Chinese one the server reads.
+  await expect(card.locator('.official-profile-details a')).toHaveAttribute('href', 'https://warthunder.com/en/community/claninfo/TEST');
+  await expect(card.locator('.official-profile-source a')).toHaveAttribute('href', 'https://warthunder.com/en/community/userinfo/?nick=%E5%85%A8%E9%83%A8');
+});
+
+test('a nickname with no replays at all gets no card that only says the official site failed', async ({ page }) => {
+  await battles(page);
+  await page.route('**/api/player-profile?**', route => route.fulfill({ status: 503, json: { status: 'unavailable', profile: null, error: 'temporary' } }));
+  await page.goto('/replays/');
+  await query(page, 'NoSuchPilot');
+  await expect(page.locator('.replay-message')).toContainText('暂未找到该昵称的回放');
+  await expect(page.locator('.official-profile')).toHaveCount(0);
 });

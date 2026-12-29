@@ -96,6 +96,35 @@ const answer = <V>(request: IDBRequest<V>) =>
     request.onerror = () => fail(request.error);
   });
 
+/** Only enumerate draft headers. Pieces and project contents stay in the browser. */
+export async function listDrafts() {
+  const times = new Map<string, number>();
+  let available = false;
+  try {
+    const db = await open();
+    try {
+      const store = db.transaction(DRAFTS).objectStore(DRAFTS);
+      const [ids, heads] = await Promise.all([answer(store.getAllKeys()), answer<Draft[]>(store.getAll())]);
+      ids.forEach((key, i) => {
+        if (typeof key === 'string' && Number.isSafeInteger(heads[i]?.time)) times.set(key, heads[i].time);
+      });
+      available = true;
+    } finally { db.close(); }
+  } catch { /* The backup may still be available. */ }
+  try {
+    const prefix = backupKey('');
+    for (let n=0; n<localStorage.length; n++) {
+      const key=localStorage.key(n);
+      if (!key?.startsWith(prefix)) continue;
+      const id=key.slice(prefix.length), entry=backupOf(id);
+      if (entry && entry.time>(times.get(id)??0)) times.set(id,entry.time);
+    }
+    available = true;
+  } catch { /* No web storage in this browser. */ }
+  if (!available) throw Error('Drafts unavailable');
+  return [...times.entries()].sort((a,b)=>b[1]-a[1]);
+}
+
 export function draftStore(vehicle: string) {
   let ready: IDBDatabase | undefined,
     database = connect(),

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { weaponLocales } from './missile-catalog.mjs';
-import { projectileBlocks, projectileType } from './datamine-ammunition.mjs';
+import { nameGuidedVariants, projectileBlocks, projectileType } from './datamine-ammunition.mjs';
 
 const snapshot = JSON.parse(await fs.readFile('Data/air-to-air-ballistics.json', 'utf8'));
 const repo = 'gszabi99/War-Thunder-Datamine';
@@ -130,7 +130,7 @@ for (const block of blocksFound.sort((a, b) => a.file.path.localeCompare(b.file.
   (merged.get(hash) ?? merged.set(hash, []).get(hash)).push(block);
 }
 const typeNames = {};
-const entries = [...merged.values()].map(uses => {
+const projectiles = [...merged.values()].map(uses => {
   const { path, raw, projectile, i, key, file, stem, weapon } = uses[0];
   const originalName = raw.bulletName ?? projectile.bulletName;
   const bulletName = typeof originalName === 'string' ? originalName : undefined;
@@ -170,6 +170,8 @@ const entries = [...merged.values()].map(uses => {
     detailUrl: `/datamine/ammunition/${commit}/${key}.json`,
     source: `https://github.com/${repo}/blob/${commit}/${file.path}`, usedBy };
 });
+// Guidance variants of one weapon (AASM 500 GPS / IR / laser) and unnamed rockets get names of their own.
+const entries = nameGuidedVariants(projectiles, typeNames);
 entries.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id));
 const index = { repository: `https://github.com/${repo}`, commit, version: version.trim(), sourceDate: head.commit.committer.date,
   fetchedAt: new Date().toISOString(), fileCount: files.length - excluded.length, referenceCount: blocksFound.length,

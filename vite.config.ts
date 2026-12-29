@@ -230,7 +230,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.WT_LOCAL_PORT || 5173),
     strictPort: true,
-    proxy: { '/api/': onlineApi() },
+    proxy: { '/api/': onlineApi(), '/stats/': onlineApi() },
     fs: {
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/artifacts/**'],
     },
@@ -239,6 +239,6 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4173,
     strictPort: true,
-    proxy: { '/api/': onlineApi() },
+    proxy: { '/api/': onlineApi(), '/stats/': onlineApi() },
   },
 });

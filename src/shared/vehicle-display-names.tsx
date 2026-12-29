@@ -15,6 +15,7 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
   let replayIds: Map<string, string | null> | undefined;
   let unitsByName: Map<string, string[]> | undefined;
   return {
+    index,
     label(id: string | undefined, fallback: string) {
       const key = id?.toLowerCase() ?? '';
       return (chinese && lookup(index?.vehicles, key)) || lookup(index?.english, key) || fallback;
@@ -33,6 +34,11 @@ export function vehicleDisplayNames(index: NameIndex | null, chinese: boolean) {
         }
       }
       return unitsByName.get(searchKey(english)) ?? [];
+    },
+    /** The vehicle's names one by one, for a search that must not run the end of one name into the next. */
+    nameList(id: string) {
+      const key = id.toLowerCase();
+      return [lookup(index?.vehicles, key), lookup(index?.english, key)].filter(Boolean);
     },
     // A datalist selection can contain an insignia absent from an old scoreboard.
     // Send the unit ID for an exact, unambiguous name; leave partial searches to the API.

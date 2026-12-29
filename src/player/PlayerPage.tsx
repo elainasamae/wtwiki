@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Helicopter, Plane, RefreshCw, Search, Ship, UserRou
 import { Tank } from '../tree/TankIcon';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
+import { namesMatch } from '../shared/name-search';
 import { StatsTabs } from '../shared/StatsTabs';
 import { NicknameField } from './NicknameField';
 import { PlayerProfile } from './PlayerProfile';
@@ -20,7 +21,6 @@ import { kindLabels, playerProfile, type ProfileBattle, type ProfileRow, type Ve
 
 const day = (seconds: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString('zh-CN') : '—');
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
-const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 type Available = Extract<BattlePerformance, { status: 'available' }>;
 
 // Both the saved list and the live sync feed the same vehicle aggregate.
@@ -281,8 +281,13 @@ export default function PlayerPage() {
     naval: (r) => r.naval,
     aiKills: (r) => r.aiKills,
   };
+  // Each name on its own, as shown and in the site's languages; not the unit id.
+  const vehicleShown = (id: string, name: string) => {
+    const label = names.label(id, name);
+    return namesMatch([uiText(label), label, name, ...names.nameList(id)], filter);
+  };
   const rows = profile.rows
-    .filter((r) => (kind === 'all' || r.kind === kind) && (!country || r.country === country) && normalize(names.searchNames(r.id, r.name)).includes(normalize(filter)))
+    .filter((r) => (kind === 'all' || r.kind === kind) && (!country || r.country === country) && vehicleShown(r.id, r.name))
     .sort((a, b) => {
       const x = sortValue[sort.key](a),
         y = sortValue[sort.key](b);

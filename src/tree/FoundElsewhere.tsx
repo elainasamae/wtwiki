@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { treeMatcher } from '../shared/search-key';
+import { vehicleMatcher } from '../shared/nicknames';
 import { uiText } from '../shared/site-language';
 import { replayCountries } from '../replays/countries';
 import { battleRatingLabel } from './battleRatings';
@@ -33,10 +33,10 @@ export default function FoundElsewhere(props: Props) {
   const [incomplete, setIncomplete] = useState(false);
   // The names of all vehicles are on the page already: the other trees (250 kB together) load only for a name that exists.
   const known = useMemo(() => {
-    const matches = treeMatcher(query);
+    const matches = vehicleMatcher(query);
     return (
       query.trim() !== '' &&
-      Object.keys(names.vehicles).some((id) => matches(names.english?.[id], names.vehicles[id], id))
+      Object.keys(names.vehicles).some((id) => matches(id, names.english?.[id], names.vehicles[id]))
     );
   }, [query, names]);
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function FoundElsewhere(props: Props) {
   }, [known, loaded, countries, type]);
   const found = useMemo(() => {
     if (!known) return [];
-    const matches = treeMatcher(query);
+    const matches = vehicleMatcher(query);
     // This branch first, in each branch this nation, else as the flags stand.
     const place = (tree: TreeData) =>
       (tree.vehicle_type === type ? 0 : 2) + (tree.country_code === country ? 0 : 1);
@@ -79,7 +79,7 @@ export default function FoundElsewhere(props: Props) {
       .flatMap((tree) =>
         tree.vehicles
           .filter((vehicle) =>
-            matches(vehicle.vehicle, names.vehicles[vehicle.unit_id], vehicle.unit_id),
+            matches(vehicle.unit_id, vehicle.vehicle, names.vehicles[vehicle.unit_id]),
           )
           .map((vehicle) => ({ country: tree.country_code, type: tree.vehicle_type, vehicle })),
       );

@@ -1,5 +1,6 @@
 import { officialNickname } from '../shared/desktop-review';
 import { uiText } from '../shared/site-language';
+import { officialSiteUrl } from '../shared/official-site';
 import { SiteHeader } from '../shared/SiteHeader';
 import { sendAnonymousForm } from '../shared/form-mail';
 import { formatLocalDate } from '../shared/local-time';
@@ -66,6 +67,9 @@ export default function UidPage() {
   const [sitePlayers, setSitePlayers] = useState<PublicPlayer[]>([]);
   const [deletedUids, setDeletedUids] = useState<string[]>([]);
   const [siteError, setSiteError] = useState('');
+  // The list is UID Guard (GitHub) merged with the site's own records: on the first load wait for both,
+  // so the older public part never shows alone before the newer site records (8 s time-out each).
+  const [siteDone, setSiteDone] = useState(false);
   const siteRevision = useRef(0);
   const [canManage, setCanManage] = useState(false);
   const [managing, setManaging] = useState(
@@ -228,10 +232,12 @@ export default function UidPage() {
           setSitePlayers(list);
           setDeletedUids(deleted);
         }
+        if (!controller.signal.aborted) setSiteDone(true);
       })
       .catch(() => {
         if (!controller.signal.aborted && revision === siteRevision.current)
           setSiteError('网站新增名单暂时无法读取，请刷新重试。');
+        if (!controller.signal.aborted) setSiteDone(true);
       });
     return () => controller.abort();
   }, [retry]);
@@ -355,7 +361,7 @@ export default function UidPage() {
           <section className="uid-list-panel" aria-labelledby="list-title">
             <div className="uid-panel-heading">
               <div>
-                <h2 id="list-title">{uiText("公开黑名单 ")}<span>{uiText(loading && !source ? '—' : allPlayers.length)}</span>
+                <h2 id="list-title">{uiText("公开黑名单 ")}<span>{uiText((loading && !source) || !siteDone ? '—' : allPlayers.length)}</span>
                 </h2>
                 <p>
                   {uiText(source === 'snapshot'
@@ -398,7 +404,7 @@ export default function UidPage() {
                 <button onClick={() => setRetry((value) => value + 1)}>{uiText("重新加载")}</button>
               </div>
             )}
-            {loading && !source ? (
+            {(loading && !source) || !siteDone ? (
               <div className="uid-empty" role="status">{uiText("正在读取黑名单…")}</div>
             ) : (!error || allPlayers.length > 0) && (
               <>
@@ -525,7 +531,7 @@ export default function UidPage() {
                         </div>
                         <a
                           className="uid-official"
-                          href={`https://warthunder.com/zh/community/searchplayers/?name=${encodeURIComponent(officialNickname(currentName || ''))}`}
+                          href={officialSiteUrl(`/community/searchplayers/?name=${encodeURIComponent(officialNickname(currentName || ''))}`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={uiText(`官方查询 ${currentName}`)}

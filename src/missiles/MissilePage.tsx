@@ -16,7 +16,9 @@ import {
   type Dataset,
   lockAt,
   type Flight,
+  type Missile,
 } from './physics';
+import { MissileCompare } from './MissileCompare';
 import { MissileTelemetryCard, TELEMETRY_ID } from './MissileTelemetryCard';
 import { hitWithin, sampleAtTime } from './telemetry';
 import { useMissileNames } from './useMissileNames';
@@ -27,6 +29,30 @@ import {
   queryMode,
   type MissileMode,
 } from './catalog';
+
+/**
+ * Entries with the same name (su_kh_25mp and su_kh_25mp_cw, atam_mistral and atam_mistral_a129) get what their
+ * file name adds to the shortest one, so the list, the chart and its labels can tell them apart.
+ */
+function distinguishNamesakes(missiles: Missile[]) {
+  const byName = new Map<string, Missile[]>();
+  for (const m of missiles) {
+    const key = (m.nameZh ?? '') + '|' + m.name;
+    byName.set(key, [...(byName.get(key) ?? []), m]);
+  }
+  for (const group of byName.values()) {
+    if (group.length < 2) continue;
+    const shortest = group.reduce((a, b) => (b.id.length < a.id.length ? b : a));
+    for (const m of group) {
+      if (m === shortest) continue;
+      const extra = m.id.startsWith(shortest.id + '_') ? m.id.slice(shortest.id.length + 1) : m.id;
+      const note = extra.replace(/_/g, ' ').toUpperCase();
+      if (m.nameZh) m.nameZh += `（${note}）`;
+      m.name += ` (${note})`;
+      if (m.nameEn) m.nameEn += ` (${note})`;
+    }
+  }
+}
 const fields: [keyof Conditions, string, number, number, number, string][] = [
   ['launchAltitude', '发射高度', 0, 25000, 100, 'm'],
   ['launchSpeed', '发射速度', 100, 2500, 50, 'km/h'],
@@ -351,6 +377,7 @@ export default function MissilePage() {
     loadCatalog(mode, controller.signal)
       .then((j) => {
         if (controller.signal.aborted) return;
+        distinguishNamesakes(j.missiles);
         setData(j);
         setSelected((old) => {
           const ok = old.filter((id) => j.missiles.some((m) => m.id === id));
@@ -584,6 +611,13 @@ export default function MissilePage() {
                             [key]: e.target.value === '' ? NaN : Number(e.target.value),
                           }))
                         }
+                        // Enter calculates, like the button.
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing && selected.length) {
+                            e.preventDefault();
+                            calculate();
+                          }
+                        }}
                       />
                     </label>
                   ))}
@@ -611,9 +645,11 @@ export default function MissilePage() {
                       </button>
                     ))}
                   </div>
-                  <span>
-                    {uiText(num(time, 1))} / {uiText(num(duration, 1))} s
-                  </span>
+                  {flights.length > 0 && (
+                    <span>
+                      {uiText(num(time, 1))} / {uiText(num(duration, 1))} s
+                    </span>
+                  )}
                 </div>
                 {flights.length ? (
                   <>
@@ -686,10 +722,12 @@ export default function MissilePage() {
                 ) : (
                   <div className="empty-plot">
                     <Crosshair size={38} />
-                    <p>{uiText("从左侧选择导弹，查看弹道")}</p>
+                    <p>{uiText("选择导弹，查看弹道")}</p>
                   </div>
                 )}
               </div>
+              <MissileCompare missiles={flights.map((f) => f.missile)} slots={slots} pointing={pointing}
+                nameOf={(missile) => wholeName(uiText(missileName(missile)))} />
               {flights.length > 0 && (
                 <div className="glass telemetry">
                   <div className="panel-heading">

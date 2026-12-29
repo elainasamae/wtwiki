@@ -16,7 +16,7 @@ test('home is a light entry page; every tool link opens its own page and return 
   await expect(page.locator('.home-tile')).toHaveCount(5);
   await expect(page.locator('.home-tools a')).toHaveCount(8);
   // The paint workshop is built on its own (tools/build-paint-preview.mjs), so only its address is checked.
-  await expect(page.getByRole('link', { name: '3D 涂装绘画', exact: true })).toHaveAttribute('href', '/paint/');
+  await expect(page.getByRole('link', { name: '涂装工坊', exact: true })).toHaveAttribute('href', '/paint/');
   expect(requests.some((path) => /countries\.json|vehicle_names|trees\//.test(path))).toBe(false);
   const links = [
     ['科技树', '/tree/', '搜索载具'],

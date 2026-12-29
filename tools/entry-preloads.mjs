@@ -16,7 +16,7 @@ function start(page, options) {
     if (query.get('view') === 'air') params.set('mode', 'air');
     const month = query.get('month');
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) params.set('month', month);
-    hint('/api/stats/nation-winrates' + (params.size ? '?' + params : ''));
+    hint('/stats/nation-winrates.json' + (params.size ? '?' + params : ''));
   } else if (page === 'gamedata') {
     const value = query.get('dataset');
     const dataset = ['vehicles', 'era'].includes(value) ? value : 'ammunition';

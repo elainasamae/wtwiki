@@ -1,3 +1,4 @@
+import { paintText } from './language';
 /**
  * The workshop's own choice of colours. The browser's window differs from one system to the next, closes at a careless
  * click and cannot be typed into everywhere.
@@ -69,7 +70,7 @@ export function setupInk(inputs: HTMLInputElement[], swatches: string[]) {
     knob.style.background = value;
     field.setAttribute(
       'aria-valuetext',
-      `饱和度 ${Math.round(hsv[1] * 100)}%，明度 ${Math.round(hsv[2] * 100)}%`,
+      `${paintText('饱和度 ')}${Math.round(hsv[1] * 100)}${paintText('%，明度 ')}${Math.round(hsv[2] * 100)}%`,
     );
     hue.value = String(Math.round(hsv[0]));
     if (hex !== typed) hex.value = value.toUpperCase();

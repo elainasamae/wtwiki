@@ -1,6 +1,7 @@
 import { extraFieldNames, typeLabel, eraLabel, eraSearchNames, moduleLabel } from './translations';
 import { siteLanguage, uiText } from '../shared/site-language';
 import commonNames from './common-field-names.json';
+import { nicknameMatcher } from '../shared/nicknames';
 import { ownFieldNames } from './own-field-names';
 
 const commonFieldNames: Record<string, string[]> = commonNames;
@@ -11,6 +12,8 @@ export interface AmmoEntry {
   caliber?: number; mass?: number; speed?: number; explosiveMass?: number; guidanceType?: string;
   detailUrl: string; source: string;
   vehicleId?: string; armorClass?: string; materialId?: string; searchNames?: string;
+  /** The vehicle's id, for its nicknames. */
+  unit?: string;
   kineticProtection?: number; cumulativeProtection?: number; armorThickness?: number; hp?: number;
   related?: { name: string; file: string; detailUrl: string; path: (string | number)[]; source: string }[];
   missingRelated?: string[];
@@ -62,8 +65,10 @@ export function searchEntries(entries: AmmoEntry[], search: string, group: strin
   const tokens = search.normalize('NFKC').toLowerCase().replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g, '')
     .replace(/(\p{Script=Han})([a-z0-9])/gu, '$1 $2').replace(/([a-z0-9])(\p{Script=Han})/gu, '$1 $2')
     .trim().split(/\s+/).map(normalizeSearch).filter(Boolean);
+  // 艾布拉姆斯, 雄猫: names the site does not use, known by the vehicle's id.
+  const nickname = nicknameMatcher(search);
   const matches = entries.filter(entry => (group === 'all' || (entry.groups ?? [entry.group]).includes(group)) && (type === 'all' || entry.type === type || typeLabel(entry.type) === type) &&
-    tokens.every(token => searchableText(entry).includes(token)));
+    (tokens.every(token => searchableText(entry).includes(token)) || (!!nickname && !!entry.unit && nickname(entry.unit, entry.searchNames))));
   return rankDesignation(matches, tokens);
 }
 export function resolveBlock(document: unknown, path: (string | number)[]): unknown {

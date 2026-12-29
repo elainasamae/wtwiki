@@ -93,6 +93,24 @@ async function marketSync(request: Request) {
 const marketIcons = createMarketIcons({ pool, dir: process.env.MARKET_ICON_DIR || '/var/lib/wt-site/market-icons' });
 const stopNationWinrates = nationWinrates.start();
 const stopAirWinrates = airWinrates.start();
+const extraWinrates = new Map((['groundAB','airAB','groundSB','airSB'] as const).map((mode, index) => [mode, createNationWinrates({
+  mode, session: replaySession, store: winrateTotals,
+  file: `/var/lib/wt-site/winrate-${mode}.json`,
+  intervalMs: 720000 + index * 32000,
+  ...(mode.startsWith('ground') ? {
+    vehicleIndexFile: `${process.env.TREE_DATA_DIR || '/var/www/war-thunder-tech-tree/current'}/datamine/vehicles/index.json`,
+    vehicleDataDir: process.env.TREE_DATA_DIR || '/var/www/war-thunder-tech-tree/current'
+  } : {})
+})] as const));
+function winrateFor(search: URLSearchParams) {
+  const type = search.get('mode') === 'air' ? 'air' : 'ground';
+  const difficulty = search.get('difficulty');
+  if (!difficulty || difficulty === 'realistic') return type === 'air' ? airWinrates : nationWinrates;
+  const tag = difficulty === 'arcade' ? 'AB' : difficulty === 'simulation' ? 'SB' : null;
+  if (tag) return extraWinrates.get(`${type}${tag}` as const)!;
+  return {handler: () => Response.json({error: 'Unsupported difficulty'}, {status: 400})};
+}
+const stopExtraWinrates = [...extraWinrates.values()].map(item => item.start());
 const siteOrigins = createSiteOrigins(process.env.PUBLIC_ORIGIN, process.env.PUBLIC_ORIGIN_ALIASES);
 // Tech tree pictures for bots, drawn from the live release's data.
 const treeImage = createTreeImageHandler({
@@ -139,6 +157,9 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ error: '请从本站提交。' }));
       return;
     }
+    // The pages read these two through addresses a CDN may keep (production nginx maps them the same way).
+    if (path.pathname === '/stats/nation-winrates.json') path.pathname = '/api/stats/nation-winrates';
+    else if (path.pathname === '/stats/market-names.json') path.pathname = '/api/market/names';
     if (!path.pathname.startsWith('/api/')) {
       res.writeHead(404);
       res.end();
@@ -211,7 +232,7 @@ const server = createServer(async (req, res) => {
           : path.pathname === '/api/maps/battle-ratings'
             ? path.searchParams.get('type') === 'air' ? await airMapRatings() : mapRatings.handler()
           : path.pathname === '/api/stats/nation-winrates'
-            ? await (path.searchParams.get('mode') === 'air' ? airWinrates : nationWinrates).handler(request)
+            ? await winrateFor(path.searchParams).handler(request)
           : path.pathname === '/api/market/admin'
             ? await market.admin(request, env)
           : path.pathname === '/api/player-profile'
@@ -279,6 +300,7 @@ for (const signal of ['SIGTERM', 'SIGINT'])
       stopNationWinrates();
       stopMarket();
       stopAirWinrates();
+      stopExtraWinrates.forEach(stop => stop());
       await pool.end();
       process.exit(0);
     }),
