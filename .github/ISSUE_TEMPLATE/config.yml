@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability report
+    url: https://github.com/elainasamae/wtwiki/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: Live site
+    url: https://wtwikiapp.com/
+    about: Check the latest deployed version of WTWIKI.
