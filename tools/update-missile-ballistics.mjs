@@ -1,3 +1,4 @@
+import { cachedJson, githubJson, weaponTrees } from './datamine-github.mjs';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import {
@@ -45,10 +46,17 @@ async function request(url, text = false) {
   }
 }
 export async function updateMissileBallistics() {
-  const head = await request(
-    `https://api.github.com/repos/${repo}/commits/${process.env.MISSILE_COMMIT || 'master'}`,
-  );
+  const ref = process.env.MISSILE_COMMIT || 'master';
+  const pinned = /^[0-9a-f]{40}$/.test(ref);
+  const resolve = () => githubJson(`/commits/${ref}`);
+  if (pinned) await fs.mkdir(`artifacts/datamine/cache/${ref}`, { recursive: true });
+  const head = pinned
+    ? await cachedJson(`artifacts/datamine/cache/${ref}/commit.json`, data => data?.sha === ref && data.commit?.committer?.date, resolve)
+    : await resolve();
   const sha = head.sha;
+  if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid datamine commit');
+  const cache = `artifacts/datamine/cache/${sha}`;
+  await fs.mkdir(cache, { recursive: true });
   if (process.env.MISSILE_CACHE) {
     const cachedSnapshot = JSON.parse(
       await fs.readFile(`${process.env.MISSILE_CACHE}/snapshot.json`, 'utf8'),
@@ -65,32 +73,31 @@ export async function updateMissileBallistics() {
   // The nightly job has the weapon files of this commit already (update-datamine-ammunition.mjs).
   const document = async (file) => {
     const key = createHash('sha256').update(file).digest('hex').slice(0, 24);
-    try {
-      return JSON.parse(await fs.readFile(`Data/datamine/ammunition/${sha}/${key}.json`, 'utf8'));
-    } catch {
-      return request(raw + file);
+    // Files without projectiles are only present in the download cache.
+    for (const dir of [`Data/datamine/ammunition/${sha}`, cache]) {
+      try {
+        return JSON.parse(await fs.readFile(`${dir}/${key}.json`, 'utf8'));
+      } catch (error) {
+        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+      }
     }
+    return request(raw + file);
   };
-  // Folders are listed through their git tree: the contents API stops at 1000 entries, which
-  // groundmodels_weapons passed in 2.60.0.31.
-  const folder = async (dir) => {
-    const parent = dir.slice(0, dir.lastIndexOf('/')),
-      name = dir.split('/').at(-1);
-    const siblings = await request(`https://api.github.com/repos/${repo}/contents/${parent}?ref=${sha}`);
-    const entry = Array.isArray(siblings) && siblings.find((f) => f.name === name && f.type === 'dir');
-    if (!entry) throw Error(`找不到目录: ${dir}`);
-    const tree = await request(`https://api.github.com/repos/${repo}/git/trees/${entry.sha}`);
-    if (tree.truncated || !Array.isArray(tree.tree)) throw Error(`目录列表被截断: ${dir}`);
-    return tree.tree.filter((f) => f.type === 'blob').map((f) => ({ name: f.path }));
+  const readTree = weaponTrees(sha, cache);
+  const folder = async (dir, key) => (await readTree(dir, key))
+    .filter(f => f.type === 'blob').map(f => ({ name: f.path }));
+  const sourceText = async (key, file) => {
+    const text = await fs.readFile(`${cache}/${key}`, 'utf8').catch(() => '');
+    return text.trim() ? text : request(raw + file, true);
   };
   const shipWeapons = await treeShipWeapons(sha);
   const [files, groundFiles, bombFiles, navalFiles, localeText, version] = await Promise.all([
-    folder(path),
-    folder(groundPath),
-    folder(bombPath),
-    shipWeapons ? folder(navalPath).then((all) => all.filter((f) => shipWeapons.has(f.name))) : [],
-    request(raw + localePath, true),
-    request(raw + 'version', true),
+    folder(path, 'rocket'),
+    folder(groundPath, 'ground'),
+    folder(bombPath, 'bomb'),
+    shipWeapons ? folder(navalPath, 'naval').then((all) => all.filter((f) => shipWeapons.has(f.name))) : [],
+    sourceText('names.csv', localePath),
+    sourceText('version.txt', 'version'),
   ]);
   const locales = weaponLocales(localeText);
   const missiles = [],

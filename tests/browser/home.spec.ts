@@ -11,12 +11,12 @@ test('home is a light entry page; every tool link opens its own page and return 
   const requests: string[] = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '战雷中文工具站', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '战争雷霆中文工具站', exact: true })).toBeVisible();
   // Five tiles with live figures and eight plain tools; the market has two tiles.
   await expect(page.locator('.home-tile')).toHaveCount(5);
   await expect(page.locator('.home-tools a')).toHaveCount(8);
   // The paint workshop is built on its own (tools/build-paint-preview.mjs), so only its address is checked.
-  await expect(page.getByRole('link', { name: '涂装工坊', exact: true })).toHaveAttribute('href', '/paint/');
+  await expect(page.locator('.home-main').getByRole('link', { name: '涂装工坊', exact: true })).toHaveAttribute('href', '/paint/');
   expect(requests.some((path) => /countries\.json|vehicle_names|trees\//.test(path))).toBe(false);
   const links = [
     ['科技树', '/tree/', '搜索载具'],
@@ -27,7 +27,7 @@ test('home is a light entry page; every tool link opens its own page and return 
     ['载具模型', '/models/', '载具模型'],
     ['战场地图', '/map/', '战场地图'],
     ['拆包数据', '/gamedata/', '拆包数据'],
-    ['UID 黑名单', '/blacklist/', '黑名单查询'],
+    ['UID 黑名单', '/blacklist/', 'UID 黑名单'],
     ['账户', '/account/', '登录 / 注册'],
   ];
   for (const [name, path, label] of links) {
@@ -42,13 +42,13 @@ test('home is a light entry page; every tool link opens its own page and return 
       await expect(page.getByText(/游戏版本|非官方社区项目|War Thunder © Gaijin/)).toHaveCount(0);
     } else {
       await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
-      await expect(page.getByRole('link', { name: '科技树', exact: true })).toHaveAttribute(
+      await expect(page.locator('.site-header-nav').getByRole('link', { name: '科技树', exact: true })).toHaveAttribute(
         'href',
         '/tree/',
       );
     }
     await page.getByRole('link', { name: '首页', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '战雷中文工具站', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '战争雷霆中文工具站', exact: true })).toBeVisible();
   }
 });
 

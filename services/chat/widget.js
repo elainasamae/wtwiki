@@ -24,20 +24,20 @@
 
   var I18N = {
     zh: {
-      title: 'WTWIKI AI助手', short: 'AI 助手',
+      title: 'WTWIKI AI 助手', short: 'AI 助手',
       subtitle: '载具参数 · 穿深 · 网站使用',
-      open: '打开AI助手聊天',
+      open: '打开 AI 助手聊天',
       close: '关闭',
       reset: '新对话',
       placeholder: '例如 T-90M 的 BR 是多少？',
       stop: '停止', retry: '重试', stopped: '已停止本次查询。', interrupted: '查询已中断。', reattach: '请重新上传图片后重试。',
       send: '发送',
-      welcome: '你好！我是 WTWIKI AI助手，可以查询载具参数、弹药穿深，也能解答网站使用问题。',
+      welcome: '你好！我是 WTWIKI AI 助手，可以查询载具参数、弹药穿深，也能解答网站使用问题。',
       thinking: '正在查询…',
       errNetwork: '网络异常，请稍后再试。',
       errRate: '提问太频繁了，请 {s} 秒后再试。',
       errBusy: '服务繁忙，请稍后再试。',
-      errUpstream: 'AI助手暂时无法回答，请稍后再试。',
+      errUpstream: 'AI 助手暂时无法回答，请稍后再试。',
       errTooLong: '问题太长了，请控制在 ' + MAX_LEN + ' 字以内。',
       attach: '上传图片', image: '[图片]', imageAlt: '上传的图片',
       errImage: '图片太大了，请控制在 5MB 以内。',
@@ -71,7 +71,7 @@
 
   // The other languages of the site, in the order of the keys above.
   var KEYS = Object.keys(I18N.en), MORE = {
-    "zh-tw": {"short": "AI 助手", "title": "WTWIKI AI助手", "subtitle": "載具參數 · 穿深 · 網站使用", "open": "開啟AI助手聊天", "close": "關閉", "reset": "新對話", "placeholder": "例如 T-90M 的 BR 是多少？", "stop": "停止", "retry": "重試", "stopped": "已停止本次查詢。", "interrupted": "查詢已中斷。", "reattach": "請重新上傳圖片後重試。", "send": "傳送", "welcome": "你好！我是 WTWIKI AI助手，可以查詢載具參數、彈藥穿深，也能解答網站使用問題。", "thinking": "正在查詢…", "errNetwork": "網路異常，請稍後再試。", "errRate": "提問太頻繁了，請 {s} 秒後再試。", "errBusy": "服務繁忙，請稍後再試。", "errUpstream": "AI助手暫時無法回答，請稍後再試。", "errTooLong": "問題太長了，請控制在 {n} 字以內。", "attach": "上傳圖片", "image": "[圖片]", "imageAlt": "上傳的圖片", "errImage": "圖片太大了，請控制在 5MB 以內。", "imgQuestion": "這張圖片是什麼？", "empty": "（沒有回答）", "disclaimer": "AI 回答可能有誤，請以遊戲內資料為準。"},
+    "zh-tw": {"short": "AI 助手", "title": "WTWIKI AI 助手", "subtitle": "載具參數 · 穿深 · 網站使用", "open": "開啟 AI 助手聊天", "close": "關閉", "reset": "新對話", "placeholder": "例如 T-90M 的 BR 是多少？", "stop": "停止", "retry": "重試", "stopped": "已停止本次查詢。", "interrupted": "查詢已中斷。", "reattach": "請重新上傳圖片後重試。", "send": "傳送", "welcome": "你好！我是 WTWIKI AI 助手，可以查詢載具參數、彈藥穿深，也能解答網站使用問題。", "thinking": "正在查詢…", "errNetwork": "網路異常，請稍後再試。", "errRate": "提問太頻繁了，請 {s} 秒後再試。", "errBusy": "服務繁忙，請稍後再試。", "errUpstream": "AI 助手暫時無法回答，請稍後再試。", "errTooLong": "問題太長了，請控制在 {n} 字以內。", "attach": "上傳圖片", "image": "[圖片]", "imageAlt": "上傳的圖片", "errImage": "圖片太大了，請控制在 5MB 以內。", "imgQuestion": "這張圖片是什麼？", "empty": "（沒有回答）", "disclaimer": "AI 回答可能有誤，請以遊戲內資料為準。"},
     "ru": {"short": "ИИ-помощник", "title": "Помощник WTWIKI", "subtitle": "Техника · Бронепробитие · Сайт", "open": "Открыть чат с помощником", "close": "Закрыть", "reset": "Новый диалог", "placeholder": "Например: какой БР у T-90M?", "stop": "Остановить", "retry": "Повторить", "stopped": "Запрос остановлен.", "interrupted": "Запрос прерван.", "reattach": "Прикрепите изображение ещё раз и повторите.", "send": "Отправить", "welcome": "Здравствуйте! Я могу найти характеристики техники и бронепробитие снарядов, а также помочь с работой сайта.", "thinking": "Ищу ответ…", "errNetwork": "Ошибка сети. Попробуйте ещё раз позже.", "errRate": "Слишком много вопросов. Повторите через {s} с.", "errBusy": "Сервис перегружен. Попробуйте позже.", "errUpstream": "Помощник сейчас не может ответить. Попробуйте позже.", "errTooLong": "Вопрос слишком длинный: не более {n} символов.", "attach": "Прикрепить изображение", "image": "[Изображение]", "imageAlt": "Загруженное изображение", "errImage": "Изображение слишком большое (не более 5 МБ).", "imgQuestion": "Что на этом изображении?", "empty": "(нет ответа)", "disclaimer": "Ответы ИИ могут быть неточными: ориентируйтесь на данные в игре."},
     "de": {"short": "KI-Assistent", "title": "WTWIKI-Assistent", "subtitle": "Fahrzeuge · Durchschlag · Website", "open": "Chat mit dem Assistenten öffnen", "close": "Schließen", "reset": "Neuer Chat", "placeholder": "Z. B.: Welchen BR hat der T-90M?", "stop": "Stopp", "retry": "Wiederholen", "stopped": "Abfrage gestoppt.", "interrupted": "Abfrage unterbrochen.", "reattach": "Bitte das Bild erneut anhängen und wiederholen.", "send": "Senden", "welcome": "Hallo! Ich kann Fahrzeugdaten und Durchschlagswerte nachschlagen und bei der Nutzung der Website helfen.", "thinking": "Ich sehe nach …", "errNetwork": "Netzwerkfehler. Bitte später erneut versuchen.", "errRate": "Zu viele Fragen. Bitte in {s} s erneut versuchen.", "errBusy": "Der Dienst ist ausgelastet. Bitte später erneut versuchen.", "errUpstream": "Der Assistent kann gerade nicht antworten. Bitte später erneut versuchen.", "errTooLong": "Die Frage ist zu lang: höchstens {n} Zeichen.", "attach": "Bild anhängen", "image": "[Bild]", "imageAlt": "Hochgeladenes Bild", "errImage": "Das Bild ist zu groß (höchstens 5 MB).", "imgQuestion": "Was ist auf diesem Bild zu sehen?", "empty": "(keine Antwort)", "disclaimer": "KI-Antworten können falsch sein. Maßgeblich sind die Daten im Spiel."},
     "fr": {"short": "Assistant IA", "title": "Assistant WTWIKI", "subtitle": "Véhicules · Pénétration · Aide du site", "open": "Ouvrir le chat de l’assistant", "close": "Fermer", "reset": "Nouvelle discussion", "placeholder": "Par ex. : quel est le BR du T-90M ?", "stop": "Arrêter", "retry": "Réessayer", "stopped": "Recherche arrêtée.", "interrupted": "Recherche interrompue.", "reattach": "Joignez à nouveau l’image, puis réessayez.", "send": "Envoyer", "welcome": "Bonjour ! Je peux chercher les caractéristiques des véhicules et la pénétration des munitions, et vous aider à utiliser le site.", "thinking": "Recherche en cours…", "errNetwork": "Erreur réseau. Réessayez plus tard.", "errRate": "Trop de questions. Réessayez dans {s} s.", "errBusy": "Le service est surchargé. Réessayez plus tard.", "errUpstream": "L’assistant ne peut pas répondre pour le moment. Réessayez plus tard.", "errTooLong": "Question trop longue : {n} caractères au maximum.", "attach": "Joindre une image", "image": "[Image]", "imageAlt": "Image envoyée", "errImage": "Image trop lourde (5 Mo au maximum).", "imgQuestion": "Que montre cette image ?", "empty": "(pas de réponse)", "disclaimer": "Les réponses de l’IA peuvent être inexactes ; les données du jeu font foi."},

@@ -1,5 +1,6 @@
 # Local verification and deployment artifacts
 /artifacts/
+/output/
 *.log
 
 # Operating-system files
@@ -21,6 +22,7 @@ Desktop.ini
 # Local editor settings and Python bytecode
 /.claude/
 /.vscode/
+/.workbuddy-ai/
 __pycache__/
 *.py[cod]
 

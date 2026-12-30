@@ -22,8 +22,9 @@ function stored(): Preference {
   }
 }
 let preference = stored();
+const inUse = () => preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
 function apply() {
-  const theme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
+  const theme = inUse();
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
   document
@@ -50,8 +51,8 @@ const subscribe = (listener: () => void) => {
 /** One button: each click switches between the light and the dark theme. The icon and the label show
  *  the theme in use (a stored "follow the system" preference keeps working until the first click). */
 export function ThemeControl() {
-  const current = useSyncExternalStore(subscribe, () => preference);
-  const theme = current === 'system' ? (media.matches ? 'dark' : 'light') : current;
+  // The theme in use, not the preference: "system" stays the same when the system switches.
+  const theme = useSyncExternalStore(subscribe, inUse);
   const Icon = theme === 'dark' ? Moon : Sun;
   const name = uiText(theme === 'dark' ? '夜间模式' : '浅色模式');
   const label = `${uiText('页面主题')}${chineseSite ? '：' : ': '}${name}`;

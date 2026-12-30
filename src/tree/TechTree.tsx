@@ -93,6 +93,9 @@ export default function TechTree({
     [tree, viewportWidth, zoom],
   );
   const openGroup = layout.cards.find((card) => card.groupId && expanded.has(card.groupId));
+  const openGroupMembers = openGroup
+    ? openGroup.members.filter((vehicle) => vehicle.unit_id !== openGroup.vehicle.unit_id)
+    : [];
   const renderCard = (card: CardLayout, floating = false) => {
     const vehicle = card.vehicle;
     const name = vehicleName(vehicle, names, chinese);
@@ -257,7 +260,7 @@ export default function TechTree({
         </svg>
         {layout.cards.map((card) => renderCard(card))}
       </div>
-      {openGroup && (
+      {openGroup && openGroupMembers.length > 0 && (
         <GroupPopover
           anchor={anchors.current.get(openGroup.groupId!) ?? null}
           label={uiText(`${vehicleName(openGroup.vehicle, names, chinese)} 载具组`)}
@@ -265,8 +268,7 @@ export default function TechTree({
           cardWidth={layout.metrics.width}
           onClose={() => onGroup(openGroup.groupId!)}
         >
-          {/* The first one too, though its card is in view: the tag counts it. */}
-          {openGroup.members.map((vehicle) => (
+          {openGroupMembers.map((vehicle) => (
             <div
               key={vehicle.unit_id}
               className="floating-card-slot"

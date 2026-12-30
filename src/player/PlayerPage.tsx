@@ -1,13 +1,22 @@
 import { validDay } from '../shared/local-time';
 import { reviewLabel } from '../shared/desktop-review';
 import { uiText } from '../shared/site-language';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Helicopter, Plane, RefreshCw, Search, Ship, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Helicopter, Loader2, Plane, RefreshCw, Search, Ship, UserRound } from 'lucide-react';
 import { Tank } from '../tree/TankIcon';
 import { SiteHeader } from '../shared/SiteHeader';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import { namesMatch } from '../shared/name-search';
-import { StatsTabs } from '../shared/StatsTabs';
+import {
+  PlayerModeTabs,
+  buildModeUrl,
+  isEmbedMode,
+  postEmbedNickname,
+  replayUiText,
+  useEmbedChild,
+  useEmbedParent,
+  type PlayerMode,
+} from '../replays/PlayerModeTabs';
 import { NicknameField } from './NicknameField';
 import { PlayerProfile } from './PlayerProfile';
 import type { BattlePerformance, ReplayResult } from '../replays/core';
@@ -19,7 +28,7 @@ import { recentNicknames, rememberNickname } from '../shared/recent-nicknames';
 import { readBinding } from '../shared/game-binding';
 import { kindLabels, playerProfile, type ProfileBattle, type ProfileRow, type VehicleKind } from '../replays/player-profile';
 
-const day = (seconds: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString('zh-CN') : '—');
+const day = (seconds: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString('sv-SE', {year:'numeric', month:'2-digit', day:'2-digit'}) : '—');
 const percent = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`);
 type Available = Extract<BattlePerformance, { status: 'available' }>;
 
@@ -83,12 +92,58 @@ const TREE_BRANCH: Partial<Record<VehicleKind, string[]>> = {
 
 export default function PlayerPage() {
   const names = useVehicleNames();
+  const [embed] = useState(isEmbedMode);
+  const [tab, setTab] = useState<PlayerMode>('player');
+  const [replaysLoaded, setReplaysLoaded] = useState(false);
+  const [replaysSrc, setReplaysSrc] = useState('');
+  const replaysSrcNickname = useRef('');
+  const mainRef = useRef<HTMLElement>(null);
+  const replaysFrameRef = useRef<HTMLIFrameElement>(null);
+  useEmbedChild(mainRef, embed);
   const address = new URLSearchParams(location.search);
   const fromAddress = address.get('nickname') ?? '';
   // The address wins; otherwise the last nickname this browser looked up (shown, not queried).
   const [recent, setRecent] = useState(recentNicknames);
   const [nickname, setNickname] = useState(() => fromAddress || recentNicknames()[0] || '');
   const initial = fromAddress;
+  const handleEmbedNickname = useCallback((name: string) => {
+    replaysSrcNickname.current = name.trim();
+    setNickname((current) => (current.trim() === name.trim() ? current : name));
+  }, []);
+  const { onFrameLoad } = useEmbedParent(replaysFrameRef, tab === 'replays', handleEmbedNickname);
+  function selectTab(next: PlayerMode) {
+    if (next === tab) return;
+    const trimmed = nickname.trim();
+    setTab(next);
+    if (next === 'replays') {
+      if (!replaysLoaded || replaysSrcNickname.current !== trimmed) {
+        replaysSrcNickname.current = trimmed;
+        setReplaysSrc(buildModeUrl('replays', trimmed, true));
+        setReplaysLoaded(true);
+      }
+      history.pushState({ wtMode: 'replays' }, '', buildModeUrl('replays', trimmed, false));
+    } else {
+      history.pushState({ wtMode: 'player' }, '', buildModeUrl('player', trimmed, false));
+    }
+  }
+  useEffect(() => {
+    if (embed) return;
+    const onPopState = () => {
+      if (/\/replays(?:\/|$)/.test(location.pathname)) {
+        const urlName = new URLSearchParams(location.search).get('nickname')?.trim() || nickname.trim();
+        if (!replaysLoaded || replaysSrcNickname.current !== urlName) {
+          replaysSrcNickname.current = urlName;
+          setReplaysSrc(buildModeUrl('replays', urlName, true));
+          setReplaysLoaded(true);
+        }
+        setTab('replays');
+      } else {
+        setTab('player');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [embed, nickname, replaysLoaded]);
   // A signed-in account's bound nickname comes before the remembered one (not before the address).
   const [bound, setBound] = useState<string | null>(null);
   useEffect(() => {
@@ -193,6 +248,7 @@ export default function PlayerPage() {
       setFilter('');
     }
     setPlayer(trimmed);
+    postEmbedNickname(trimmed);
     setRecent(rememberNickname(trimmed));
     writeAddress(trimmed);
     try {
@@ -297,16 +353,21 @@ export default function PlayerPage() {
 
   return (
     <div className="uid-page player-page">
-      <SiteHeader current="/player/" />
-      <main className="uid-main">
-        <StatsTabs current="/player/" />
-        <div className="uid-heading">
-          <div>
-            <p className="uid-eyebrow">PLAYER DATA</p>
-            <h1>{uiText("玩家数据")}</h1>
-            <p>{uiText("按载具查看一名玩家的对局、胜率、击杀和死亡。")}</p>
-          </div>
-        </div>
+      {!embed && <SiteHeader current="/replays/" />}
+      <main className="uid-main" ref={mainRef}>
+        {!embed && (
+          <>
+            <div className="uid-heading">
+              <div>
+                <p className="uid-eyebrow">PLAYER DATA</p>
+                <h1>{tab === 'player' ? replayUiText('玩家统计') : uiText('玩家近期回放')}</h1>
+                <p>{uiText("按载具查看一名玩家的对局、胜率、击杀和死亡。")}</p>
+              </div>
+            </div>
+            <PlayerModeTabs active={tab} onSelect={selectTab} />
+          </>
+        )}
+        <div className="wt-ia-panel" hidden={tab !== 'player'}>
         <form
           className="replay-search player-search"
           onSubmit={(e) => {
@@ -317,29 +378,37 @@ export default function PlayerPage() {
           <NicknameField value={nickname} known={[...(bound ? [bound] : []), ...recent]} bound={bound} onChange={setNickname} onChoose={search} />
           <div className="replay-search-actions">
             <button className="uid-primary" type="submit" disabled={loading || !nickname.trim()}>
-              <Search size={18} />{uiText("查询")}</button>
-            {uiText(player && (
+              {loading ? <Loader2 size={18} className="uid-spin" aria-hidden="true" /> : <Search size={18} />}
+              {uiText(loading ? '正在查询…' : '查询')}
+            </button>
+            {player && (
               <button className="uid-secondary" type="button" disabled={loading || syncing || nothingToSync} title={nothingToSync ? reviewLabel(2) : uiText("读取官网仍保留的全部回放（约两周），较慢")} onClick={() => void load(player, 1000)}>
-                <RefreshCw size={16} />{uiText("同步近两周全部对局")}</button>
-            ))}
+                <RefreshCw size={16} className={syncing ? 'uid-spin' : undefined} />{uiText("同步近两周全部对局")}</button>
+            )}
           </div>
         </form>
         <PlayerProfile nickname={player} onPick={search} />
-        <div aria-live="polite">
-          {uiText(error && <div className="replay-message replay-error" role="alert">{uiText(error)}</div>)}
-          {loading && <div className="replay-message">{uiText("正在读取本站保存的战绩…")}</div>}
+        <div aria-live="polite" aria-busy={loading || syncing}>
+          {error && <div className="replay-message replay-error" role="alert">{uiText(error)}</div>}
+          {loading && (
+            <div className="replay-message replay-loading" role="status">
+              <Loader2 size={20} className="uid-spin" aria-hidden="true" />
+              <span>{uiText("正在读取本站保存的战绩…")}</span>
+            </div>
+          )}
           {!player && !loading && (
             <div className="replay-empty">
               <UserRound size={34} />
               <h2>{uiText("查询任意玩家")}</h2>
-              <p>{uiText("实时读取官方资料与生涯统计，并列出最近的对局。")}</p>
+              <p>{uiText("实时读取官方资料、生涯统计和拥有的载具。")}</p>
             </div>
           )}
-          {uiText(sync && (
-            <p className="player-status" role="status">
-              {uiText(sync)}
+          {sync && (
+            <p className={`player-status${syncing ? ' is-syncing' : ''}`} role="status">
+              {syncing && <Loader2 size={15} className="uid-spin" aria-hidden="true" />}
+              <span>{uiText(sync)}</span>
             </p>
-          ))}
+          )}
         </div>
         {uiText(player && !loading && (
           <section className="player-data" aria-label={uiText("玩家数据")}>
@@ -451,6 +520,17 @@ export default function PlayerPage() {
             )}
           </section>
         ))}
+        </div>
+        {!embed && replaysLoaded && (
+          <iframe
+            ref={replaysFrameRef}
+            className="wt-ia-frame"
+            hidden={tab !== 'replays'}
+            src={replaysSrc}
+            title={replayUiText('单局回放')}
+            onLoad={onFrameLoad}
+          />
+        )}
       </main>
     </div>
   );

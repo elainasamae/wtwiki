@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { TankDoc } from './engine';
 import type { DamageMesh, Geometry } from './model';
 
+/** The page's own set of damage-model data (docs/PENETRATION-ROLLBACK.md). */
+export const SHOT_DATA = '/shot/rollback-20261111';
 const emptyIndex = new Set<string>();
 interface Files { id: string; data?: Geometry; mesh?: DamageMesh; doc?: TankDoc }
 
@@ -11,7 +13,7 @@ async function read<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json();
 }
 
-export function useGroundModelFiles(id: string, docUrl?: string, root = '/shot/rollback-20261111') {
+export function useGroundModelFiles(id: string, docUrl?: string, root = SHOT_DATA) {
   const [index, setIndex] = useState<Set<string>>();
   const [indexFailed, setIndexFailed] = useState(false);
   const [indexAttempt, setIndexAttempt] = useState(0);
@@ -45,6 +47,11 @@ export function useGroundModelFiles(id: string, docUrl?: string, root = '/shot/r
         Array.isArray(data.hull?.min) && Array.isArray(data.hull.max) ? data : undefined;
       const usable = Array.isArray(mesh?.parts) && mesh.parts.length > 0 &&
         mesh.parts.every(part => typeof part?.n === 'string' && Array.isArray(part.v) && Array.isArray(part.i));
+      // The game counts the barrel and the tanks outside the hull among the inner parts of its x-ray view.
+      if (usable) for (const part of mesh.parts) if (part.g === 'ext' && /^(?:ex_)?(?:gun_barrel|fuel_tank)/.test(part.n)) {
+        part.g = 'int';
+        part.outside = true;
+      }
       setFiles({ id, data: geometry, mesh: usable ? mesh : undefined, doc });
     });
     return () => controller.abort();

@@ -9,6 +9,10 @@
 .account-page .uid-heading {
   margin-bottom: 24px;
 }
+.account-page .uid-heading h1 {
+  font-size: 25px;
+  line-height: 1.35;
+}
 .account-main > .uid-form-error,
 .account-main > .uid-admin-success {
   max-width: 480px;

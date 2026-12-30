@@ -5,28 +5,30 @@ import { allowPlayerPage } from './player-access';
 
 test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } });
 
-const pages = [
+// In the order of the menu: vehicles, battles, tools.
+const entries = [
   ['/', '首页'],
   ['/tree/', '科技树'],
-  ['/replays/', '战斗回放'],
-  // The player statistics are a tab of the win rates, which stays marked.
-  ['/player/', '胜率统计'],
-  ['/winrates/', '胜率统计'],
-  ['/market/', '市场行情'],
-  ['/missiles/', '导弹弹道'],
-  ['/missiles/3d/', '导弹弹道'],
   ['/models/', '载具模型'],
-  ['/map/', '战场地图'],
+  ['/paint/', '涂装工坊'],
   ['/gamedata/', '拆包数据'],
+  ['/replays/', '战斗回放'],
+  ['/winrates/', '胜率统计'],
+  ['/map/', '战场地图'],
   ['/blacklist/', 'UID 黑名单'],
+  ['/missiles/', '导弹弹道'],
+  ['/market/', '市场行情'],
   ['/account/', '账户'],
 ] as const;
-const listed = ([path]: readonly [string, string]) => path !== '/missiles/3d/' && path !== '/player/';
-const labels = pages.filter(listed).map(([, label]) => label);
-const destinations = pages
-  .filter(listed)
-  .map(([path]) => path)
-  .sort();
+const labels = entries.map(([, label]) => label);
+const destinations = entries.map(([path]) => path).sort();
+const pages = [
+  // The paint workshop gets its header when it is published (tools/paint-shell.mjs), not from this build.
+  ...entries.filter(([path]) => path !== '/paint/'),
+  // Pages under another entry, which stays marked.
+  ['/player/', '战斗回放'],
+  ['/missiles/3d/', '导弹弹道'],
+] as const;
 
 test.beforeEach(async ({ page }) => {
   await allowPlayerPage(page);
@@ -120,7 +122,7 @@ for (const width of [320, 390, 768, 1024]) {
           .locator('a:visible')
           .evaluateAll((links) => links.map((link) => link.getAttribute('href')).sort()),
       ).toEqual(phone ? [...destinations, '/feedback/'].sort() : destinations);
-      await expect(menu.getByRole('link')).toHaveCount(phone ? 12 : 11);
+      await expect(menu.getByRole('link')).toHaveCount(phone ? 13 : 12);
       const panel = (await menu.boundingBox())!;
       expect(panel.x).toBeGreaterThanOrEqual(0);
       expect(panel.x + panel.width).toBeLessThanOrEqual(width);
@@ -144,7 +146,7 @@ test('header stays pinned while scrolling and remains clickable', async ({ page 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: '页面导航', exact: true }).click();
     await page.locator('#site-menu-panel').getByRole('link', { name: '首页', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '战雷中文工具站', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '战争雷霆中文工具站', exact: true })).toBeVisible();
   }
 });
 
@@ -175,8 +177,8 @@ test('mobile menu survives page autofocus and closes when keyboard focus leaves 
     heading.tabIndex = -1;
     heading.focus();
   });
-  // Eleven pages plus the feedback link, which moves into the menu on phones.
-  await expect(menu.getByRole('link')).toHaveCount(12);
+  // Twelve pages plus the feedback link, which moves into the menu on phones.
+  await expect(menu.getByRole('link')).toHaveCount(13);
   await menu.getByRole('link', { name: '反馈', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(menu).toBeHidden();

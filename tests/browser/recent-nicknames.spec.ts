@@ -32,10 +32,11 @@ test('the replay page remembers this browser’s last nickname, battle count and
   // The address still wins.
   await page.goto('/replays/?nickname=Other');
   await expect(name).toHaveValue('Other');
-  // The player page offers the same nicknames.
+  // The link was asked at once, so that name is the last one now. The player page offers the same nicknames.
+  await expect(page.locator('.replay-card')).toHaveCount(1);
   await allowPlayerPage(page);
   await page.goto('/player/');
-  await expect(page.getByLabel('玩家昵称')).toHaveValue('Second_Player');
+  await expect(page.getByLabel('玩家昵称')).toHaveValue('Other');
   await page.getByLabel('玩家昵称').click();
-  await expect(page.getByRole('listbox', { name: '昵称建议' }).getByRole('option')).toHaveText(['popPower']);
+  await expect(page.getByRole('listbox', { name: '昵称建议' }).getByRole('option')).toHaveText(['Second_Player', 'popPower']);
 });

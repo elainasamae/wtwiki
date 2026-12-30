@@ -223,7 +223,8 @@ test('replay form displays query results and exact official link', async ({ page
   expect(parseFloat(sizes[1])).toBeLessThan(parseFloat(sizes[0]));
   await expect(page.getByRole('link', { name: '打开回放' })).toHaveAttribute(
     'href',
-    'https://warthunder.com/en/tournament/replay/18446744073709551614',
+    // In the language of the page.
+    'https://warthunder.com/zh/tournament/replay/18446744073709551614',
   );
   expect(params!.get('limit')).toBe('5');
   expect(params!.get('nickname')).toBe('popPower');
@@ -411,7 +412,9 @@ for (const count of [1, 5, 10, 20])
       });
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/replays/?nickname=popPower');
+    // Without the name in the address: that would ask at once, before the count is chosen.
+    await page.goto('/replays/');
+    await page.getByLabel('玩家昵称', { exact: true }).fill('popPower');
     await page.getByLabel('最近场数').selectOption(String(count));
     await page.getByRole('button', { name: '查询战绩', exact: true }).click();
     await expect(page.locator('.replay-card')).toHaveCount(count);

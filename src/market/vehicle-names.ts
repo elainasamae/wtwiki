@@ -34,7 +34,7 @@ export function marketVehicleName(item: Listing, names: Names) {
     if (name) return {
       name: name + (item.name.match(/（[^（）]+）$/)?.[0] ?? ''),
       // The market's own name and the vehicle's names in the site's languages; not the game's internal id.
-      searchNames: [item.name, ...names.nameList(id)],
+      searchNames: [item.name, ...names.nameList(id), ...(calledTiger(id) ? ['虎式'] : [])],
       units: [id],
     };
   }

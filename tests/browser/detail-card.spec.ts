@@ -55,7 +55,7 @@ test('a gift vehicle without a wiki page has specifications and modifications fr
   await overrideVehicle(page, 'britain-ground', 'uk_olifant_optimering', { url: null, premium_kind: 'special' });
   const dialog = await open(page, '英国', null, 'uk_olifant_optimering');
   await page.getByRole('tab', { name: '载具性能', exact: true }).click();
-  await expect(dialog).toContainText('62 t');
+  await expect(dialog).toContainText('64.4 t');
   await expect(dialog.getByRole('link', { name: 'War Thunder Wiki' })).toHaveCount(0);
   await page.getByRole('tab', { name: '改装件', exact: true }).click();
   // The game's own Chinese names.

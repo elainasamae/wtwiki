@@ -13,6 +13,9 @@ function start(page, options) {
   if (page === 'winrates') {
     const params = new URLSearchParams();
     if (options.interval) params.set('interval', '1');
+    // Same order as the page's own request: only an equal address is answered from the preload.
+    const difficulty = query.get('difficulty');
+    if (['arcade', 'simulation'].includes(difficulty)) params.set('difficulty', difficulty);
     if (query.get('view') === 'air') params.set('mode', 'air');
     const month = query.get('month');
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) params.set('month', month);

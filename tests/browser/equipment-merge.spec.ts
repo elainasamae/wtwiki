@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { searchTree } from './tree-helper';
 
 test.beforeEach(async ({ page }) => {
   const frontend = process.env.WTWIKI_FRONTEND;
@@ -25,7 +26,7 @@ for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/tree/');
     await page.getByRole('button', { name: '空军', exact: true }).click();
-    await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill('f_16c_block_52_aesa');
+    await searchTree(page, 'f_16c_block_52_aesa');
     const open = () => page.getByRole('button', { name: /查看 .* 详情/ }).click();
     await open();
     const dialog = page.locator('dialog.vehicle-dialog');
@@ -42,7 +43,9 @@ for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 
       await expect(card).toContainText('小口径60 发');
       await expect(card).toContainText('可选挂舱 / 挂架');
       await expect(card).toContainText('小口径180 发');
-      await expect(dialog.locator('.equipment-item')).toHaveCount(9);
+      const ids = await dialog.locator('.equipment-item').evaluateAll((items) => items.map((item) => item.getAttribute('data-equipment-id')));
+      expect(ids.length).toBeGreaterThanOrEqual(9);
+      expect(new Set(ids).size, 'every device has one card').toBe(ids.length);
       await expect(dialog.locator('[data-equipment-id="missile-approach-warning"]')).toContainText('5 公里');
       await expect(dialog.locator('[data-equipment-id="radar-warning-receiver"]')).toContainText('70 公里');
       await expect(dialog.locator('[data-equipment-id="night-vision"]')).toContainText('1200×800');

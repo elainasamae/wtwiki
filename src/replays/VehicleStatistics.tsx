@@ -20,7 +20,7 @@ import {
 import type { BattleHistory } from './battle-history';
 // The official archive keeps about two weeks; older replays can no longer be parsed.
 const PARSEABLE_MS = 13 * 86400000;
-const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('zh-CN');
+const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('sv-SE', {year:'numeric', month:'2-digit', day:'2-digit'});
 /** Not drawn anew with every letter in the form above it. */
 export const VehicleStatistics = memo(function VehicleStatistics({
   result,
@@ -153,6 +153,7 @@ export const VehicleStatistics = memo(function VehicleStatistics({
               nickname: result.nickname,
               timeline: stats.replayId,
               limit: '1',
+              background: '1',
             });
             const timeline = await fetchTimeline(params, controller.signal, (seconds) =>
               setProgress(
@@ -234,9 +235,9 @@ export const VehicleStatistics = memo(function VehicleStatistics({
             <small>（{summary.unknownAiScores}{uiText(" 局结算缺失，仅计已确认事件）")}</small>
           )}
         </span>
-        <span title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）")}>{uiText("阵亡 ")}<b>{summary.deaths}</b>
+        <span title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）").replaceAll('阵亡', '死亡').replaceAll('陣亡', '死亡')}>{uiText("死亡") + " "}<b>{summary.deaths}</b>
         </span>
-        <span title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）")}>
+        <span title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）").replaceAll('阵亡', '死亡').replaceAll('陣亡', '死亡')}>
           KD <b>{uiText(killDeathRatio(summary.kills, summary.deaths).toFixed(2))}</b>
         </span>
         <span>{uiText("完整解析")}{' '}
@@ -251,8 +252,9 @@ export const VehicleStatistics = memo(function VehicleStatistics({
           {siteLanguage === 'en' && failed === 1
             ? '1 replay was not fully read. You can try again.'
             : uiText(failed > 0 && `${failed} 局回放未完整读取，可再次补全。`)}
+          {summary.conflicts > 0 && (progress || failed > 0) && ' · '}
           {uiText(summary.conflicts > 0 &&
-            ` ${summary.conflicts} 局事件与结算不一致，仅保留结算数量，分类暂不分配。`)}
+            `${summary.conflicts} 局事件与结算不一致，仅保留结算数量，分类暂不分配。`)}
         </p>
       ))}
       <button
@@ -286,8 +288,8 @@ export const VehicleStatistics = memo(function VehicleStatistics({
                     <th>{uiText("游玩局数")}</th>
                     <th>{uiText("玩家击杀")}</th>
                     <th>{uiText("场均击杀")}</th>
-                    <th>{uiText("阵亡")}</th>
-                    <th title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）")}>KD</th>
+                    <th>{uiText("死亡")}</th>
+                    <th title={uiText("玩家击杀 ÷ 阵亡（没有阵亡按 1 计）").replaceAll('阵亡', '死亡').replaceAll('陣亡', '死亡')}>KD</th>
                     {Object.values(targetLabels).map((label) => (
                       <th key={label}>{uiText(label)}</th>
                     ))}
@@ -328,7 +330,7 @@ export const VehicleStatistics = memo(function VehicleStatistics({
             if (!pendingRow) return null;
             return (
               <p className="replay-aggregate-note replay-aggregate-pending">
-                “{uiText(UNASSIGNED_NAME)}{uiText("”是 ")}{pendingRow.games.size}{uiText(" 局用了多辆载具的对局：官网结算只给全局击杀和阵亡总数，需要读取回放事件才能分到具体载具（阵亡数恰好等于所用载具数时已按每辆 1 次计入）。")}{uiText(pending.length > 0
+                “{uiText(UNASSIGNED_NAME)}{uiText("”是 ")}{pendingRow.games.size}{uiText(" 局用了多辆载具的对局：官网结算只给全局击杀和阵亡总数，需要读取回放事件才能分到具体载具（阵亡数恰好等于所用载具数时已按每辆 1 次计入）。").replaceAll('阵亡', '死亡').replaceAll('陣亡', '死亡')}{uiText(pending.length > 0
                   ? `点击上方“补全击杀分类”读取回放后会自动分配。`
                   : '超过约两周的对局官网已删除回放，无法再分配。')}
               </p>

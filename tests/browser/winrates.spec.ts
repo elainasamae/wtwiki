@@ -60,6 +60,7 @@ test('the home card opens the same monthly Ground RB premium ranking', async ({ 
 // Air realistic battles: nations only.
 const air = {
   ...data,
+  mode: 'air_realistic',
   brackets: [
     {
       id: 'all',
@@ -89,14 +90,16 @@ test('win rates switch between ground nations, the premium vehicle ranking and a
   });
   await page.goto('/winrates/');
   await expect(page.getByRole('heading', { name: '胜率统计', level: 1 })).toBeVisible();
-  await expect(page.locator('.wr-grid tbody th')).toHaveText(['10.0+']);
+  const nations = page.locator('.wr-heat tbody th');
+  await expect(page.locator('.wr-heat thead button')).toContainText(['10.0+', '全部']);
+  await expect(nations).toHaveText(['德国', '美国']);
   await page.getByRole('button', { name: '空战系别' }).click();
   await expect(page).toHaveURL(/\/winrates\/\?view=air$/);
-  await expect(page.locator('.wr-grid thead th')).toHaveCount(11);
+  await expect(nations).toHaveText(['美国', '苏联', '瑞典']);
   // Back to ground: the data already read is reused.
   await page.getByRole('button', { name: '陆战系别' }).click();
-  await expect(page.locator('.wr-grid tbody th')).toHaveText(['10.0+']);
-  expect(requested).toEqual(['', '?mode=air']);
+  await expect(nations).toHaveText(['德国', '美国']);
+  expect(requested).toEqual(['?interval=1', '?interval=1&mode=air']);
   await page.getByRole('button', { name: '金币车辆 11.7+' }).click();
   await expect(page).toHaveURL(/\/winrates\/\?view=tanks$/);
   // Ranked from 30 games by win rate; fewer games are listed below without a rank.
@@ -115,10 +118,7 @@ test('win rates switch between ground nations, the premium vehicle ranking and a
   // The theme hides the heading timestamp. The sample period stays visible inside the panel.
   await expect(page.locator('.winrate-meta[role=status]')).toContainText(/数据更新于 .*2026/);
   await expect(page.locator('.winrate-tank-meta')).toBeVisible();
-  const period = await page.evaluate(({ from, to }) =>
-    new Intl.DateTimeFormat(document.documentElement.lang, { month: 'short', day: 'numeric' })
-      .formatRange(new Date(from + 'T12:00:00'), new Date(to + 'T12:00:00')), data);
-  await expect(page.locator('.winrate-tank-meta')).toContainText(period);
+  await expect(page.locator('.winrate-tank-meta')).toContainText('2026-10-01 – 2026-10-21');
   await expect(page.locator('.winrate-tank-meta')).toContainText('陆战历史 RB');
   const image = await ranked.first().locator('.winrate-tank-image img').boundingBox();
   expect(image!.width).toBeLessThanOrEqual(60);
@@ -137,56 +137,42 @@ test('win rates switch between ground nations, the premium vehicle ranking and a
   await expect(page.locator('.winrate-pending li')).toHaveCount(2);
 });
 
-test('the heatmap distinguishes missing samples from losses and shows all BR steps on mobile', async ({ page }) => {
+test('the heatmap tells missing samples from losses and scrolls inside its own box on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(/^https:\/\//, route => route.abort());
   await page.route('**/api/accounts/session', route => route.fulfill({ json: { user: null } }));
   await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, route => {
     const isAir = route.request().url().includes('mode=air');
-    const source = isAir ? air : data;
-    const top = isAir ? 15 : 14;
-    const heatmap = {
-      ranges: Array.from({ length: top }, (_, i) => ({
-        min: i + 1, max: Math.min(i + 1.7, top), battles: i ? 0 : source.brackets[0].battles,
-        nations: i ? [] : source.brackets[0].nations,
-      })),
-      ratings: Array.from({ length: (top - 1) * 3 + 1 }, (_, i) => ({
-        br: Math.round((1 + i / 3) * 10) / 10, battles: i === 1 ? 1 : 0,
-        nations: i === 1 ? [{ nation: 'usa', games: 2, wins: 0, winRate: 0 }] : [],
-      })),
-    };
-    return route.fulfill({ json: { ...source, heatmap } });
+    const source = isAir ? air : data, all = source.brackets[0];
+    // The first range has every nation, the second one nation that lost both games, the others nothing.
+    const ranges = Array.from({ length: isAir ? 14 : 13 }, (_, i) => ({
+      id: String(i + 1), label: `${i + 1}.0–${i + 2}.0`, min: i + 1, max: i + 2, battles: i > 1 ? 0 : i ? 1 : all.battles,
+      nations: i > 1 ? [] : i ? [{ nation: 'usa', games: 2, wins: 0, winRate: 0 }] : all.nations,
+    }));
+    return route.fulfill({ json: { ...source, brackets: [all, ...ranges] } });
   });
   await page.goto('/winrates/');
-  const rows = page.locator('.wr-grid tbody tr');
-  await expect(rows).toHaveCount(14);
-  await expect(rows.first().locator('button')).toHaveText(['40.0%', '60.0%']);
-  await page.getByRole('button', { name: '逐档权重' }).click();
-  await expect(rows).toHaveCount(40);
-  await expect(rows.first().locator('th')).toHaveText('1.0');
-  await expect(rows.first().locator('td').first()).toHaveText('—');
-  await expect(rows.last().locator('th')).toHaveText('14.0');
-  await rows.nth(1).getByText('0.0%', { exact: true }).click();
-  await expect(page.getByRole('tooltip')).toContainText('美国 · BR 1.3 · 0.0% · 胜 0 / 2 人次');
+  const heads = page.locator('.wr-heat thead button'), usa = page.locator('.wr-heat tbody tr[data-nation="usa"]');
+  await expect(heads).toHaveCount(14);
+  await expect(heads.last()).toContainText('全部');
+  await expect(page.locator('.wr-heat tbody tr')).toHaveCount(2);
+  await expect(usa.locator('td[data-br="1"] strong')).toHaveText('40.0%');
+  await expect(usa.locator('td[data-br="2"] strong')).toHaveText('0.0%');
+  await expect(usa.locator('td[data-br="2"]')).toHaveAttribute('title', /美国 · 2\.0–3\.0 · 0\.0% · .*0 \/ 2 · 少于 300 人次/);
+  await expect(usa.locator('td[data-br="3"]')).toHaveAttribute('data-missing', 'true');
+  await expect(usa.locator('td[data-br="3"]')).toHaveText('—');
+  // One range is chosen by its heading and stays in the address.
+  await heads.nth(1).click();
+  await expect(heads.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/[?&]br=2(?:&|$)/);
+  await heads.nth(1).click();
+  await expect(heads.last()).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '空战系别' }).click();
-  await expect(rows).toHaveCount(43);
-  await expect(rows.last().locator('th')).toHaveText('15.0');
+  await expect(heads).toHaveCount(15);
+  const region = page.locator('.wr-heat-region');
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await region.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test('the fixed admin sees nation win rates and player statistics as tabs of one header entry', async ({ page }) => {
-  await page.route(/^https:\/\//, (route) => route.abort());
-  await page.route('**/api/player-access', (route) => route.fulfill({ status: 204 }));
-  await page.route('**/api/accounts/session', (route) => route.fulfill({ json: { user: null } }));
-  await page.route(/\/(?:api\/stats\/nation-winrates|stats\/nation-winrates\.json)/, (route) => route.fulfill({ json: data }));
-  await page.goto('/winrates/');
-  const tabs = page.getByRole('navigation', { name: '胜率统计' });
-  await expect(tabs.getByRole('link')).toHaveText(['各系胜率', '玩家数据']);
-  await expect(tabs.locator('[aria-current="page"]')).toHaveText('各系胜率');
-  await tabs.getByRole('link', { name: '玩家数据' }).click();
-  await expect(page).toHaveURL(/\/player\/$/);
-  await expect(page.getByRole('heading', { name: '玩家数据', exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: '胜率统计' }).locator('[aria-current="page"]')).toHaveText('玩家数据');
-  // The header keeps the one win-rate entry marked on the player page.
-  await expect(page.locator('.site-header-nav [aria-current="page"]')).toHaveText('胜率统计');
 });

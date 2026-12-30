@@ -39,9 +39,15 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
   const params = new URLSearchParams(location.search);
   const [mapId, setMapId] = useState(() => (data.maps.some((m) => m.id === params.get('map')) ? params.get('map')! : data.maps[0]?.id ?? ''));
   const map = data.maps.find((m) => m.id === mapId) ?? data.maps[0];
-  const listRatings = useMemo(() => new Map(data.maps.map(m => [m.id, ratings
-    ? airListRating(ratings, 'enduring_confrontation', ['[Enduring Confrontation] '+m.name.en])
-    : undefined])), [data.maps, ratings]);
+  const listRatings = useMemo(() => new Map(data.maps.map(m => {
+    if (ratings) {
+      const found = airListRating(ratings, 'enduring_confrontation', ['[Enduring Confrontation] ' + m.name.en]);
+      return [m.id, found ?? { label: '暂无样本', title: `近 ${ratings.windowDays} 天暂无该地图的全真空战回放样本`, muted: true }] as const;
+    }
+    return [m.id, ratings === null
+      ? { label: '暂不可用', title: '空战权重数据暂时无法加载', muted: true }
+      : { label: '加载中', title: '正在加载空战权重数据', muted: true }] as const;
+  })), [data.maps, ratings]);
   // The room's battle rating picks the airfield layout and the module HP: the chosen one, else the map's highest.
   const steps = useMemo(() => battleRatings(data.maxBr), [data.maxBr]);
   const [picked, setPicked] = useState(() => {
@@ -139,18 +145,20 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
 
   return (
     <div className="maps-layout maps-sim-layout">
-      <aside className="maps-list" aria-label={uiText("地图列表")}>
-        <label className="maps-search">
-          <Search size={15} aria-hidden="true" />
-          <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
-                <option value="">{translate('全部权重','All BRs')}</option>
-                {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
-              </select>
+      <aside className="maps-list" aria-label={uiText("地图列表")} data-searching={query.trim() ? 'true' : undefined}>
+        <div className="maps-list-controls">
+          <label className="maps-search">
+            <Search size={15} aria-hidden="true" />
+            <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+            <option value="">{translate('全部权重','All BRs')}</option>
+            {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
+          </select>
+        </div>
         <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => setMapId(e.target.value)}>
           {!visible.some(m=>m.id===map.id) && <option disabled value={map.id}>{translate(visible.length?"请选择地图":"无匹配地图",visible.length?"Select a map":"No matching maps")}</option>}
-            {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(listRatings.get(m.id) && ' · '+listRatings.get(m.id)!.label)}</option>)}
+          {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{listRatings.get(m.id) ? ` · ${uiText(listRatings.get(m.id)!.label)}` : ''}</option>)}
         </select>
         <nav className="maps-items">
           {visible.map((m) => (
@@ -165,10 +173,6 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
       <section className="maps-stage" aria-label={uiText("战术地图")}>
         <div className="maps-toolbar">
           <span className="air-mode">{uiText("无间断作战 · 机场每局随机刷新，图中为大概位置")}</span>
-          <label className="air-br">{uiText("对局权重")}<select aria-label={uiText("对局权重")} value={formatBr(br)} onChange={(e) => setPicked(steps.find((value) => formatBr(value) === e.target.value))}>
-              {steps.map((value) => <option key={value} value={formatBr(value)}>{uiText(formatBr(value))}</option>)}
-            </select>
-          </label>
         </div>
         <MapView
           variant={{ area, captures: [], spawns: [] }}
@@ -190,15 +194,24 @@ export function AirMaps({ data, ratings }: { data: AirSimData; ratings?: AirRati
                   </label>
                 );
               })}
-              <span className="maps-hint">{uiText("放大到机场附近")}<br />{uiText("显示 CCRP 0–3 号点")}</span>
             </div>
           }
         />
+        <div className="map-rating">
+          <label className="air-br">{uiText("对局权重")}<select aria-label={uiText("对局权重")} value={formatBr(br)} onChange={(e) => setPicked(steps.find((value) => formatBr(value) === e.target.value))}>
+              {steps.map((value) => <option key={value} value={formatBr(value)}>BR {uiText(formatBr(value))}</option>)}
+            </select>
+          </label>
+        </div>
+        <ul className="maps-legend">
+          <li><i className="lg-team-1" />{uiText("队伍 1")}</li>
+          <li><i className="lg-team-2" />{uiText("队伍 2")}</li>
+        </ul>
       </section>
 
       <section className="maps-panel" aria-label={uiText("地图信息")}>
         <h2>{localizedName(map.name)}</h2>
-        <p className="maps-sub"><TextGroups text={uiText(" · 全真空战 · 无间断作战 · 对局权重 ").replace(/^\s*·\s*/, "") + uiText(formatBr(br))} /></p>
+        <p className="maps-sub"><TextGroups text={uiText("全真空战 · 无间断作战 · 对局权重 ") + 'BR ' + uiText(formatBr(br))} /></p>
         <dl className="maps-facts">
           <div><dt>{uiText("地图范围")}</dt><dd><TextGroups text={uiText(km(map.map[2] - map.map[0])) + closeUp(uiText(" 见方"))} /></dd></div>
           <div><dt>{uiText("网格")}</dt><dd><TextGroups text={uiText("10 × 10 格 · 每格 ") + uiText(km(map.grid.step[0]))} /></dd></div>

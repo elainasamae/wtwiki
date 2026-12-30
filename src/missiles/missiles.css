@@ -684,3 +684,135 @@ footer {
   max-width: 100%;
   margin-bottom: 20px;
 }
+
+/* #11 Unify 2D/3D header scale and spacing so switching has zero layout jump */
+:root[data-theme] .missile-app > main {
+  max-width: 1800px;
+  padding: 22px 32px 28px;
+}
+:root[data-theme] .missile-app .page-heading {
+  min-height: 36px;
+  margin: 0 0 14px;
+}
+:root[data-theme] .missile-app .page-heading h1 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* #23 Keep MissileCompare 10-column table unclipped at 1366px and never wrap numeric+unit values (e.g. 100 km) */
+:root[data-theme] .missile-app .missile-compare td.mc-num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1101px) {
+  :root[data-theme] .missile-app .missile-compare table {
+    width: 100%;
+    font-size: 12px;
+    white-space: normal;
+  }
+  :root[data-theme] .missile-app .missile-compare :is(th, td) {
+    padding: 9px 5px;
+    line-height: 1.35;
+  }
+  :root[data-theme] .missile-app .missile-compare thead th {
+    font-size: 11.5px;
+    white-space: normal;
+    word-break: keep-all;
+    vertical-align: bottom;
+  }
+  :root[data-theme] .missile-app .missile-compare tbody th {
+    min-width: 82px;
+    white-space: normal;
+  }
+  :root[data-theme] .missile-app .missile-compare td.mc-num {
+    white-space: nowrap;
+  }
+  :root[data-theme] .missile-app .missile-compare td.mc-burn {
+    white-space: normal;
+    min-width: 68px;
+  }
+  :root[data-theme] .missile-app .missile-compare td.mc-resist {
+    white-space: normal;
+    min-width: 86px;
+  }
+}
+@media (min-width: 1101px) and (max-width: 1440px) {
+  :root[data-theme] .missile-app > main {
+    padding-inline: 24px;
+  }
+  :root[data-theme] .missile-app .workspace {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 16px;
+  }
+  :root[data-theme] .missile-app .telemetry {
+    padding: 16px;
+  }
+}
+
+/* #27 Prevent German / long launch condition labels from breaking mid-word on narrow and mid screens */
+:root[data-theme] .missile-app .conditions .conditions-grid label,
+:root[data-theme] .missile-app .conditions .conditions-grid label > span {
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+:root[data-theme]:not(:lang(zh)) .missile-app .conditions .conditions-grid {
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+}
+@media (max-width: 680px) {
+  :root[data-theme] .missile-app > main {
+    padding: 16px 12px 24px;
+  }
+  :root[data-theme] .missile-app .page-heading h1 {
+    font-size: 22px;
+  }
+  :root[data-theme] .missile-app .conditions .conditions-grid,
+  :root[data-theme]:lang(zh) .missile-app .conditions .conditions-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px 12px;
+  }
+  :root[data-theme] .missile-app .conditions .conditions-grid label > span {
+    font-size: 13px;
+    line-height: 1.3;
+    gap: 6px;
+  }
+}
+
+/* #43 Allow category and view tabs to wrap cleanly without truncating long Russian labels at 500px */
+:root[data-theme] .missile-app .category-tabs.view-tabs,
+:root[data-theme] .missile-app .plot-panel .view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  max-width: 100%;
+}
+:root[data-theme] .missile-app :is(.category-tabs.view-tabs, .plot-panel .view-tabs) > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 11px;
+}
+@media (max-width: 768px) {
+  :root[data-theme] .missile-app main > .ballistic-views {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    margin: 0 0 10px;
+  }
+  :root[data-theme] .missile-app main > .category-tabs.view-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 14px;
+    overflow-x: visible;
+  }
+  :root[data-theme] .missile-app .category-tabs.view-tabs > button {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+  }
+}

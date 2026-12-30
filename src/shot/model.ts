@@ -29,6 +29,8 @@ export interface MeasuredZone { k: number; c: number; kWeak: number; kStrong: nu
 export interface LayoutBox { kind: ModuleKind; role?: string; blowout?: boolean; min: Vec3; max: Vec3; boxes?: { min: Vec3; max: Vec3 }[]; parts?: string[] }
 /** One part of the game's damage model: millimetre vertices and triangle indices; g = armour, exterior or interior; t = turns with the turret. */
 export interface MeshPart {
+  /** Counted among the inner parts though it is outside the hull (the barrel, fuel drums): a shot can be aimed at it. */
+  outside?: boolean;
   n: string; g: 'armor' | 'ext' | 'int'; t?: 1; /** Armour thickness, mm (for spall liners: what fragments see). */ a?: number;
   /** Spall liner (aramid / kevlar fabric). */ l?: 1;
   /** ERA block: kinetic and chemical protection equivalents and their caps (mm), and its armour class. */

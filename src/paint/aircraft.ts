@@ -14,11 +14,26 @@ const FOLDER = '/shot/aircraft/';
 
 /** Takes away what hangs below the aircraft only with certain weapons. */
 export function bare(model: T.Object3D) {
-  const extra: T.Object3D[] = [];
+  const extra: { node: T.Object3D; parent: T.Object3D }[] = [];
   model.traverse((node) => {
-    if (node.userData.aircraftMount && !node.userData.aircraftMountDefault) extra.push(node);
+    if (node.userData.aircraftMount && !node.userData.aircraftMountDefault && node.parent)
+      extra.push({ node, parent: node.parent });
   });
-  for (const node of extra) node.removeFromParent();
+  const fittings = new Map<string, T.Object3D[]>();
+  model.updateMatrixWorld(true);
+  const inverse = model.matrixWorld.clone().invert();
+  for (const { node, parent } of extra) {
+    const name = node.userData.aircraftMount;
+    const group = new T.Group();
+    group.matrixAutoUpdate = false;
+    group.matrix.multiplyMatrices(inverse, parent.matrixWorld);
+    group.matrixWorldNeedsUpdate = true;
+    group.add(node);
+    if (!fittings.has(name)) fittings.set(name, []);
+    fittings.get(name)!.push(group);
+  }
+  // Keep the editor bare. Reattach for the original owner's material/geometry cleanup.
+  return { fittings, restore() { for (const { node, parent } of extra) parent.add(node); } };
 }
 
 /** Shares of a texture, and times its usual fineness. */

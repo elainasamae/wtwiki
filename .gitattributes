@@ -8,4 +8,6 @@ Data/vehicle-class-icons/*.svg text eol=lf
 
 # Keep frozen model bundle bytes reproducible across checkouts.
 Data/assets/*.js text eol=lf
+Data/assets/*.css text eol=lf
+pages/models/live/**/*.html text eol=lf
 src/shot/aircraftGarage.css text eol=lf

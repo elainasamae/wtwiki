@@ -11,6 +11,17 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
+.player-status.is-syncing,
+.career-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.player-status.is-syncing svg,
+.career-loading svg {
+  flex: none;
+  color: var(--accent);
+}
 .player-data,
 .career-stats {
   margin-top: 22px;

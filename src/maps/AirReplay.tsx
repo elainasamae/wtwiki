@@ -54,10 +54,10 @@ function pathTo(points: number[], end = points.length) {
   return path;
 }
 
-export function AirReplay({ tracks, slot, timeMs, onTime, air, ground, lines, marks, gameMap, layers, fields, showGround, targetKinds, ratingPanel, blueTeam }: {
+export function AirReplay({ tracks, slot, timeMs, onTime, air, ground, lines, marks, gameMap, layers, layersBar, fields, showGround, targetKinds, ratingPanel, blueTeam }: {
   tracks: ReplayTracks; slot: number; timeMs: number; onTime: (time: number) => void;
   air: AirSimData | null; ground: GroundData | null; lines: TrackLine[]; marks: TimelineMark[];
-  gameMap?: AirBattleMap; layers: Layers;
+  gameMap?: AirBattleMap; layers: Layers; layersBar?: ReactNode;
   fields: AirMarker[]; showGround: boolean; targetKinds?: Record<string,string>;
   ratingPanel: ReactNode; blueTeam: 1 | 2;
 }) {
@@ -132,10 +132,11 @@ export function AirReplay({ tracks, slot, timeMs, onTime, air, ground, lines, ma
         <span className="maps-muted" aria-live="polite">{uiText("已选 ")}{filtered.length}{uiText(" 枚 · 飞行中 ")}{filtered.filter(m => m.start <= tick && tick < m.end).length}{uiText(" 枚")}</span>
       </div>
       <MapView variant={frame.variant} level={frame.level} fit={frame.fit} title={uiText(`${frame.name} 空战回放俯视图`)}
-        airReplay tracks={lines} layers={layers} maxZoom={64} foreground={draw} corner={details}
+        airReplay tracks={lines} layers={layers} maxZoom={64} foreground={draw} corner={layersBar}
         onBackgroundClick={()=>setSelection(null)}
         extra={(_,pixel,zoom)=><AirMapObjects blueTeam={blueTeam} pixel={pixel} zoom={zoom} markers={[...fields,...groundMarkers]}
           selected={typeof selection==='string' ? selection : null} onSelect={setSelection}/>}>
+        {details}
         <TrackTimeline durationMs={tracks.durationMs} timeMs={timeMs} onTime={onTime} marks={marks} />
       </MapView>
       {uiText(ratingPanel)}

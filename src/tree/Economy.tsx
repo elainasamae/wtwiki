@@ -94,7 +94,7 @@ export default function EconomyCard({ unitId, mode, naval }: { unitId: string; m
           {byMode(upgraded ? '维修费用（未改装）' : '维修费用', (item, data) => amount(data.repair[item]![0]), true)}
           {upgraded && byMode('维修费用（全部改装）', (item, data) => amount(data.repair[item]![1]), true)}
           {byMode('银狮倍率', (item, data) => `${amount(data.silver[item]!)}%`)}
-          {single('研发倍率', (data) => `${amount(data.research)}%`)}
+          {byMode('研发倍率', (_item, data) => `${amount(data.research)}%`)}
           {single('乘员组培训', (data) => <Cost kind="sl" value={data.crew} />)}
           {single('专家认证', (data) => <Cost kind="sl" value={data.expert} />)}
           {single('王牌认证', (data) => (

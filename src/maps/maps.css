@@ -33,8 +33,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 /* Map list */
 .maps-list { display: flex; flex-direction: column; max-height: calc(100dvh - var(--site-header-height) - 40px); position: sticky; top: calc(var(--site-header-height) + 14px); }
-.maps-search { display: flex; align-items: center; gap: 8px; margin: 10px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); background: var(--surface-soft); }
+.maps-list-controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 8px; flex-shrink: 0; }
+.maps-search { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); background: var(--surface-soft); }
 .maps-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; outline: none; font-size: 13px; }
+.maps-list-controls > .wt-br-pick { width: 100%; height: 36px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 13px; }
 .maps-select { display: none; }
 .maps-items { overflow: auto; padding: 0 6px 6px; display: grid; grid-auto-rows: max-content; gap: 2px; align-content: start; }
 .maps-item { justify-content: space-between; text-align: left; border-color: transparent; background: transparent; padding: 7px 9px; color: var(--muted); }
@@ -319,4 +321,191 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   background: var(--surface-floating);
   box-shadow: 0 2px 8px #0004;
   pointer-events: none;
+}
+
+/* Unified segmented control height matching site standard */
+:root[data-theme] .maps-page :is(.maps-segment, .maps-tabs) > button {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Unified single-row map toolbar (layer checkboxes + zoom controls) across all 3 map tabs */
+@media (min-width: 801px) {
+  :root[data-theme] .maps-page .maps-layout .maps-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-corner {
+    grid-area: 1 / 1;
+    position: static;
+    margin: 0;
+    padding: 5px 8px 5px 10px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-corner .maps-layers {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    white-space: nowrap;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-corner .maps-layers label,
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-corner .maps-full-toggle {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-bottom: 0;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-zoom {
+    grid-area: 1 / 2;
+    position: static;
+    margin: 0;
+    padding: 4px 8px 4px 6px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--surface);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-svg {
+    grid-area: 2 / 1 / 3 / -1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view > .maps-overlay {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    margin: 0;
+  }
+  :root[data-theme] .maps-page .maps-air-layout .maps-view {
+    flex: 1 1 0;
+    min-height: 360px;
+    height: auto;
+  }
+}
+
+.maps-air-toolbar {
+  justify-content: flex-start;
+  gap: 8px 14px;
+}
+.maps-air-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-right: 4px;
+}
+.maps-air-mission > span {
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+/* Narrow-screen search filter box, structured Air Replay controls, and compact tabs */
+@media (max-width: 800px) {
+  .maps-list {
+    gap: 8px;
+  }
+  .maps-list-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 118px;
+    gap: 8px;
+    padding: 0;
+    align-items: center;
+  }
+  .maps-search {
+    display: flex;
+    margin: 0;
+    min-height: 40px;
+    background: var(--surface);
+  }
+  .maps-list-controls > .wt-br-pick {
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+  }
+  .maps-list[data-searching='true'] > .maps-items {
+    display: grid;
+    max-height: 220px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .maps-select {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+  :root[data-theme] .maps-page :is(.maps-segment, .maps-tabs) > button {
+    min-height: 34px;
+    height: auto;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .maps-air-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-items: stretch;
+    width: 100%;
+  }
+  .maps-air-title {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .maps-air-mission {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .maps-air-mission select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 10px;
+    background: var(--surface);
+  }
+  .maps-view > .maps-corner {
+    margin-top: 0;
+    padding: 8px 10px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .maps-view > .maps-corner .maps-layers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
 }

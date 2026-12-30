@@ -47,7 +47,8 @@ test('the battle modes slide along when a branch has more of them', async ({ pag
 });
 
 test('the battle modes switch like the branches: only the marked one shows its code, and it opens on the way', async ({ page }) => {
-  await page.goto('/tree/?country=usa&type=aviation');
+  // Chinese names are short enough for the codes of all five; other languages show the marked one's only.
+  await page.goto('/en/tree/?country=usa&type=aviation');
   const control = page.locator('.mode-tabs'), codes = control.locator('small');
   await expect(codes).toHaveCount(5);
   const shown = () => codes.evaluateAll((all) => all.filter((code) => code.getClientRects().length > 0).map((code) => code.textContent));
@@ -75,7 +76,7 @@ test.describe('at 125 %', () => {
   });
 });
 
-for (const width of [1000, 1280, 1366, 1440]) test(`switching branches does not push the tree up or down at ${width}px`, async ({ page }) => {
+for (const width of [1000, 1280, 1366, 1440, 1536, 1700]) test(`switching branches does not push the tree up or down at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
   await page.goto('/de/tree/?country=britain&type=ground');
   await expect(page.locator('.vehicle-card').first()).toBeVisible();

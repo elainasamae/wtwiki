@@ -1,13 +1,13 @@
-import { chineseSite, siteLanguage, uiText } from '../shared/site-language';
+import { uiText } from '../shared/site-language';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { inspectionParts } from './inspectionParts';
 import { inspectionScene, inspectionViews, type InspectionMode } from './inspectionScene';
 import type { DamageModel } from './game';
 import type { useGroundModelFiles } from './groundModelFiles';
+import type { MeshPart } from './model';
+import { bracketed, partText } from './pageText';
 
 type ViewMode = InspectionMode | 'exterior';
-// Repeated part names are numbered with full-width brackets only where the text is Chinese or Japanese.
-const wideNumber = chineseSite || siteLanguage === 'ja';
 const modes: Record<ViewMode, string> = { exterior: '外观与模拟', armor: '装甲', interior: '内构' };
 export function GroundViewModes({ value, onChange }: { value: ViewMode; onChange: (next: ViewMode) => void }) {
   return <div className="shot-views inspection-modes" role="group" aria-label={uiText("地面车辆查看模式")}>
@@ -15,6 +15,9 @@ export function GroundViewModes({ value, onChange }: { value: ViewMode; onChange
       onClick={() => onChange(key)}>{uiText(modes[key])}</button>)}
   </div>;
 }
+
+/** Inner parts, and the liner that lies inside the armour. */
+const inMode = (part: MeshPart, mode: InspectionMode) => (part.g === 'int' || !!part.l && mode === 'interior') === (mode === 'interior');
 
 const protectionFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2, useGrouping: false });
 function protectionText(value: ReturnType<typeof inspectionParts>[number]['kinetic'], nominal: boolean) {
@@ -52,17 +55,16 @@ export function GroundInspection({ mode, picker, name, id, source, armorClasses 
   const eraView = mode === 'armor' && revealEra;
   const part = selected === null ? undefined : mesh?.parts[selected];
   const active = selected !== null && part && !hidden.has(selected) &&
-    (part.g === 'int') === (mode === 'interior') && (!eraView || details[selected].directEra) ? details[selected] : undefined;
+    inMode(part, mode) && (!eraView || details[selected].directEra) ? details[selected] : undefined;
   useEffect(() => {
     viewer.current?.show({ mode, selected: active ? selected : null, hidden, revealEra: eraView, details });
   }, [mode, active, selected, hidden, eraView, details]);
   const choices = useMemo(() => {
     const items = (mesh?.parts ?? []).flatMap((part, i) => {
-      if ((part.g === 'int') !== (mode === 'interior') || hidden.has(i) || eraView && !details[i].directEra) return [];
+      if (!inMode(part, mode) || hidden.has(i) || eraView && !details[i].directEra) return [];
       const { name, eraModel } = details[i];
       // Translate the part and the ERA model apart: no message covers the joined text.
-      // "左侧{0}" / "右侧{0}" translate a side-prefixed part such as 右侧炮塔爆反模块.
-      const partName = uiText(name);
+      const partName = partText(name);
       return [{ i, label: eraModel ? partName + ' · ' + uiText(eraModel) : partName }];
     });
     const totals = new Map<string, number>();
@@ -71,7 +73,7 @@ export function GroundInspection({ mode, picker, name, id, source, armorClasses 
     return items.map(({ i, label }) => {
       const number = (counts.get(label) ?? 0) + 1;
       counts.set(label, number);
-      return { i, label: totals.get(label) === 1 ? label : label + (wideNumber ? '（' + number + '）' : ' (' + number + ')') };
+      return { i, label: totals.get(label) === 1 ? label : label + bracketed(number) };
     });
   }, [mesh, mode, details, hidden, eraView]);
   const failed = source.indexFailed || !!source.files && !mesh;
@@ -111,7 +113,7 @@ export function GroundInspection({ mode, picker, name, id, source, armorClasses 
           {choices.map(({ i, label }) => <option key={i} value={i}>{label}</option>)}
         </select></label>}
       <div aria-live="polite">{active && <>
-        <h3>{uiText(active.name)}</h3>
+        <h3>{partText(active.name)}</h3>
         {mode === 'armor' && <dl className="air-facts">
           {active.era ? <div><dt>{uiText("爆反型号")}</dt><dd>{uiText(active.eraModel ?? '游戏未提供名称')}</dd></div> : <>
             <div><dt>{uiText("游戏材质")}</dt><dd>{uiText(active.material ?? '未提供名称')}</dd></div>

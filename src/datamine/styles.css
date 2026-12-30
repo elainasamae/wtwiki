@@ -90,3 +90,146 @@ th, td { padding: 13px 16px; border-top: 1px solid var(--line); }
 .datamine-uses li span { color: var(--accent); font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); }
 .datamine-uses li em { margin-left: auto; color: var(--muted); font-size: 12px; font-style: normal; }
 .datamine-uses li code { flex-basis: 100%; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+
+/* #06 Match .datamine-tabs with Missiles/Replays compact segmented pills & fit-content .datamine-detail-tabs */
+.datamine-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+:root[data-theme] .datamine-page .datamine-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--chip, var(--surface-soft));
+}
+:root[data-theme] .datamine-page .datamine-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:root[data-theme] .datamine-page .datamine-tabs a:hover {
+  color: var(--text);
+}
+:root[data-theme] .datamine-page .datamine-tabs a[aria-current='page'] {
+  background: var(--raise, var(--surface));
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: var(--shadow-mark, 0 0 3px rgba(0, 0, 0, 0.13));
+}
+.datamine-quick-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.datamine-quick-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--tile, var(--surface-soft));
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.datamine-quick-links a:hover {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+:root[data-theme] .datamine-page .datamine-detail-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  margin-bottom: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--chip, var(--surface-soft));
+}
+:root[data-theme] .datamine-page .datamine-detail-tabs button {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:root[data-theme] .datamine-page .datamine-detail-tabs button:is([aria-selected='true'], [aria-pressed='true']) {
+  background: var(--raise, var(--surface));
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: var(--shadow-mark, 0 0 3px rgba(0, 0, 0, 0.13));
+}
+
+/* #13 Align datamine cards and panels with the site's soft neutral card style */
+:root[data-theme] .datamine-page .datamine-filters {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--tile, var(--surface-soft));
+}
+:root[data-theme] .datamine-page .datamine-search,
+:root[data-theme] .datamine-page .datamine-filters select {
+  background: var(--raise, var(--surface));
+  border-color: var(--line);
+}
+:root[data-theme] .datamine-page .datamine-list {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+:root[data-theme] .datamine-page .datamine-detail {
+  border: 0;
+  border-radius: 16px;
+  background: var(--tile, var(--surface-soft));
+}
+:root[data-theme] .datamine-page .datamine-summary span {
+  background: var(--raise, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+:root[data-theme] .datamine-page .datamine-uses {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raise, var(--surface));
+}
+:root[data-theme] .datamine-page .datamine-json {
+  background: var(--raise, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+:root[data-theme] .datamine-page .datamine-detail-heading {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}

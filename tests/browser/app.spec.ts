@@ -65,7 +65,7 @@ test('selection, groups, search, details and route planning work in the static p
     .first()
     .click();
   expect(await page.locator('.vehicle-card').count()).toBe(before);
-  await page.getByRole('button', { name: '街机', exact: true }).click();
+  await page.getByRole('button', { name: '街机 AB', exact: true }).click();
   await expect(page.getByRole('button', { name: '街机 AB', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',

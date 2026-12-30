@@ -56,8 +56,9 @@ test('vehicle model bookmarks permanently redirect in one hop and retain the sel
   page, request, baseURL,
 }) => {
   const query = '?kind=aviation&aircraft=f_15ex';
-  // Isolate navigation from the viewer adding its default nation after loading.
-  await page.route('**/models/?*', route => route.fulfill({ contentType: 'text/html', body: '<main></main>' }));
+  // Isolate navigation from the viewer adding its default nation after loading. Routes do not see the
+  // target of a redirect, so stop the viewer's script instead of replacing the page.
+  await page.route(/\/(?:assets\/models-[\w-]+\.js|src\/shot\/main\.tsx)/, route => route.abort());
   for (const old of ['/penetration', '/penetration/', '/penetration/index.html', '/s/']) {
     const response = await request.get(old + query, { maxRedirects: 0 });
     expect(response.status()).toBe(301);

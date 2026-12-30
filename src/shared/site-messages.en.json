@@ -2219,7 +2219,7 @@
   "图片生成失败，请稍后重试。": "Failed to generate image; please try again later.",
   "图样": "Pattern",
   "涂装": "Camouflage",
-  "涂装工坊": "Paint workshop",
+  "涂装工坊": "Paint Workshop",
   "土壤": "Soil",
   "推力": "Thrust",
   "推力（牛顿）": "Thrust (N)",
@@ -3933,5 +3933,14 @@
   "标记已拥有的载具": "Mark owned vehicles",
   "完成标记": "Finish marking",
   "点击载具标记已拥有": "Click the vehicles you own",
-  "个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。": "targets, planned together, sharing prerequisites and Rank-unlock vehicles. Vehicles marked as owned are deducted; the rest is estimated in research points from zero progress; Silver Lions only include vehicle purchase costs. Uses greedy planning, so the lowest overall cost is not guaranteed."
+  "个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。": "targets, planned together, sharing prerequisites and Rank-unlock vehicles. Vehicles marked as owned are deducted; the rest is estimated in research points from zero progress; Silver Lions only include vehicle purchase costs. Uses greedy planning, so the lowest overall cost is not guaranteed.",
+  "载具与数据": "Vehicles & Data",
+  "战绩与对局": "Stats & Battles",
+  "模拟与行情": "Sim & Market",
+  "查看模型": "View Model",
+  "AI 助手": "AI Assistant",
+  "搜索全站载具，支持中文名、绰号和 ID": "Find a vehicle by name, nickname or ID",
+  "搜索另一辆载具": "Find the other vehicle",
+  "实时读取官方资料、生涯统计和拥有的载具。": "Reads the official profile, career statistics and owned vehicles live.",
+  "官网暂时忙，{0} 秒后自动继续…": "The service is busy, continuing in {0} s…"
 }

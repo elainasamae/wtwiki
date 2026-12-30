@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import catalogue from '../../Data/shot/exterior/index.json';
+// The site's list of exteriors. Data/shot/exterior/index.json is the shorter list of the paint workshop's tools.
+import catalogue from './exterior-models.json';
 import { loadExteriorModel } from './exteriorModel';
 import { mountedAppearance } from './mountedAppearance';
 
@@ -46,7 +47,8 @@ export function garageAppearance(scene: THREE.Scene, renderer: THREE.WebGLRender
     const visible = enabled && !!loaded;
     if (loaded) loaded.model.visible = visible;
     if (mounts) mounts.model.visible = enabled;
-    fallback.visible = !visible;
+    // The parts inside stay with the exterior round them where a scene shows both.
+    fallback.visible = !visible || !!fallback.userData.withExterior;
     if (visible) host.dataset.exterior = selection;
     else delete host.dataset.exterior;
     if (enabled && mounts?.count) {
@@ -112,6 +114,8 @@ export function garageAppearance(scene: THREE.Scene, renderer: THREE.WebGLRender
   return {
     frame,
     get surface() { return enabled ? loaded?.model : undefined; },
+    /** The weapons mounted on it. */
+    get mounted() { return mounts?.model; },
     update(id: string, exterior: boolean) {
       enabled = exterior;
       if (id !== selection) {

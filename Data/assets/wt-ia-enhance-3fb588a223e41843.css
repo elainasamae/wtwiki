@@ -1,0 +1,267 @@
+/* Light, non-destructive sidebar grouping */
+.wt-ia-group-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 8px 2px;
+  padding-top: 6px;
+  white-space: nowrap;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  user-select: none;
+  pointer-events: none;
+}
+
+@media (min-width: 1280px) {
+  #site-header-root .site-header-nav,
+  #site-header-root .site-nav.wt-ia-grouped-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #site-header-root .site-nav.wt-ia-grouped-nav {
+    gap: 1px !important;
+  }
+  #site-header-root .site-nav.wt-ia-grouped-nav > a {
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+}
+@media (max-width: 1279px) {
+  #site-header-root .site-menu-panel .site-nav.wt-ia-grouped-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  #site-header-root .site-header-inner > .site-nav .wt-ia-group-label {
+    display: none;
+  }
+}
+
+html[data-sidebar="collapsed"] #site-header-root .site-nav.wt-ia-grouped-nav > .wt-ia-group-label {
+  font-size: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 6px 10px !important;
+  border-top: 1px solid color-mix(in srgb, var(--line) 85%, transparent) !important;
+}
+
+/* Hide old misplaced /winrates/ <-> /player/ StatsTabs on both /winrates/ and /player/ */
+.stats-tabs {
+  display: none !important;
+}
+
+/* Embedded seamless pane mode (no duplicate sidebar, tabs, assistant, or mascot) */
+html.wt-ia-embed,
+html.wt-ia-embed body {
+  background: transparent !important;
+  overflow: hidden !important;
+}
+html.wt-ia-embed #site-header-root,
+html.wt-ia-embed .site-sidebar-toggle,
+html.wt-ia-embed .site-sidebar-tip,
+html.wt-ia-embed .wt-ia-tabs,
+html.wt-ia-embed .wt-chat-launcher,
+html.wt-ia-embed [id*="wt-chat"],
+html.wt-ia-embed [class*="chat-widget"],
+html.wt-ia-embed [class*="mascot"],
+html.wt-ia-embed [class*="pet-"] {
+  display: none !important;
+}
+html.wt-ia-embed .uid-page {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+html.wt-ia-embed .uid-main {
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+/* Cross-fade panes for instant, flicker-free switching */
+.wt-ia-pane {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.wt-ia-pane.is-active {
+  opacity: 1;
+}
+.wt-ia-embed-frame {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  transition: opacity 0.2s ease;
+}
+
+/* Unified native tech-tree liquid-glass slider for .wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms;
+  }
+}
+
+.wt-ia-tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0 0 16px;
+  max-width: 100%;
+  overflow: visible;
+}
+.wt-ia-tabs > .wt-ia-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Hug tab labels on /gamedata/ like /tree/ */
+:root[data-theme] .datamine-tabs {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Exact tech-tree segmented pill & glass glide tokens */
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs) {
+  border: 0;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 2px;
+  background: var(--chip);
+  box-shadow: none;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs) > :is(button, a) {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition: color 0.3s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs) > :is(button, a):is([aria-pressed=true], [aria-current], [aria-selected=true], .active, .selected) {
+  background: var(--raise);
+  color: var(--text);
+  font-weight: 650;
+  box-shadow: var(--shadow-mark);
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide] {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide=width] > :is(button, a) {
+  white-space: nowrap;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide] > :is(button, a),
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide] > :is(button, a):hover {
+  background: none !important;
+  box-shadow: none !important;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide]:before,
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide]:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: var(--glide-x);
+  top: var(--glide-y);
+  width: var(--glide-w);
+  height: var(--glide-h);
+  border-radius: 8px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide]:before {
+  background: var(--raise);
+  box-shadow: var(--shadow-mark);
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide]:after {
+  opacity: 0;
+  background: linear-gradient(180deg, #fffc, #ffffff29 45%, #ffffff1a 60%, #ffffff73);
+  box-shadow: inset 0 0 0 1px #ffffffd9, inset 0 1.5px 1.5px #fff, inset 0 -5px 8px -5px #143c783d, inset 3px 0 4px -3px #4696ff57, inset -3px 0 4px -3px #ff966e47, 0 1px 3px #00000024;
+}
+:root[data-theme="dark"] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide]:after {
+  background: linear-gradient(180deg, #ffffff3d, #ffffff0d 45%, #ffffff08 60%, #ffffff21);
+  box-shadow: inset 0 0 0 1px #ffffff2e, inset 0 1.5px 1.5px #fff6, inset 0 -5px 8px -5px #78b4ff42, inset 3px 0 4px -3px #5aa5ff61, inset -3px 0 4px -3px #ffa0784d, 0 1px 3px #0006;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs) > :is(button, a):is([aria-pressed=true], [aria-current], [aria-selected=true], .active, .selected):not(:only-child) {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide-held] > :is(button, a) {
+  cursor: grabbing;
+  color: var(--text-secondary);
+}
+:root[data-theme] :is(.wt-ia-tabs, .datamine-tabs, .datamine-detail-tabs, .detail-tabs)[data-glide-held] > :is(button, a)[data-glide-aim] {
+  color: var(--text);
+}
+
+/* Compact hint strip for /models/ and related links for /gamedata/ */
+.wt-ia-note-bar,
+.wt-ia-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 12px;
+  padding: 7px 12px;
+  border-radius: var(--radius, 8px);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.wt-ia-quick-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+.wt-ia-quick-links a:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* Match /tree/ button cursor & prevent accidental drag flicker */
+:root[data-theme] .wt-ia-tabs.mode-tabs > button.wt-ia-tab { font-family: inherit; cursor: pointer; }
+:root[data-theme] .wt-ia-tabs.mode-tabs > button.wt-ia-tab[aria-pressed="true"]:not(:only-child) { cursor: grab !important; touch-action: pan-y pinch-zoom; }
+:root[data-theme] .wt-ia-tabs.mode-tabs[data-glide-held] > button.wt-ia-tab { cursor: grabbing !important; }
+
+.wt-ia-showing-embed > :not(.wt-ia-tabs):not(.wt-ia-pane-embed) { display: none !important; }

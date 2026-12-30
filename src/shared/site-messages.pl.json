@@ -3933,5 +3933,14 @@
   "标记已拥有的载具": "Oznacz posiadane pojazdy",
   "完成标记": "Zakończ oznaczanie",
   "点击载具标记已拥有": "Kliknij posiadane pojazdy",
-  "个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。": "celów – planowane wspólnie, ze wspólnymi pojazdami poprzedzającymi i odblokowującymi rangi. Pojazdy oznaczone jako posiadane są odliczone; reszta to szacunek od zerowego postępu wg punktów badań; Srebrne Lwy obejmują tylko koszt zakupu pojazdów. Planowanie zachłanne nie gwarantuje najniższego łącznego kosztu."
+  "个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。": "celów – planowane wspólnie, ze wspólnymi pojazdami poprzedzającymi i odblokowującymi rangi. Pojazdy oznaczone jako posiadane są odliczone; reszta to szacunek od zerowego postępu wg punktów badań; Srebrne Lwy obejmują tylko koszt zakupu pojazdów. Planowanie zachłanne nie gwarantuje najniższego łącznego kosztu.",
+  "载具与数据": "Pojazdy i dane",
+  "战绩与对局": "Statystyki i bitwy",
+  "模拟与行情": "Symulacja i rynek",
+  "查看模型": "Zobacz model",
+  "AI 助手": "Asystent AI",
+  "搜索全站载具，支持中文名、绰号和 ID": "Szukaj pojazdu po nazwie, pseudonimie lub ID",
+  "搜索另一辆载具": "Znajdź drugi pojazd",
+  "实时读取官方资料、生涯统计和拥有的载具。": "Odczytuje na żywo oficjalny profil, statystyki kariery i posiadane pojazdy.",
+  "官网暂时忙，{0} 秒后自动继续…": "Usługa jest zajęta, wznowienie za {0} s…"
 }

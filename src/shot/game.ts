@@ -14,8 +14,12 @@ export const DEFAULT_XRAY_COLORS: XrayColors = {
 export type Points = [number, number][];
 /** Tables by caliber-to-armour ratio: [[ratio, [[angle, value], …]], …]. */
 export type Tiers = [number, Points][];
-export interface ShatterSection { a: number[]; d: number; n: number; p: number[]; h: number[]; f: number }
-export interface ShatterPreset { normal?: 1; count?: number[]; pen?: number[]; dmg?: number[]; ratio?: number[]; sections: ShatterSection[] }
+/** `s`: fragments of the shell itself, otherwise of the armour (presets with `v2`); `cp` scales their count. */
+export interface ShatterSection { a: number[]; d: number; n: number; p: number[]; h: number[]; f: number; s?: 1; cp?: number }
+export interface ShatterPreset {
+  /** The newer presets count fragments by the mass of the shell and of the armour plug, each with its own scales. */
+  v2?: 1; shellCount?: number[]; armorCount?: number[]; shellPen?: number[]; armorPen?: number[]; shellDmg?: number[]; armorDmg?: number[];
+  normal?: 1; count?: number[]; pen?: number[]; dmg?: number[]; ratio?: number[]; sections: ShatterSection[] }
 export interface FragmentParams { name: string; fill: number; radius: Points; pen: Points; dmg: Points; count: Points }
 /** Armour class fields (armor_classes.blk): qualities, caps, damage multipliers and pass-through. */
 export type ArmorClass = Record<string, number | boolean>;
@@ -62,6 +66,11 @@ export interface GameBullet {
   fr?: [number, [number, number, number, number, number, number][]];
   er?: [number, number];
   hf?: number; he?: number; hesh?: 1; tandem?: 1;
+  /**
+   * Break-up of the core: critical speed (m/s), distance behind the plate (m), the armour range it happens in (mm),
+   * the share of penetration kept by armour, whether the effective thickness counts, the share kept by metres of air.
+   */
+  bk?: [number, number, [number, number], Points, number, Points];
   /** The filler's shock wave harms crew (overpressure). */
   pd?: 1;
 }
@@ -171,6 +180,25 @@ export function ricochetChance(model: DamageModel, preset: string | null | undef
   if (tiers.length === 1) p *= interp(model.k.ricochetRatio, caliberToArmor);
   return clamp(p, 0, 1);
 }
+/** How far (degrees) the round turns towards the plate's normal before the ricochet test. */
+export function normalizationAngle(model: DamageModel, preset: string | null | undefined, caliberToArmor: number) {
+  return !preset || preset === 'heat' || preset === 'none' ? 0 : interp(model.k.normalization, caliberToArmor, 0);
+}
+/** Penetration for the data sheet: a high-explosive round has that of its blast. */
+export function sheetPower(b: GameBullet, range: number, model: DamageModel) {
+  return kindOf(b) === 'he' && !b.cu ? interp(model.explosive.splash.pen, tntOf(model, b), 5) : formulaPower(b, range, model);
+}
+/** How far (m) before the armour the filler goes off. */
+export function burstOffset(b: GameBullet) {
+  const offset = b.er?.[1];
+  return typeof offset === 'number' && Number.isFinite(offset) ? clamp(offset, 0, 0.5) : 0.05;
+}
+/** The game's fuel tank explosion: blast radii and damage by the fuel's mass (kg), for tanks inside and outside the hull. */
+export const FUEL_EXPLOSION: Record<'internal' | 'external', { inner: Points; outer: Points; dmg: Points }> & { range: [number, number]; hitPower: number } = {
+  range: [0.15, 0.3], hitPower: 0.55,
+  internal: { inner: [[50, 0.8], [100, 1], [500, 2], [1000, 5]], outer: [[50, 1.5], [100, 3], [500, 5], [1000, 10]], dmg: [[50, 20], [100, 25], [500, 30], [1000, 35]] },
+  external: { inner: [[50, 3], [100, 4], [500, 6], [1000, 7]], outer: [[50, 5.5], [100, 7], [500, 8], [1000, 10]], dmg: [[50, 40], [100, 100], [500, 350]] },
+};
 /** Damage of a kinetic hit from its energy (J); sub-calibre rods count part of their mass. */
 export function kineticDamage(model: DamageModel, b: GameBullet, speed: number) {
   const ratio = b.dc && b.dc < b.c ? b.dc / b.c : 1;

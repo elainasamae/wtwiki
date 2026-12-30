@@ -1,5 +1,5 @@
 import { percentText } from '../market/percent-text';
-import { localizedSiteHref, uiText } from '../shared/site-language';
+import { localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
 import { SITE_TIME_ZONE } from '../shared/cet-day';
 import { PREMIUM_MIN_GAMES, premiumRating, rankingFeed } from '../shared/premium-ranking';
 import { replayCountries } from '../replays/countries';
@@ -176,7 +176,7 @@ export function GainersTile() {
         <ul>
           {items.map((item) => (
             <li key={item.id}>
-              <a href={localizedSiteHref(`/market/?item=${item.id}`)}>
+              <a href={localizedSiteHref(`/market/?item=${item.id}`)} title={uiText(item.name)}>
                 <img src={`/api/market/icon?id=${item.id}`} alt="" loading="lazy" decoding="async" />
                 <span>{uiText(item.name)}</span>
                 <i className="up"><Spark values={item.spark} /></i>
@@ -283,12 +283,15 @@ export function WinratesTile() {
   const data = useData<Winrates>(winrates);
   // The whole month at every battle rating (the first entry), as on /winrates/.
   const rows = data?.brackets?.[0]?.nations;
+  const month = data?.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(data.month) ? data.month : '';
   const nations = (Array.isArray(rows) ? rows : [])
     .flatMap((row) => typeof row?.nation === 'string' && row.nation && validRate(row.winRate)
       ? [{ nation: row.nation, winRate: row.winRate }] : [])
     .sort((a, b) => b.winRate - a.winRate);
   return (
-    <Tile name="winrates" href="/winrates/" title="胜率统计" icon={Trophy} description="各系胜率与金币车辆胜率排行">
+    <Tile name="winrates" href="/winrates/" title="胜率统计"
+      note={<>{siteLanguage === 'de' ? 'Boden-RB' : uiText('陆战历史 RB')}{month && ' · ' + month}</>}
+      icon={Trophy} description="各系胜率与金币车辆胜率排行">
       {nations.length > 0 && (
         <ol>
           {nations.map((entry, index) => (
@@ -320,7 +323,7 @@ export function VehiclesTile() {
     .slice(0, 10);
   return (
     <Tile name="vehicles" href={href} title="车辆胜率"
-      note={<>{uiText('金币车辆 11.7+')} · {uiText('陆战历史 RB')}{month && ' · ' + month}</>}
+      note={<>{uiText('金币车辆 11.7+')} · {siteLanguage === 'de' ? 'Boden-RB' : uiText('陆战历史 RB')}{month && ' · ' + month}</>}
       icon={Medal} description="11.7 及以上金币（礼包）车辆的胜率排行">
       {vehicles.length > 0 && (
         <ol>
@@ -328,7 +331,7 @@ export function VehiclesTile() {
             <li key={vehicle.id} className={index ? '' : 'first'}>
               <a href={localizedSiteHref(vehicle.nation && Object.hasOwn(replayCountries, vehicle.nation)
                   ? `/tree/?country=${vehicle.nation}&type=ground&vehicle=${encodeURIComponent(vehicle.id)}` : href)}
-                title={uiText(`胜 ${vehicle.wins} / ${vehicle.games} 局`)}>
+                title={`${uiText(vehicle.name)} · ${uiText(`胜 ${vehicle.wins.toLocaleString()} / ${vehicle.games.toLocaleString()} 局`)}`}>
                 {vehicle.image ? <img src={vehicle.image} alt="" loading="lazy" decoding="async" /> : <i />}
                 <span>{uiText(vehicle.name)}</span>
                 <small>{vehicle.br?.toFixed(1)}</small>

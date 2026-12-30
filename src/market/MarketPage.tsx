@@ -13,6 +13,7 @@ import {
   AreaSeries,
   createChart,
   CrosshairMode,
+  TickMarkType,
   type AutoscaleInfo,
   type IChartApi,
   type ISeriesApi,
@@ -179,12 +180,11 @@ const ago = (ts: number | null) => {
   if (s < 86400) return `${Math.round(s / 3600)} 小时前`;
   return `${Math.round(s / 86400)} 天前`;
 };
-const clock = (ts: number) =>
-  new Date(ts * 1000).toLocaleTimeString('zh-CN', {
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const clock = (ts: number) => {
+  const d = new Date(ts * 1000);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 const css = (name: string) =>
   getComputedStyle(document.querySelector('.market-page')!).getPropertyValue(name).trim();
 const officialUrl = (appid: number, hash: string) =>
@@ -387,21 +387,52 @@ function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
     grid: colors.grid,
     // Neither the lowest price nor the first time is cut by the edge.
     rightPriceScale: { ...colors.rightPriceScale, entireTextOnly: true },
-    timeScale: { ...colors.timeScale, timeVisible: true, secondsVisible: false, fixLeftEdge: true },
+    timeScale: {
+      ...colors.timeScale,
+      timeVisible: true,
+      secondsVisible: false,
+      fixLeftEdge: true,
+      tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => {
+        if (typeof time !== 'number') return String(time);
+        const d = new Date(time * 1000);
+        if (tickMarkType === TickMarkType.Year) return String(d.getUTCFullYear());
+        if (tickMarkType === TickMarkType.Month) return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
+        if (tickMarkType === TickMarkType.DayOfMonth) return `${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+        return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+      },
+    },
     crosshair: { mode: CrosshairMode.Normal },
-    localization: { locale: 'zh-CN', priceFormatter: priceFormat },
+    localization: {
+      locale: 'zh-CN',
+      dateFormat: 'yyyy-MM-dd',
+      timeFormatter: (time: Time) => {
+        if (typeof time !== 'number') return String(time);
+        const d = new Date(time * 1000);
+        return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+      },
+      priceFormatter: priceFormat,
+    },
   };
 }
 /** Shows the points from `first` to `last`, with room behind the last one for half a time label (the edge would cut it). */
 function showBars(chart: IChartApi, el: HTMLElement, first: number, last: number) {
-  const plot = Math.max(120, el.clientWidth - 62), count = last - first + 1;
+  const plot = Math.max(120, el.clientWidth - 62), count = Math.max(1, last - first + 1);
   chart.timeScale().setVisibleLogicalRange({ from: first - 0.5, to: last + 0.5 + (count * 18) / (plot - 18) });
 }
-/** Keeps a chart as wide as its box; returns the clean-up. */
-function follow(chart: IChartApi, el: HTMLElement) {
-  const observer = new ResizeObserver(() =>
-    chart.applyOptions({ width: el.clientWidth, height: el.clientHeight }),
-  );
+/** Keeps a chart as wide as its box and preserves the latest right-edge points across resizes; returns the clean-up. */
+function follow(chart: IChartApi, el: HTMLElement, onResize?: () => void) {
+  let lastWidth = el.clientWidth;
+  let lastHeight = el.clientHeight;
+  const observer = new ResizeObserver(() => {
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    if (!width || !height || (width === lastWidth && height === lastHeight)) return;
+    lastWidth = width;
+    lastHeight = height;
+    chart.applyOptions({ width, height });
+    if (onResize) onResize();
+    else chart.timeScale().fitContent();
+  });
   observer.observe(el);
   return () => {
     observer.disconnect();
@@ -437,7 +468,7 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
   const theme = useTheme();
   useEffect(() => {
     const el = box.current;
-    if (!el || runs.length < 2) return;
+    if (!el || runs.length < 1) return;
     const chart = createChart(
       el,
       chartOptions(el, (p) => p.toFixed(2)),
@@ -447,14 +478,17 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
+      pointMarkersVisible: runs.length === 1,
     });
     series.setData(runs.map((r) => ({ time: at(r.ts), value: r.idx })));
     // The last weeks, whatever the width; older ones by dragging or zooming out.
     chart.timeScale().applyOptions({ minBarSpacing: 0.05 });
     const end = at(runs[runs.length - 1].ts) as number;
-    showBars(chart, el, Math.max(0, runs.findIndex((r) => (at(r.ts) as number) >= end - INDEX_DAYS * 86400)), runs.length - 1);
+    const firstIndex = Math.max(0, runs.findIndex((r) => (at(r.ts) as number) >= end - INDEX_DAYS * 86400));
+    const fit = () => showBars(chart, el, firstIndex, runs.length - 1);
+    fit();
     drawn.current = { chart, series };
-    const stop = follow(chart, el);
+    const stop = follow(chart, el, fit);
     return () => {
       drawn.current = null;
       stop();
@@ -464,14 +498,10 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
   return <div className="market-index-chart" ref={box} />;
 }
 
-const stamp = (ts: number) =>
-  new Date(ts * 1000).toLocaleString('zh-CN', {
-    hour12: false,
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const stamp = (ts: number) => {
+  const d = new Date(ts * 1000);
+  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 
 /** The lowest sell price over the chosen range, coloured by its rise or fall since the range began. `change` is
  *  the list's own figure for the last point. */
@@ -489,12 +519,13 @@ function PriceChart({
   const box = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn | null>(null);
   const theme = useTheme();
+  const validCount = points.reduce((n, p) => n + (p.price !== null ? 1 : 0), 0);
   const last = [...points].reverse().find((p) => p.price !== null) ?? null;
   const tone = first !== null && last && last.price! < first ? '--market-down' : '--market-up';
   const [hover, setHover] = useState<Point | null>(null);
   useEffect(() => {
     const el = box.current;
-    if (!el || !points.length) return;
+    if (!el || !points.length || validCount === 0) return;
     const chart = createChart(el, chartOptions(el, price));
     const series = chart.addSeries(AreaSeries, {
       ...areaColors(css(tone)),
@@ -502,6 +533,7 @@ function PriceChart({
       priceLineVisible: false,
       // The price stands in large type above; its tag would cover the scale.
       lastValueVisible: false,
+      pointMarkersVisible: validCount === 1,
     });
     const ceiling = chartCeiling(points.flatMap((p) => (p.price === null ? [] : [p.price])));
     if (ceiling !== null) {
@@ -522,7 +554,8 @@ function PriceChart({
     chart.subscribeCrosshairMove((e) =>
       setHover(e.time ? (byTime.get(e.time as number) ?? null) : null),
     );
-    showBars(chart, el, 0, points.length - 1);
+    const fit = () => showBars(chart, el, 0, points.length - 1);
+    fit();
     // The peak above the scale is named where it leaves the chart.
     const tag = document.createElement('span');
     if (ceiling !== null) {
@@ -540,13 +573,13 @@ function PriceChart({
       place();
     }
     drawn.current = { chart, series };
-    const stop = follow(chart, el);
+    const stop = follow(chart, el, fit);
     return () => {
       drawn.current = null;
       tag.remove();
       stop();
     };
-  }, [points, colors]);
+  }, [points, colors, validCount]);
   useEffect(() => recolor(drawn.current, tone), [theme]);
   const shown = hover ?? last;
   const change =
@@ -571,7 +604,13 @@ function PriceChart({
           </>
         )}
       </p>
-      <div className="market-price-chart" ref={box} />
+      {validCount === 0 ? (
+        <div className="market-price-chart market-chart-empty" role="status">
+          {uiText('暂无价格走势数据')}
+        </div>
+      ) : (
+        <div className="market-price-chart" ref={box} />
+      )}
     </>
   );
 }
@@ -729,13 +768,13 @@ export default function MarketPage() {
     return () => controller.abort();
   }, [historyId, bucket, overview?.status.lastRun, retryDetail]);
   useEffect(() => followItem(setSelected), []);
-  const filters: ListFilters = { tab, sort, period, search, page, kind, branch, country };
+  const filters: ListFilters = { tab, sort, rankSort, period, search, page, kind, branch, country };
   const shownFilters = useRef(filters);
   useLayoutEffect(() => {
     shownFilters.current = filters;
   });
   // A choice is kept at once: an older copy would win over the stored choices on a reload right after the click.
-  useEffect(() => keepList(filters), [tab, sort, period, page, kind, branch, country, selected]);
+  useEffect(() => keepList(filters), [tab, sort, rankSort, period, page, kind, branch, country, selected]);
   // Not at every letter: some browsers allow only so many changes of the address in half a minute.
   useEffect(() => {
     const timer = setTimeout(() => keepList(shownFilters.current), 250);
@@ -1225,10 +1264,10 @@ export default function MarketPage() {
                     {uiText(current.price === null ? '售罄' : price(current.price))}
                   </strong>
                   <span className={dir(current.change24)}>
-                    {uiText(arrow(current.change24))} <small>24h</small>
+                    {uiText(arrow(current.change24))} <small>{uiText("24 小时")}</small>
                   </span>
                   <span className={dir(current.change7d)}>
-                    {uiText(arrow(current.change7d))} <small>{uiText("7天")}</small>
+                    {uiText(arrow(current.change7d))} <small>{uiText("7 天")}</small>
                   </span>
                 </p>
                 <div className="wt-fee">

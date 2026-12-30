@@ -1,7 +1,7 @@
 import { mountFinder } from '../shared/vehicle-finder';
 import '../shared/player-tools.css';
-import { localizedSiteHref, uiText } from '../shared/site-language';
-import { StrictMode, useSyncExternalStore } from 'react';
+import { addSiteMessages, localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
+import { StrictMode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { renderSite } from '../shared/render-site';
 import { ArrowUpRight, Crosshair, Database, Film, Map as MapIcon, Paintbrush, Radar, ShieldCheck, UserRound } from 'lucide-react';
 import { SiteHeader } from '../shared/SiteHeader';
@@ -38,14 +38,42 @@ const onSiteTexts = (again: () => void) => {
 };
 const siteTexts = () => document.documentElement.dataset.siteTexts;
 
+const FINDER_PLACEHOLDER = '搜索全站载具，支持中文名、绰号和 ID';
+const FINDER_PLACEHOLDERS: Record<string, string> = {
+  'zh-TW': '搜尋全站載具，支援中文名、綽號與 ID',
+  en: 'Find a vehicle by name, nickname or ID',
+  ru: 'Поиск техники по названию, прозвищу или ID',
+  de: 'Fahrzeug nach Name, Spitzname oder ID suchen',
+  fr: 'Rechercher un véhicule par nom, surnom ou ID',
+  es: 'Buscar vehículo por nombre, apodo o ID',
+  pt: 'Buscar veículo por nome, apelido ou ID',
+  pl: 'Szukaj pojazdu po nazwie, przezwisku lub ID',
+  ja: '兵器名・通称・ID で検索',
+  ko: '차량 이름, 별명 또는 ID로 검색',
+};
+
 function HomePage() {
-  useSyncExternalStore(onSiteTexts, siteTexts);
+  const texts = useSyncExternalStore(onSiteTexts, siteTexts);
+  const finderRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = finderRef.current;
+    if (!el) return;
+    mountFinder(el);
+    if (siteLanguage !== 'zh' && FINDER_PLACEHOLDERS[siteLanguage]) {
+      addSiteMessages({ [FINDER_PLACEHOLDER]: FINDER_PLACEHOLDERS[siteLanguage] });
+    }
+    const input = el.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!input) return;
+    const label = uiText(FINDER_PLACEHOLDER);
+    input.placeholder = label;
+    input.setAttribute('aria-label', label);
+  }, [texts]);
   return (
     <div className={`home-page${greenUp() ? ' green-up' : ''}`}>
       <SiteHeader current="/" />
       <main className="home-main">
         <header className="home-heading">
-          <h1>{uiText("战雷中文工具站")}</h1>
+          <h1>{uiText("战争雷霆中文工具站")}</h1>
           <a
             className="home-source"
             href="https://github.com/elainasamae/wtwiki"
@@ -53,7 +81,7 @@ function HomePage() {
             rel="noopener noreferrer"
           >{uiText("GitHub 开源代码")}<ArrowUpRight size={15} aria-hidden="true" /></a>
         </header>
-        <div className="home-finder" ref={mountFinder} />
+        <div className="home-finder" ref={finderRef} />
         <div className="home-board">
           <MarketTile />
           <GainersTile />

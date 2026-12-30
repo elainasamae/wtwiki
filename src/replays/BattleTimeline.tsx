@@ -2,7 +2,7 @@ import { uiText } from '../shared/site-language';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ListOrdered, RotateCcw } from 'lucide-react';
 import type { BattleTimeline as Timeline } from './core';
-import { readReplayResponse } from './client-response';
+import { fetchTimeline } from './timeline-client';
 import { replayMessage } from './client-error';
 import { parseVehicleStats } from './vehicle-statistics';
 import { useVehicleNames } from '../shared/vehicle-display-names';
@@ -27,7 +27,8 @@ export function BattleTimeline({
   const [open, setOpen] = useState(false),
     [loading, setLoading] = useState(false);
   const [data, setData] = useState<Timeline | null>(null),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [waitSeconds, setWaitSeconds] = useState(0);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   async function load() {
@@ -36,14 +37,15 @@ export function BattleTimeline({
     active.current = controller;
     setLoading(true);
     setError('');
+    setWaitSeconds(0);
     try {
       const params = new URLSearchParams({ nickname, timeline: replayId, limit: '1' });
-      const response = await fetch(`/api/replays?${params}`, {
-        credentials: 'omit',
-        cache: 'no-store',
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(75000)]),
-      });
-      const result = await readReplayResponse<Timeline>(response);
+      const result = await fetchTimeline(
+        params,
+        controller.signal,
+        (seconds) => setWaitSeconds(seconds),
+        120,
+      );
       if (
         result.replayId !== replayId ||
         !['available', 'partial', 'unavailable'].includes(result.status) ||
@@ -129,7 +131,13 @@ export function BattleTimeline({
           aria-busy={loading}
         >
           <h5>{uiText("战绩时间线")}</h5>
-          {loading && <p role="status">{uiText("正在读取回放事件，首次查询可能需要一些时间…")}</p>}
+          {loading && (
+            <p role="status">
+              {waitSeconds
+                ? uiText(`官网暂时忙，${waitSeconds} 秒后自动继续…`)
+                : uiText("正在读取回放事件，首次查询可能需要一些时间…")}
+            </p>
+          )}
           {uiText(error && <p role="alert">{uiText(error)}</p>)}
           {data && (
             <>

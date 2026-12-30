@@ -1,7 +1,7 @@
 import { localizedSiteHref, uiText } from './site-language';
 import { Crosshair, Menu, X } from 'lucide-react';
 import { LanguagePicker } from './LanguagePicker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { SiteNavigation } from './SiteNavigation';
 import { installGlassTabs } from './glass-tabs';
@@ -11,6 +11,7 @@ import { useClickStars } from './useClickStars';
 import './site-header.css';
 import './header-feedback.css';
 import './workbench-theme.css';
+import './review-layout.css';
 
 // One body-level host keeps the bar full width and sticky regardless of the
 // padding or overflow of each page's own wrapper.
@@ -21,8 +22,15 @@ if (!headerRoot.isConnected) document.body.prepend(headerRoot);
 installSidebarToggle();
 installGlassTabs();
 
-/** The single top bar every page renders: brand, site links and theme switch. */
+const subscribeTexts = (listener: () => void) => {
+  window.addEventListener('wt-site-texts', listener);
+  return () => window.removeEventListener('wt-site-texts', listener);
+};
+const siteTextsSnapshot = () => document.documentElement.dataset.siteTexts;
+
+/** The single top bar / sidebar every page renders: brand, grouped site links, feedback, theme and language. */
 export function SiteHeader({ current }: { current: string }) {
+  useSyncExternalStore(subscribeTexts, siteTextsSnapshot);
   useClickStars();
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLElement>(null);
@@ -39,7 +47,7 @@ export function SiteHeader({ current }: { current: string }) {
         trigger.current?.focus();
       }
     };
-    // Same breakpoint as the CSS that shows the links side by side, in every language.
+    // Same breakpoint as the CSS that shows the sidebar, in every language.
     const wide = window.matchMedia('(min-width: 1280px)');
     const close = () => wide.matches && setOpen(false);
     document.addEventListener('pointerdown', outside);

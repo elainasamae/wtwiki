@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildModel, defaultSlopes, meshAim, type Target, type Vec3, type Zone } from '../src/shot/model';
 import type { Shell } from '../src/shot/sim';
-import { analyzeShot, prepareTarget, simulateGame, simulateGameMany, type TankDoc } from '../src/shot/engine';
-import { armorPower, formulaPower, kindOf, ricochetChance, statCardAngle, type DamageModel, type GameBullet, type Points } from '../src/shot/game';
+import { analyzeShot, isBarrel, prepareTarget, simulateGame, simulateGameMany, type TankDoc } from '../src/shot/engine';
+import { armorPower, burstOffset, formulaPower, kindOf, normalizationAngle, ricochetChance, statCardAngle, type DamageModel, type GameBullet, type Points } from '../src/shot/game';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const damage: DamageModel = json('Data/shot/damage-model.json');
@@ -200,5 +200,59 @@ test('protection analysis: green gets in even at the lower penetration, red does
     }
     assert.ok(green >= 15 && greenGotIn / green >= 0.95, `${name} green: ${greenGotIn}/${green} penetrated`);
     assert.ok(red >= 40 && redHarmless / red >= 0.9, `${name} red: ${redHarmless}/${red} killed no one`);
+  }
+});
+
+test('normalisation turns the round towards the plate before the ricochet test', () => {
+  const { bullet } = round('ussr_t_80bvm', '3BM60');
+  assert.equal(normalizationAngle(damage, null, 2), 0);
+  assert.equal(normalizationAngle(damage, 'heat', 2), 0);
+  assert.ok(normalizationAngle(damage, 'ap', 4) > normalizationAngle(damage, 'ap', 1));
+  // The filler goes off where the game's offset says, never far off the armour.
+  assert.equal(burstOffset({ ...bullet, er: undefined }), 0.05);
+  assert.equal(burstOffset({ ...bullet, er: [1, 3] }), 0.5);
+});
+
+test('a core fast enough breaks up behind armour in its range, a slow one stays whole and wears down', () => {
+  const { target, model, origin, dir } = aimed('germ_leopard_2a6', 'turretSide', 'side');
+  const { shell, bullet } = round('ussr_t_80bvm', '3BM60');
+  const breaking: GameBullet = { ...bullet, bk: [1, 0.2, [1, 5000], [[1, 0.5], [5000, 0.5]], 1, [[0, 1]] ] };
+  const broken = simulateGame({ target, model, damage, shell, bullet: breaking }, 100, origin, dir, 2);
+  assert.ok(broken.broke, 'the core broke');
+  assert.equal(broken.outcome, 'pen');
+  assert.ok(broken.log.some((line) => line.includes('碎裂')));
+  const whole = simulateGame({ target, model, damage, shell, bullet: { ...breaking, bk: [9999, 0.2, [1, 5000], [[1, 0.5]], 1, [[0, 1]]] } }, 100, origin, dir, 2);
+  assert.equal(whole.broke, undefined);
+  const wear = whole.segments.find((segment) => segment.kind === 'penetrator')?.er;
+  assert.ok(wear && wear.length > 1 && wear.every(([, left], i) => i === 0 || left <= wear[i - 1][1] + 1e-9), 'the rod only gets shorter');
+});
+
+test('a fuel tank that goes off harms the crew it shares a compartment with', () => {
+  const { target, model, origin, dir } = aimed('germ_leopard_2a6', 'hullSide', 'side');
+  const { shell, bullet } = round('ussr_t_80bvm', '3BM60');
+  assert.ok(target.fuelMass > 0);
+  // Every tank explodes when hit and sits with the crew.
+  const crew = target.parts.find((part) => part.kind === 'crew')!;
+  const parts = target.parts.map((part) => part.kind === 'fuel' && !/exterior/.test(part.name)
+    ? { ...part, room: crew.room, effects: { hit: [{ dmg: 0, fire: 0, expl: 1 }], kill: [], chain: [] } } : part);
+  const results = Array.from({ length: 60 }, (_, i) => simulateGame({ target: { ...target, parts }, model, damage, shell, bullet },
+    100, [origin[0] + (i % 12) * 0.25 - 1.5, origin[1] + Math.floor(i / 12) * 0.1 - 0.2, origin[2]], dir, i + 1));
+  const exploded = results.find((result) => result.fuelExploded);
+  assert.ok(exploded, 'a tank was hit');
+  assert.ok(exploded.log.some((line) => line.startsWith('油箱爆炸')));
+  assert.ok(exploded.log.some((line) => line.includes('波及同舱室')));
+  assert.ok(exploded.crewKilled > 0 || exploded.verdict !== 'noEffect');
+});
+
+test('a shot at the barrel counts as damage, not as one without effect', () => {
+  const { target, model } = vehicle('germ_leopard_2a6');
+  const barrel = target.parts.find((part) => part.name === 'gun_barrel_dm')!;
+  const middle = [0, 1, 2].map((k) => (barrel.box.min[k] + barrel.box.max[k]) / 2) as Vec3;
+  for (const [id, name] of [['ussr_t_80bvm', '3BM60'], ['ussr_t_80bvm', '3OF26']]) {
+    const result = simulateGame({ target, model, damage, ...round(id, name) }, 500, [middle[0], middle[1], 15], [0, 0, -1], 3);
+    assert.ok(isBarrel(result.hit?.plate), name);
+    assert.equal(result.verdict, 'damaged', name);
+    assert.equal(result.summary, '击伤：模块受损', name);
+    assert.ok(result.extra?.some((part) => part.label === '炮管'), name);
   }
 });

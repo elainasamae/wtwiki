@@ -18,11 +18,12 @@
 .paint-app {
   display: grid;
   grid-template:
-    'bar bar' auto 'stage panel' minmax(0, 1fr) 'status panel' auto / minmax(0, 1fr)
-    312px;
+    'bar bar' auto 'stage panel' minmax(0, 1fr) 'status panel' auto 'disclaimer disclaimer' auto / minmax(0, 1fr)
+    336px;
   gap: 12px 14px;
   height: calc(100dvh - var(--site-header-height, 0px));
   padding: 14px 18px 10px 22px;
+  overflow-x: hidden;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -105,8 +106,12 @@
 }
 .paint-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.paint-pair button {
+  min-width: 0;
+  padding-inline: 8px;
 }
 .paint-pair .paint-both {
   grid-column: 1 / -1;
@@ -421,6 +426,24 @@
 #key:not([hidden]) + output {
   max-width: 100%;
 }
+.paint-disclaimer {
+  grid-area: disclaimer;
+  margin: -6px 0 0;
+  padding: 0 4px;
+  color: var(--muted, var(--text-secondary));
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-align: center;
+  opacity: 0.72;
+}
+.paint-disclaimer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.paint-disclaimer a:hover {
+  color: var(--text);
+}
 #zone {
   min-width: 0;
   max-width: 55%;
@@ -461,7 +484,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -473,6 +499,8 @@
 }
 .paint-panel section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 10px;
   padding: 13px 14px 14px;
   border-radius: 14px;
@@ -486,12 +514,19 @@
 /* A slider in one row: its name, itself and its value. */
 .paint-slide {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 54px;
+  grid-template-columns: minmax(76px, max-content) minmax(60px, 1fr) 52px;
   align-items: center;
   gap: 8px;
   min-height: 26px;
+  min-width: 0;
+}
+.paint-slide label {
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
 }
 .paint-slide input {
+  min-width: 0;
   width: 100%;
   margin: 0;
 }
@@ -510,13 +545,15 @@
 }
 .paint-toggles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
 }
 .paint-toggles .paint-switch {
-  gap: 4px;
+  min-width: 0;
+  gap: 10px;
+  min-height: 24px;
   font-size: 13px;
-  white-space: nowrap;
+  white-space: normal;
 }
 #wayRow {
   grid-column: 1 / -1;
@@ -531,7 +568,7 @@
 .paint-toggles input {
   scale: 0.88;
   transform-origin: right;
-  margin-right: -3px;
+  margin-right: 0;
 }
 .paint-slide output,
 #hex {
@@ -735,8 +772,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   min-height: 26px;
   cursor: pointer;
+}
+.paint-switch > span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
 }
 /* Name, "only this one" and the switch of a modification in one row. */
 #refits {
@@ -1154,10 +1197,8 @@
   margin-top: 18px;
 }
 
-/* The editor offers only its two supported languages. */
-.paint-page .site-language-control {
-  display: none !important;
-}
+/* Keep the two-language link as a fallback until the site header has mounted. */
+.paint-page:has(.site-language-control) #paint-language { display: none; }
 #paint-language {
   display: inline-flex;
   align-items: center;
@@ -1173,12 +1214,6 @@
 }
 #paint-language:hover { background: var(--raise); }
 :lang(en) .paint-bar h1 { white-space: nowrap; }
-@media (max-width: 480px) {
-  .paint-app .paint-actions { gap: 3px; }
-  .paint-app .paint-actions #save { width: 36px; padding: 0; }
-  .paint-actions #save span { display: none; }
-  .paint-app #vehicle { min-width: 0; padding-inline: 5px; }
-}
 :root[data-theme]:not(:has(.app-shell)) body.paint-page {
   padding-bottom: 0;
 }
@@ -1262,24 +1297,50 @@
     padding: 12px 14px 10px;
   }
   .paint-bar h1 {
+    font-size: 18px;
+    margin-right: 2px;
+  }
+  .paint-actions #cover span {
     display: none;
+  }
+  .paint-app .paint-actions #cover {
+    width: 36px;
+    padding: 0;
   }
   .paint-app #tools button {
     padding-inline: 12px;
   }
 }
-/* Phones: the vehicle above, the tools and the panel below it. */
+/* Phones: the page title & actions above, vehicle picker below, then stage, tools and panel. */
 @media (max-width: 760px) {
   .paint-app {
     grid-template:
-      'vehicle actions' auto 'stage stage' minmax(0, 1fr) 'dock dock' auto 'status status' auto
-      'panel panel' minmax(0, 34dvh) / minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 8px 10px 0;
+      'title actions' auto
+      'vehicle vehicle' auto
+      'stage stage' minmax(0, 1fr)
+      'dock dock' auto
+      'status status' auto
+      'panel panel' minmax(0, 34dvh)
+      'disclaimer disclaimer' auto / minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 8px 10px 6px;
   }
   /* The bar's parts stand in the page's own grid: the steps back and forth in the corner of the stage. */
   .paint-bar {
     display: contents;
+  }
+  .paint-bar h1 {
+    display: block;
+    grid-area: title;
+    align-self: center;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .paint-app #vehicle {
     grid-area: vehicle;
@@ -1400,6 +1461,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 520px) {
+  .paint-bar h1 {
+    font-size: 16.5px;
+  }
+  .paint-app .paint-actions {
+    gap: 4px;
+  }
+  .paint-app .paint-actions #save {
+    padding-inline: 10px;
+  }
+  .paint-app #vehicle {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .paint-app .paint-actions {
+    gap: 3px;
+  }
+  .paint-app .paint-actions #save {
+    width: 36px;
+    padding: 0;
+  }
+  .paint-actions #save span {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .paint-switch input,
   .paint-switch input::before {
@@ -1428,7 +1516,8 @@
       'vehicle history actions' auto
       'stage stage dock' auto
       'stage stage panel' minmax(0, 1fr)
-      'status status panel' auto / minmax(0, 1fr) auto clamp(238px, 36vw, 298px);
+      'status status panel' auto
+      'disclaimer disclaimer disclaimer' auto / minmax(0, 1fr) auto clamp(238px, 36vw, 298px);
     gap: 5px 7px;
     padding: 5px 8px;
   }
@@ -1641,9 +1730,9 @@
   font-size: 13px;
 }
 
-.studio-bar,.studio-bar label,.studio-skin h2,.studio-drafts h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.studio-bar{padding:10px 12px;border-bottom:1px solid var(--border,#939ca533);font-size:13px}
-.paint-panel .studio-bar :is(button,select){padding:4px 7px;min-width:0;width:auto;height:34px;font-size:13px}
+.studio-bar,.studio-bar label,.studio-skin h2,.studio-drafts h2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.studio-bar{padding:8px 10px;border-bottom:1px solid var(--border,#939ca533);font-size:13px;max-width:100%}
+.paint-panel .studio-bar :is(button,select){padding:4px 7px;min-width:0;width:auto;min-height:30px;height:30px;font-size:13px}
 .paint-dialog:is(.studio-skin,.studio-drafts,.studio-files){margin:auto;max-width:95vw}
 .studio-skin h2,.studio-drafts h2{justify-content:space-between;font-size:18px}
 .studio-skin canvas{width:100%;height:min(60dvh,570px);touch-action:none;display:block;background:linear-gradient(#9fbbd2,#edf2f5);margin:10px 0;border-radius:10px}

@@ -24,8 +24,8 @@ import { useRemoteReplayReader } from '../replays/performance';
 // @ts-expect-error The account service is a native JavaScript package.
 import { connectDatabase } from '../../services/accounts/db.mjs';
 const pool = connectDatabase();
-// Replay files are downloaded and read on the replay download server when one is configured
-// (16.18.177.78 since 2026-11-07, through an SSH tunnel); here only when it cannot be asked.
+// Replay files are downloaded and read on the remote replay worker when one is configured
+// (through an SSH tunnel); here only when it cannot be asked.
 if (process.env.REPLAY_WORKER_URL && process.env.REPLAY_WORKER_TOKEN)
   useRemoteReplayReader(
     createRemoteReplayReader({ url: process.env.REPLAY_WORKER_URL, token: process.env.REPLAY_WORKER_TOKEN }),
@@ -59,10 +59,57 @@ const airMapRatings = createAirMapRatings(pool);
 // Each nation's win rate per month in ground RB (and the main battle tank ranking) and in air RB,
 // from battles sampled in the official archive; the monthly totals are kept in MySQL.
 const winrateTotals = mysqlWinrates(pool);
+// Skip gracefully on upstream 404 without retry storms or error log spam across all winrate samplers.
+const WINRATE_404_COOLDOWN_MS = 30 * 60000;
+let winrateListNotFoundUntil = 0;
+let lastWinrateSkipLogAt = 0;
+const winrateSession = {
+  status: () => replaySession.status(),
+  fetch: (async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const isReplayList = url === 'https://warthunder.com/en/api/replay';
+    if (isReplayList && Date.now() < winrateListNotFoundUntil) {
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const response = await replaySession.fetch(input, init);
+    if (response.status === 404 && isReplayList) {
+      await response.body?.cancel();
+      const now = Date.now();
+      winrateListNotFoundUntil = now + WINRATE_404_COOLDOWN_MS;
+      if (now - lastWinrateSkipLogAt >= WINRATE_404_COOLDOWN_MS) {
+        lastWinrateSkipLogAt = now;
+        console.log(`winrate sampler: list HTTP 404, skipping until ${new Date(winrateListNotFoundUntil).toISOString()}`);
+      }
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return response;
+  }) as typeof fetch,
+};
+const winrateLog = (line: string) => {
+  if (
+    Date.now() < winrateListNotFoundUntil &&
+    (line.includes('"result":"no_candidates"') || line.includes('"result":"list_http_404"'))
+  ) {
+    return;
+  }
+  if (line.includes('read_RESULTS_DOWNLOAD_MISSING') || line.includes('read_RESULTS_PART_MISSING')) {
+    const now = Date.now();
+    if (now - lastWinrateSkipLogAt < 5 * 60000) return;
+    lastWinrateSkipLogAt = now;
+  }
+  console.log(line);
+};
 const nationWinrates = createNationWinrates({
   file: process.env.NATION_WINRATES_FILE || '/var/lib/wt-site/nation-winrates.json',
   store: winrateTotals,
-  session: replaySession,
+  session: winrateSession,
+  log: winrateLog,
   intervalMs: Number(process.env.NATION_WINRATES_INTERVAL_MS) || undefined,
   vehicleIndexFile: `${process.env.TREE_DATA_DIR || '/var/www/war-thunder-tech-tree/current'}/datamine/vehicles/index.json`,
   vehicleDataDir: process.env.TREE_DATA_DIR || '/var/www/war-thunder-tech-tree/current',
@@ -70,7 +117,8 @@ const nationWinrates = createNationWinrates({
 const airWinrates = createNationWinrates({
   file: process.env.AIR_WINRATES_FILE || '/var/lib/wt-site/air-winrates.json',
   store: winrateTotals,
-  session: replaySession,
+  session: winrateSession,
+  log: winrateLog,
   mode: 'air',
   intervalMs: Number(process.env.NATION_WINRATES_INTERVAL_MS) || undefined,
 });
@@ -84,7 +132,38 @@ const stopMarket = market.start();
 const officialPlayerProfiles = createOfficialPlayerProfiles();
 const playerProfiles = createPlayerProfiles({ tokenFile: process.env.PLAYER_PROFILE_TOKEN_FILE || '/var/lib/wt-site/player-profile-token.json' });
 // Any player's public profile and statistics, read from the game servers at the moment of the question (WT_GAIJIN_* in the environment).
-const playerStats = createPlayerStats();
+const AVATAR_FETCH_TIMEOUT_MS = 15000;
+const playerStatsFetcher: typeof fetch = (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (url.includes('raw.githubusercontent.com/') && url.endsWith('/blacklist.json')) {
+    return fetch(input, { ...init, signal: AbortSignal.timeout(AVATAR_FETCH_TIMEOUT_MS) });
+  }
+  return fetch(input, init);
+};
+const playerStats = createPlayerStats({ fetcher: playerStatsFetcher });
+async function avatarsWithTimeout(request: Request) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      playerStats.avatars(request, env),
+      new Promise<Response>((resolve) => {
+        timer = setTimeout(
+          () =>
+            resolve(
+              Response.json(
+                { avatars: {}, names: {}, fetchedAt: null },
+                { status: 200, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } },
+              ),
+            ),
+          AVATAR_FETCH_TIMEOUT_MS,
+        );
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 /** The sync helper's market token (same paired grant as the replay login; user 2026-11-07). */
 async function marketSync(request: Request) {
   const gate = replaySession.syncGate(request, ['GET', 'POST']);
@@ -94,7 +173,7 @@ const marketIcons = createMarketIcons({ pool, dir: process.env.MARKET_ICON_DIR |
 const stopNationWinrates = nationWinrates.start();
 const stopAirWinrates = airWinrates.start();
 const extraWinrates = new Map((['groundAB','airAB','groundSB','airSB'] as const).map((mode, index) => [mode, createNationWinrates({
-  mode, session: replaySession, store: winrateTotals,
+  mode, session: winrateSession, log: winrateLog, store: winrateTotals,
   file: `/var/lib/wt-site/winrate-${mode}.json`,
   intervalMs: 720000 + index * 32000,
   ...(mode.startsWith('ground') ? {
@@ -242,7 +321,7 @@ const server = createServer(async (req, res) => {
           : path.pathname === '/api/player-search'
             ? await playerStats.search(request, env)
           : path.pathname === '/api/uid/avatars'
-            ? await playerStats.avatars(request, env)
+            ? await avatarsWithTimeout(request)
           : path.pathname === '/api/player-profile/admin'
             ? await playerProfiles.admin(request, env)
           : path.pathname === '/api/market/icon'

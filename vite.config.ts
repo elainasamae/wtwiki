@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { localizedPages } from './tools/localized-pages';
+import { liveModelsPage, localShotFile } from './tools/live-models-page';
 
 // Every folder in pages/ is the page at the same address: pages/tree/index.html is /tree/.
 const pages = [
@@ -126,6 +127,13 @@ function onlineApi(): ProxyOptions {
   };
 }
 
+/** The site's API and statistics, and the model files that are not in Data/. */
+const onlineSite = (): Record<string, ProxyOptions> => ({
+  '/api/': onlineApi(),
+  '/stats/': onlineApi(),
+  '/shot/': { ...onlineApi(), bypass: (request) => localShotFile(request.url) },
+});
+
 /** Inline the tiny legacy-domain redirect script and version vehicle-names.css for immutable caching. */
 function pageSpeedPlugin(): Plugin {
   const inlineRedirect = readFileSync(resolve('Data/legacy-redirect.js'), 'utf8')
@@ -136,9 +144,9 @@ function pageSpeedPlugin(): Plugin {
     .digest('hex')
     .slice(0, 8);
   // Use the current catalogue. Never pin a release-specific asset name in the page source.
-  const models = JSON.parse(readFileSync(resolve('Data/shot/exterior/index.json'), 'utf8'));
-  const targets = JSON.parse(readFileSync(resolve('Data/shot/targets.json'), 'utf8')).targets.filter(modern);
-  const attackers = JSON.parse(readFileSync(resolve('Data/shot/attackers.json'), 'utf8')).attackers.filter(modern);
+  const models = JSON.parse(readFileSync(resolve('src/shot/exterior-models.json'), 'utf8'));
+  const targets = JSON.parse(readFileSync(resolve('Data/shot/rollback-20261111/targets.json'), 'utf8')).targets.filter(modern);
+  const attackers = JSON.parse(readFileSync(resolve('Data/shot/rollback-20261111/attackers.json'), 'utf8')).attackers.filter(modern);
   const { id: groundId } = resolveVehicle(targets, '', DEFAULT_TARGET, models);
   const { id: attackerId } = resolveVehicle(attackers, '', DEFAULT_ATTACKER);
   if (groundId !== DEFAULT_TARGET || attackerId !== DEFAULT_ATTACKER) {
@@ -151,7 +159,8 @@ function pageSpeedPlugin(): Plugin {
     transformIndexHtml(html, ctx) {
       const route = ctx.path.replace(/^\/(?:en\/)?/, '').replace(/(?:^|\/)index\.html$/, '');
       const early = entryPreloads(route || 'home', route === 'models' && groundFile
-        ? { id: groundId, model: '/shot/exterior/' + groundFile } : {});
+        ? { id: groundId, model: '/shot/exterior/' + groundFile }
+        : route === 'winrates' ? { interval: true } : {});
       return html
         .replace(/<meta charset="[^"]+"\s*\/?>/i, tag => tag + early)
         .replace(
@@ -190,6 +199,7 @@ export default defineConfig({
       },
     },
     localizedPages(),
+    liveModelsPage(),
     {
       name: 'copy-third-party-notices',
       apply: 'build',
@@ -230,7 +240,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.WT_LOCAL_PORT || 5173),
     strictPort: true,
-    proxy: { '/api/': onlineApi(), '/stats/': onlineApi() },
+    proxy: onlineSite(),
     fs: {
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/artifacts/**'],
     },
@@ -239,6 +249,6 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4173,
     strictPort: true,
-    proxy: { '/api/': onlineApi(), '/stats/': onlineApi() },
+    proxy: onlineSite(),
   },
 });

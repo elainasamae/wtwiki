@@ -13,18 +13,26 @@ export interface Shell {
 export type ModuleState = 'ok' | 'damaged' | 'destroyed';
 export interface ModuleResult { state: ModuleState; damage: number; detonated?: boolean; fire?: boolean }
 /** `aim` is the line of fire the shell would have kept without the reactive armour's deflection (display only). */
-export interface Segment { from: Vec3; to: Vec3; kind: 'shell' | 'penetrator' | 'spall' | 'jet' | 'fragment' | 'ricochet' | 'aim' }
+export interface Segment { from: Vec3; to: Vec3; kind: 'shell' | 'penetrator' | 'spall' | 'jet' | 'fragment' | 'ricochet' | 'aim';
+  /** Wear of the penetrator: [metres from the hit, share of penetration left], and the most of its length it can lose. */
+  er?: [number, number][]; erCap?: number }
 export type Verdict = 'destroyed' | 'knockedOut' | 'damaged' | 'noEffect';
 export interface ShotResult {
   outcome: 'miss' | 'ricochet' | 'noPen' | 'pen';
   hit?: { plate: string; zone: Zone; point: Vec3; angle: number; armor: number; pen: number; margin: number; measured?: boolean;
+    /** Penetration before the shot-to-shot spread, and that spread (±). */
+    base?: number; disp?: number;
     /** Reactive armour on the way in: the block that went off, where, and how far it turned a long rod (degrees). */
     era?: { name: string; value: number; part?: string; point?: Vec3; deflection?: number } };
   segments: Segment[]; explosions: { center: Vec3; radius: number }[];
   /** Overpressure: where the shock wave harmed crew and its full-damage radius. */
   pressure?: { center: Vec3; radius: number }[];
   modules: Record<string, ModuleResult>; verdict: Verdict; summary: string; log: string[];
-  crewKilled: number; crewTotal: number; ammoDetonated: boolean; fire: boolean;
+  crewKilled: number; crewTotal: number; ammoDetonated: boolean; fire: boolean; fuelExploded?: boolean;
+  /** Damaged parts that belong to none of the layout's modules. */
+  extra?: { id: string; label: string; state: ModuleState; fire: boolean }[];
+  /** Where the core broke up. */
+  broke?: Vec3;
   /** Simulated on the game's damage model with its tables (src/shot/engine.ts). */
   game?: boolean;
 }
@@ -37,6 +45,8 @@ export const FAMILY_LABELS: Record<Family, string> = {
 export function shellKindLabel(shell: Pick<Shell, 'family' | 'type'>) {
   if (shell.type === 'ATGM-HE') return '高爆战斗部反坦克导弹';
   if (shell.type === 'ATGM-VT') return '近炸引信反坦克导弹';
+  if (shell.type === 'SAM') return '地对空导弹';
+  if (shell.type === 'R') return '火箭弹';
   return /^ATGM/.test(shell.type) ? '反坦克导弹' : FAMILY_LABELS[shell.family];
 }
 const KINETIC: Family[] = ['apfsds', 'apds', 'apcr', 'ap', 'aphe'];

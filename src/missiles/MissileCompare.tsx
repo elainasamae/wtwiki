@@ -2,7 +2,7 @@ import { labelRows } from '../shared/tablet';
 import { uiText } from '../shared/site-language';
 import { flightColor } from './comparison';
 import { guidance, type Missile } from './physics';
-import { burnText, missileParameters, resistances, speedText, type Resistance } from './parameters';
+import { missileParameters, resistances, type MissileParameters, type Resistance } from './parameters';
 
 const names: Record<Exclude<Resistance['kind'], 'gate'>, string> = {
   band: '波段拒绝',
@@ -16,8 +16,22 @@ const names: Record<Exclude<Resistance['kind'], 'gate'>, string> = {
 const resistanceText = (item: Resistance) =>
   item.kind === 'gate' ? `${uiText('跟踪门')} ${uiText(`${item.gate}°`)} / ${uiText('视场')} ${uiText(`${item.fov}°`)}` : uiText(names[item.kind]);
 
-const amount = (value: number | undefined, unit: string, digits = 1) =>
-  value === undefined ? '—' : `${value.toLocaleString('en-US', { maximumFractionDigits: digits })} ${unit}`;
+// Keep SI unit symbols outside uiText() so localized pages (e.g. Russian) use consistent SI symbols across form and tables.
+const siNumber = (value: number, digits = 1) =>
+  uiText(value.toLocaleString('en-US', { maximumFractionDigits: digits }));
+
+const siAmount = (value: number | undefined, unit: string, digits = 1) =>
+  value === undefined ? '—' : `${siNumber(value, digits)}\u00a0${unit}`;
+
+const siSpeed = ({ mach, speed }: MissileParameters) =>
+  mach ? `Mach\u00a0${siNumber(mach, 2)}` : speed ? `${siNumber(Math.round(speed), 0)}\u00a0m/s` : '—';
+
+const siBurn = (burn: number[]) => {
+  if (!burn.length) return '—';
+  const total = Number(burn.reduce((sum, time) => sum + time, 0).toFixed(2));
+  const totalText = `${siNumber(total, 2)}\u00a0s`;
+  return burn.length > 1 ? `${totalText} (${burn.map((time) => `${siNumber(time, 2)}\u00a0s`).join(' + ')})` : totalText;
+};
 
 interface Props {
   missiles: Missile[];
@@ -40,7 +54,7 @@ export function MissileCompare({ missiles, slots, nameOf, pointing }: Props) {
   const most = { overload: best((f) => f.overload), range: best((f) => f.range),
     // Some cards have no Mach limit but m/s: the two are not compared.
     mach: rows.some(({ facts }) => facts.speed) ? undefined : best((f) => f.mach) };
-  const cell = (text: string, top: boolean) => (top ? <b>{uiText(text)}</b> : uiText(text));
+  const cell = (text: string, top: boolean) => (top ? <b>{text}</b> : text);
   return (
     <div className="glass telemetry missile-compare">
       <div className="panel-heading">
@@ -71,14 +85,14 @@ export function MissileCompare({ missiles, slots, nameOf, pointing }: Props) {
                   {nameOf(missile)}
                 </th>
                 <td>{uiText(guidance(missile))}</td>
-                <td>{cell(amount(facts.overload, 'G'), !!facts.overload && facts.overload === most.overload)}</td>
-                <td>{cell(speedText(facts), !!facts.mach && facts.mach === most.mach)}</td>
-                <td>{cell(amount(facts.range && facts.range / 1000, 'km'), !!facts.range && facts.range === most.range)}</td>
-                <td>{uiText(burnText(facts.burn))}</td>
-                <td>{uiText(amount(facts.mass, 'kg'))}</td>
-                <td>{uiText(amount(facts.explosive, 'kg', 2))}</td>
-                <td>{uiText(facts.fuseRadius ? amount(facts.fuseRadius, 'm') : facts.fuse ? '有' : '无')}</td>
-                <td>{resistances(missile.rocket).map(resistanceText).join(' · ') || '—'}</td>
+                <td className="mc-num">{cell(siAmount(facts.overload, 'G'), !!facts.overload && facts.overload === most.overload)}</td>
+                <td className="mc-num">{cell(siSpeed(facts), !!facts.mach && facts.mach === most.mach)}</td>
+                <td className="mc-num">{cell(siAmount(facts.range && facts.range / 1000, 'km'), !!facts.range && facts.range === most.range)}</td>
+                <td className="mc-burn">{siBurn(facts.burn)}</td>
+                <td className="mc-num">{siAmount(facts.mass, 'kg')}</td>
+                <td className="mc-num">{siAmount(facts.explosive, 'kg', 2)}</td>
+                <td className="mc-num">{facts.fuseRadius ? siAmount(facts.fuseRadius, 'm') : uiText(facts.fuse ? '有' : '无')}</td>
+                <td className="mc-resist">{resistances(missile.rocket).map(resistanceText).join(' · ') || '—'}</td>
               </tr>
             ))}
           </tbody>

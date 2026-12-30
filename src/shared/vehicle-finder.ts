@@ -3,11 +3,49 @@ import { vehicleMatcher } from './nicknames';
 import { battleRatingLabel } from '../tree/battleRatings';
 import type { Mode, Vehicle } from '../tree/types';
 import { readVehicleDetail } from '../tree/detailData';
+import { chineseSite, siteLanguage, uiText, type SiteLanguage } from './site-language';
 
 declare const VEHICLE_FINDER_INDEX: string;
 type Entry = [string,string,string,string,string,string,string,string,string];
-const cn = () => /^zh/.test(document.documentElement.lang);
-const tr = (a:string,b:string) => cn() ? a : b;
+const cn = () => chineseSite || /^zh/.test(document.documentElement.lang);
+const SEARCH_PLACEHOLDER: Record<SiteLanguage, string> = {
+  zh: '搜索全站载具，支持中文名、绰号和 ID',
+  'zh-TW': '搜尋全站載具，支援中文名、綽號與 ID',
+  en: 'Find a vehicle by name, nickname or ID',
+  ru: 'Поиск техники по названию, прозвищу или ID',
+  de: 'Fahrzeug nach Name, Spitzname oder ID suchen',
+  fr: 'Rechercher un véhicule par nom, surnom ou ID',
+  es: 'Buscar un vehículo por nombre, apodo o ID',
+  pt: 'Buscar um veículo por nome, apelido ou ID',
+  pl: 'Szukaj pojazdu po nazwie, pseudonimie lub ID',
+  ja: '名称・愛称・ID で兵器を検索',
+  ko: '이름, 별명 또는 ID로 차량 검색',
+};
+const OTHER_PLACEHOLDER: Record<SiteLanguage, string> = {
+  zh: '搜索另一辆载具',
+  'zh-TW': '搜尋另一輛載具',
+  en: 'Find the other vehicle',
+  ru: 'Найти другую технику',
+  de: 'Zweites Fahrzeug suchen',
+  fr: 'Rechercher un autre véhicule',
+  es: 'Buscar otro vehículo',
+  pt: 'Buscar outro veículo',
+  pl: 'Znajdź drugi pojazd',
+  ja: '比較する兵器を検索',
+  ko: '비교할 차량 검색',
+};
+const tr = (a: string, b: string) => {
+  if (siteLanguage === 'zh') return a;
+  const translated = uiText(a);
+  return translated !== a ? translated : (cn() ? a : b);
+};
+const searchPlaceholder = (choose: boolean) => {
+  const key = choose ? '搜索另一辆载具' : '搜索全站载具，支持中文名、绰号和 ID';
+  const translated = uiText(key);
+  if (siteLanguage === 'zh') return key;
+  if (translated !== key) return translated;
+  return (choose ? OTHER_PLACEHOLDER : SEARCH_PLACEHOLDER)[siteLanguage] ?? (choose ? OTHER_PLACEHOLDER.en : SEARCH_PLACEHOLDER.en);
+};
 const label = (v:Entry) => v[cn()?3:4];
 const nation = (v:Entry) => v[cn()?5:6];
 const cache = new Map<string, Promise<any>>();
@@ -38,8 +76,11 @@ function href(v:Entry,mode='rb'){
 function picker(root:HTMLElement,choose?:(v:Entry)=>void,exclude=''){
   root.classList.add('vf-picker');
   const input=node('input'),list=node('div','vf-list'),status=node('div','vf-status');
-  input.type='search';input.autocomplete='off';input.placeholder=choose?tr('搜索另一辆载具','Find the other vehicle'):tr('搜索全站载具，支持中文名、绰号和 ID','Find a vehicle by name, nickname or ID');
-  input.setAttribute('aria-label',input.placeholder);status.setAttribute('role','status');
+  input.type='search';input.autocomplete='off';
+  const syncPlaceholder=()=>{input.placeholder=searchPlaceholder(!!choose);input.setAttribute('aria-label',input.placeholder);};
+  syncPlaceholder();
+  window.addEventListener('wt-site-texts',syncPlaceholder);
+  status.setAttribute('role','status');
   const icon=node('span','vf-magnifier');icon.setAttribute('aria-hidden','true');
   root.append(icon,input,list);list.hidden=true;
   let generation=0,active=-1;

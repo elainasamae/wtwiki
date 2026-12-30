@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { searchTree } from './tree-helper';
 
 async function openJh7a(page: Page) {
   await page.goto('/tree/');
   await page.getByRole('button', { name: /中国/ }).click();
   await page.getByRole('button', { name: '空军', exact: true }).click();
-  await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill('jh_7a');
+  await searchTree(page, 'jh_7a');
   await page.locator('[data-vehicle-id="jh_7a"]').getByRole('button', { name: /查看 .* 详情/ }).click();
   await page.getByRole('tab', { name: '改装件', exact: true }).click();
   await expect(page.locator('.mod-grid [data-mod-id="cn_ls_laser"]')).toBeVisible();

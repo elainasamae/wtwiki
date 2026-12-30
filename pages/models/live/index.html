@@ -1,0 +1,132 @@
+<!doctype html>
+<html data-wt-model-lang="true" lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" /><link rel="preconnect" href="https://chat.wtwiki.pw"><!--wt-speed-v1-->
+    <script>
+      (() => {
+        try {
+          if (/bot|crawl|spider|slurp|preview|facebookexternalhit/i.test(navigator.userAgent)) return;
+          const prefixes = {"zh":"","zh-TW":"/zh-tw","en":"/en","ru":"/ru","de":"/de","fr":"/fr","es":"/es","pt":"/pt","pl":"/pl","ja":"/ja","ko":"/ko"};
+          const known = (value) => typeof value === 'string' && Object.hasOwn(prefixes, value);
+          let language = new URL(location.href).searchParams.get('lang');
+          if (!known(language) && language !== 'auto') {
+            try { language = localStorage.getItem('wt-site-language'); } catch { language = null; }
+          }
+          if (!known(language)) {
+            language = 'en';
+            for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+              const parts = String(tag).toLowerCase().split(/[-_]/);
+              const match = parts[0] === 'zh'
+                ? (parts.some((part) => ['tw', 'hk', 'mo', 'hant'].includes(part)) ? 'zh-TW' : 'zh')
+                : parts[0];
+              if (known(match)) { language = match; break; }
+            }
+          }
+          if (language !== 'zh') { window.wtLeaving = true; location.replace(prefixes[language] + location.pathname + location.search + location.hash); }
+        } catch {}
+      })();
+    </script><script>(()=>{if(window.wtLeaving)return;const list=[];if(!/[?&]kind=(aviation|helicopter)/.test(location.search))list.push("/shot/rollback-20261111/targets.json","/shot/rollback-20261111/attackers.json","/shot/rollback-20261111/damage-model.json","/shot/rollback-20261111/geometry/index.json");
+(function start(page, options) {
+  const query = new URLSearchParams(location.search);
+  const hint = (url, low = false) => {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'fetch';
+    link.crossOrigin = 'anonymous';
+    if (low) link.fetchPriority = 'low';
+    link.href = url;
+    document.head.appendChild(link);
+  };
+  if (page === 'winrates') {
+    const params = new URLSearchParams();
+    if (options.interval) params.set('interval', '1');
+    if (query.get('view') === 'air') params.set('mode', 'air');
+    const month = query.get('month');
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) params.set('month', month);
+    hint('/stats/nation-winrates.json' + (params.size ? '?' + params : ''));
+  } else if (page === 'gamedata') {
+    const value = query.get('dataset');
+    const dataset = ['vehicles', 'era'].includes(value) ? value : 'ammunition';
+    hint('/datamine/' + dataset + '/index.json');
+    hint('/vehicle-names-zh.json');
+  } else {
+    if (navigator.connection?.saveData) return;
+    if (page === 'paint') {
+      if (query.get('vehicle') && query.get('vehicle') !== 'ussr_2s38') return;
+    } else {
+      const kind = query.get('kind');
+      if (kind === 'aviation' || kind === 'helicopter') {
+        hint('/shot/aircraft/index.json');
+        return;
+      }
+      if (query.get('t') && query.get('t') !== options.id) return;
+    }
+    if (options.model) hint(options.model);
+    for (const path of options.textures ?? []) hint(path, true);
+  }
+})(...["models",{"id":"sw_leopard_2a6nl","model":"/shot/exterior/leopard_2a6_nl_fr-a4f1fec27d8a.glb"}]);for(const href of list)document.head.append(Object.assign(document.createElement("link"),{rel:"preload",as:"fetch",crossOrigin:"anonymous",href}))})()</script>
+    <script>location.hostname==='wt.goceu.chatgpt.site'&&location.replace('https://wtwikiapp.com'+location.pathname+location.search+location.hash)</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1318" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235777ef'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 4v6M16 22v6M4 16h6M22 16h6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.6' fill='white'/%3E%3C/svg%3E"
+    />
+    <meta name="description" content="按国家浏览战争雷霆的地面车辆、飞机和直升机，旋转查看三维模型，预览飞机和直升机的自定义挂载。" />
+    <title>战争雷霆载具模型 | WTWIKI</title>
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          preference = localStorage.getItem('wt-theme') || (localStorage.setItem('wt-theme', 'light'), 'light');
+        } catch {}
+        const theme =
+          preference === 'dark' ||
+          (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark'
+            : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#e9ebe4');
+      })();
+    </script>
+    <link rel="canonical" href="https://wtwikiapp.com/models/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WTWIKI 战雷中文工具站" />
+    <meta property="og:title" content="战争雷霆载具模型 | WTWIKI" />
+    <meta property="og:description" content="按国家浏览战争雷霆的地面车辆、飞机和直升机，旋转查看三维模型，预览飞机和直升机的自定义挂载。" />
+    <meta property="og:url" content="https://wtwikiapp.com/models/" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"战争雷霆载具模型 | WTWIKI","url":"https://wtwikiapp.com/models/","description":"按国家浏览战争雷霆的地面车辆、飞机和直升机，旋转查看三维模型，预览飞机和直升机的自定义挂载。","keywords":["战争雷霆载具模型","战雷三维模型","地面车辆","飞机","直升机","自定义挂载"],"inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","@id":"https://wtwikiapp.com/#website","name":"WTWIKI 战雷中文工具站","url":"https://wtwikiapp.com/"}}</script>
+    <script type="importmap">{"imports":{"/assets/wt-locales-Cg9d9krT.js":"/assets/wt-shell-translated-7bb7d40931f49faa.js"}}</script><link rel="modulepreload" crossorigin href="/assets/wt-shot-art-e103535cdb54b221.js">
+    <script type="module" crossorigin src="/assets/wt-model-art-e02b6dd6a0d8d9b7.js"></script><link rel="modulepreload" crossorigin href="/assets/wt-shell-translated-7bb7d40931f49faa.js">
+    <link rel="modulepreload" crossorigin href="/assets/SiteHeader-4JdmXRob-6dacdaea1a8edab9.js">
+    <link rel="modulepreload" crossorigin href="/assets/chevron-down-CfwntxyU-dcfa283d606a6e72.js">
+    <link rel="modulepreload" crossorigin href="/assets/shield-check-DeB1uLjt-d429b613ab51c372.js">
+    <link rel="modulepreload" crossorigin href="/assets/play-DVM-DT0m-6f1ce9e8815bf82a.js">
+    <link rel="modulepreload" crossorigin href="/assets/rotate-ccw-MUD0MNYp-1cafed172afb37fe.js">
+    <link rel="stylesheet" crossorigin href="/assets/SiteHeader-BivtH0jj.css">
+    <link rel="stylesheet" crossorigin href="/assets/penetration-ConSA9qv.css">
+    <link rel="stylesheet" href="/fonts/vehicle-names.css?v=c3dd3c41dbb4" />
+    <link rel="alternate" hreflang="zh-CN" href="https://wtwikiapp.com/models/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://wtwikiapp.com/zh-tw/models/" />
+    <link rel="alternate" hreflang="en" href="https://wtwikiapp.com/en/models/" />
+    <link rel="alternate" hreflang="ru" href="https://wtwikiapp.com/ru/models/" />
+    <link rel="alternate" hreflang="de" href="https://wtwikiapp.com/de/models/" />
+    <link rel="alternate" hreflang="fr" href="https://wtwikiapp.com/fr/models/" />
+    <link rel="alternate" hreflang="es" href="https://wtwikiapp.com/es/models/" />
+    <link rel="alternate" hreflang="pt-BR" href="https://wtwikiapp.com/pt/models/" />
+    <link rel="alternate" hreflang="pl" href="https://wtwikiapp.com/pl/models/" />
+    <link rel="alternate" hreflang="ja" href="https://wtwikiapp.com/ja/models/" />
+    <link rel="alternate" hreflang="ko" href="https://wtwikiapp.com/ko/models/" />
+    <link rel="stylesheet" href="/assets/wt-language-a7f94a366b0e.css">
+    <link rel="stylesheet" href="/assets/wt-controls-1c4a278c863a6ab0.css">
+    <script defer src="/assets/wt-controls-2a96720d8023c119.js"></script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><script>try{if(localStorage.getItem('wt-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed';localStorage.removeItem('wt-vehicle-name-language');const s=JSON.parse(localStorage.getItem('wt-settings')||'{}');if('chinese'in s){delete s.chinese;localStorage.setItem('wt-settings',JSON.stringify(s))}}catch{}</script><script defer src="/assets/wt-nav-mio-3d86ef7c86ff34e8.js"></script><script defer src="/assets/wt-glass-5cf8003bbdfee430.js"></script><link rel="stylesheet" href="/assets/wt-workbench-0a325a534bc26244.css"><link rel="stylesheet" href="/assets/wt-ia-enhance-3fb588a223e41843.css"><script defer src="/assets/wt-ia-enhance-3261952321f234a6.js"></script><style id="wt-models-cleanup">.wt-ia-note-bar,.wt-paint-entry{display:none!important}</style></head>
+  <body>
+    <div id="root"><main><h1>战争雷霆载具模型</h1><p>按国家浏览战争雷霆的地面车辆、飞机和直升机，旋转查看三维模型，预览飞机和直升机的自定义挂载。</p><nav aria-label="功能入口"><ul><li><a href="/">战争雷霆中文工具站</a></li><li><a href="/tree/">战争雷霆科技树与研发规划</a></li><li><a href="/replays/">战争雷霆玩家战绩与战斗回放查询</a></li><li><a href="/missiles/">战争雷霆导弹弹道计算与对比</a></li><li><a href="/missiles/3d/">战争雷霆三维导弹弹道模拟</a></li><li><a href="/models/">战争雷霆载具模型</a></li><li><a href="/blacklist/">战争雷霆 UID 黑名单查询</a></li><li><a href="/gamedata/">战争雷霆弹药拆包数据查询</a></li></ul></nav><nav aria-label="网站语言"><ul><li><a href="/zh-tw/models/" lang="zh-TW">繁體中文</a></li><li><a href="/en/models/" lang="en">English</a></li><li><a href="/ru/models/" lang="ru">Русский</a></li><li><a href="/de/models/" lang="de">Deutsch</a></li><li><a href="/fr/models/" lang="fr">Français</a></li><li><a href="/es/models/" lang="es">Español</a></li><li><a href="/pt/models/" lang="pt-BR">Português</a></li><li><a href="/pl/models/" lang="pl">Polski</a></li><li><a href="/ja/models/" lang="ja">日本語</a></li><li><a href="/ko/models/" lang="ko">한국어</a></li></ul></nav><p>本站为社区工具站，与游戏官方无隶属关系。交互工具需要启用 JavaScript。</p></main></div>
+  </body>
+</html>

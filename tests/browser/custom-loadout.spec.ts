@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { searchTree } from './tree-helper';
 import type { CustomLoadoutData, CustomLoadoutOption, CustomLoadoutSlot } from '../../src/tree/customLoadoutTypes';
 
 test.beforeEach(async ({ page }) => {
@@ -40,7 +41,7 @@ async function openEditor(page: Page, id: string, chinese = false) {
   await page.getByRole('navigation', { name: '国家选择' })
     .getByRole('button', { name: chinese ? /^中国/ : /^美国/ }).click();
   await page.getByRole('button', { name: '空军', exact: true }).click();
-  await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill(id);
+  await searchTree(page, id);
   const card = page.locator(`[data-vehicle-id="${id}"]`);
   if (await card.count() === 0) {
     const group = page.getByRole('button', { name: /展开 .*载具组/ }).first();

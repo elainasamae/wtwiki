@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Inter, 'Segoe UI', 'Microsoft YaHei', sans-serif; }
 .feedback-page { max-width: 720px; margin: 0 auto; padding: clamp(28px, 6vw, 64px) 16px; color: var(--text); }
-.feedback-page h1 { font-size: clamp(25px, 4vw, 32px); margin: 0 0 20px; }
+.feedback-page h1 { font-size: 25px; line-height: 1.35; margin: 0 0 20px; }
 .feedback-panel { padding: clamp(18px, 4vw, 32px); border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-lg); }
 .feedback-panel label { font-size: 18px; font-weight: 600; }
 .feedback-panel p { margin: 8px 0 18px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }

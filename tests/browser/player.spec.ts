@@ -44,7 +44,7 @@ for (const mobile of [false, true])
     });
     await page.goto('/player/');
     // Phones keep the site links in the collapsed menu.
-    if (!mobile) await expect(page.getByRole('link', { name: '玩家数据' }).first()).toHaveAttribute('aria-current', 'page');
+    if (!mobile) await expect(page.locator('.site-header-nav [aria-current="page"]')).toHaveText('战斗回放');
     await page.getByLabel('玩家昵称').fill('popPower');
     await page.getByRole('button', { name: '查询', exact: true }).click();
     await expect(page).toHaveURL(/\/player\/\?nickname=popPower/);
@@ -77,6 +77,23 @@ for (const mobile of [false, true])
     expect(parsed).toBe(0);
     expect(errors).toEqual([]);
   });
+
+test('the battle replays and the player statistics are two tabs of one menu entry', async ({ page }) => {
+  await page.route('**/api/replays?**', (route) => route.fulfill({ json: { nickname: 'nobody', total: 0, since: null, battles: [], items: [] } }));
+  await page.goto('/replays/');
+  const tabs = page.locator('.wt-ia-tabs'), marked = page.locator('.site-header-nav [aria-current="page"]');
+  await expect(marked).toHaveText('战斗回放');
+  await tabs.getByText('玩家统计', { exact: true }).click();
+  await expect(page).toHaveURL(/\/player\/$/);
+  await expect(page.getByRole('heading', { name: '玩家统计', level: 1 })).toBeVisible();
+  await expect(marked).toHaveText('战斗回放');
+  // The same address opened directly shows the same page.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '玩家统计', level: 1 })).toBeVisible();
+  await tabs.getByText('单局回放', { exact: true }).click();
+  await expect(page).toHaveURL(/\/replays\/$/);
+  await expect(page.getByRole('heading', { name: '玩家近期回放', level: 1 })).toBeVisible();
+});
 
 test('an unknown player shows that the site has no battles yet', async ({ page }) => {
   await page.route('**/api/replays?**', (route) =>

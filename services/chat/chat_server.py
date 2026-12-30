@@ -4152,8 +4152,8 @@ _RANK_FEATURES = ((r'(?:手动|人工)(?:装(?:弹|填))|(?:没有?|无|不带)�
                   (r'(?:有|带|挂|装有|配备)?(?:爆炸)?反应装甲|(?:有|带)?爆反|(?:with )?(?:\bera\b|(?:explosive )?reactive armou?r)','ERA','有爆炸反应装甲','with ERA'))
 # The site knows the game's figures only.
 _RANK_REAL = r'现实(?:世界|生活)?(?:中|里)?|真实(?:世界|历史)?(?:中|里|上)?|世界(?:上|范围)?|全球|历史上|人类|in real life|\birl\b|(?:in the )?real[- ]world|\bin (?:the world|history)\b|\bon earth\b|\bworld(?:.s)?\b'
-_RANK_FILLER = re.compile(r'战争雷霆|战雷|游戏|请问|帮我|帮忙|给我|告诉我?|我?想知道|想问|列(?:一下|出来?|个)?|看(?:看|一下)?|查(?:一下|询|看)?|找(?:一下|出)?|说(?:一下|说)?|全(?:游戏|部|服)?|所有|目前|现在|当前|如今|版本|整个|'
-                          r'哪(?:一|几|些)?(?:辆|个|些|款|架|艘|种|台|位|门|条)?|谁|什么|啥|多(?:少|厚|快|大|高|重|长|久|远|深|贵)|分别|各自|具体|到底|究竟|应该|属于|叫(?:做|什么)?|名字|型号|载具|一(?:辆|个|款|架|艘|下|门|台)|不同|各种|各类|每种|每类|'
+_RANK_FILLER = re.compile(r'战争雷霆|战雷|游戏|请问|帮我|帮忙|给我|告诉我?|我?想知道|想问|列(?:一下|出来?|个?对比|个)?|做个?对比|对比一下|比较一下|对比|看(?:看|一下)?|查(?:一下|询|看)?|找(?:一下|出)?|说(?:一下|说)?|全(?:游戏|部|服)?|所有|目前|现在|当前|如今|版本|整个|'
+                          r'哪(?:一|几|些)?(?:辆|个|些|款|架|艘|种|台|位|门|条)?|谁|什么|啥|(?:分别|各自|都)?(?:是|为)多少|分别是|各自是|都是|多(?:少|厚|快|大|高|重|长|久|远|深|贵)|分别|各自|具体|到底|究竟|应该|属于|叫(?:做|什么)?|名字|型号|载具|一(?:辆|个|款|架|艘|下|门|台)|不同|各种|各类|每种|每类|'
                           r'中间|当中|之中|里面|其中|之间|之一|范围|模式|数据|数值|参数|情况|列表|名单|结果|方面|来说|而言|级别|性能|表现|水平|单论|按照?|根据|推荐|有没有|是不是|只看|只要|只算|仅|改成|换成|换|那么?|再|如果|要是|呢|'
                           r'[的了是在有没和与跟及或以把被对于从到让能会可要想吗么啊呀吧嘛哦这它们辆个款架艘台名位种条门前第几最更排单都又也还就才算比较最中里内上下跑开飞得会带用装有,，。?？!！;；:：、“”"\'()（）·~\-\s]|'
                           r"\b(?:the|an?|is|are|was|were|be|has|have|had|having|with|which|what(?:'s)?|who|whose|that|those|these|this|does|do|did|can|could|would|you|i|me|my|we|us|tell|show|give|list|names?|find|please|want|know|to|of|in|on|at|for|by|from|among|between|and|or|"
@@ -4599,6 +4599,7 @@ def _rank_parse(text,known=()):
     for words,*_ in _RANK_CLASSES:
         text=_rank_blank(text,words)
     text=_rank_kinds(text)[3]
+    text=_RANK_QUERY_END.sub(lambda m:'\0'*len(m[0]),text)
     left=_RANK_FILLER.sub(lambda m:' '*len(m[0]),text.replace('\0',' '))
     part['left'],part['said']=left,whole
     part['no']=_rank_no(text)
@@ -6386,12 +6387,14 @@ def _rank_lacks(text):
     return found,text
 
 
-_NO_LEFT = re.compile(r'(?:有没有|有无|是不是|能不能|会不会|可不可以|是否|不同|差不多|没关系|不知道|无所谓|不错)|((?:不|没|无|非|除|未|别)[^\s\0，,。?？]{0,4}|\b(?:without|no|not|except|non|cannot|excluding|other than|lack\w*|(?:do|does|ca|wo)n.?t)\b(?:[ -][a-z]+)?)')
+_RANK_QUERY_END = re.compile(r'(?:(?:分别|各自|都)?(?:是|为)多少|分别是|各自是|都是|为多少|是多少|列个?对比|做个?对比|对比一下|比较一下)[？?。!！\s]*')
+_NO_LEFT = re.compile(r'(?:有没有|有无|是不是|能不能|会不会|可不可以|是否|不同|差不多|没关系|不知道|无所谓|不错|分别|区别|差别|特别|级别|类别|系别|辨别|识别|个别|非常|并非|无论|不论|不管)|((?:不|没|无|非|除|未|别)[^\s\0，,。?？]{0,4}|\b(?:without|no|not|except|non|cannot|excluding|other than|lack\w*|(?:do|does|ca|wo)n.?t)\b(?:[ -][a-z]+)?)')
 
 
 def _rank_no(text):
     """A no that no condition has taken up, so that it is not passed over in silence."""
-    return next((m[1].strip() for m in _NO_LEFT.finditer(text.replace('\0',' ')) if m[1]),None)
+    cleaned = _RANK_QUERY_END.sub(' ', text.replace('\0',' '))
+    return next((m[1].strip() for m in _NO_LEFT.finditer(cleaned) if m[1]),None)
 
 
 def _advice_lead(given,zh):

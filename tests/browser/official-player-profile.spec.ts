@@ -86,10 +86,11 @@ for (const failure of ['unavailable', 'case-mismatch', 'empty']) {
       json: failure === 'case-mismatch' ? profile('pilot') : { status: failure === 'empty' ? 'available' : 'unavailable', profile: null, error: 'temporary' },
     }));
     await open(page, '/replays/', 'Pilot');
-    const card = page.getByRole('region', { name: '官网公开资料' });
-    await expect(card).toContainText('官网资料暂不可用');
-    await expect(card).not.toContainText('不存在');
-    await expect(card.getByRole('link', { name: '查看官网' })).toBeVisible();
+    // No card and no message, only the link to the official page.
+    const link = page.locator('.official-profile-link');
+    await expect(link.getByRole('link', { name: '查看官网' })).toHaveAttribute('href', /nick=Pilot$/);
+    await expect(page.locator('.official-profile')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('不存在');
     await expect(page.locator('.replay-card')).toHaveCount(1);
   });
 }

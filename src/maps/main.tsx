@@ -275,19 +275,27 @@ function MapsPage() {
   }
 
   const term = searchKey(query);
-  const ranges = useMemo(() => new Map(data?.maps.map((m) => {
+  const ranges = useMemo(() => new Map<string, { label: string; source: string; title: string; muted: boolean }>(data?.maps.map((m): [string, { label: string; source: string; title: string; muted: boolean }] => {
     const range = mapRange(gameRatings ?? null, ratings ?? null, m, difficulty);
-    if (!range) return [m.id, undefined] as const;
-    const source = range.source === 'game' ? '游戏内地图偏好' : `近 ${ratings!.window_days} 天 · ${range.n} 场回放`;
-    return [m.id, { label: formatRange(range), source, title: `${DIFFICULTY_LABELS[difficulty]}对局权重 · ${source}` }] as const;
+    if (range) {
+      const source = range.source === 'game' ? '游戏内地图偏好' : `近 ${ratings!.window_days} 天 · ${range.n} 场回放`;
+      return [m.id, { label: `BR ${formatRange(range)}`, source, title: `${DIFFICULTY_LABELS[difficulty]}对局权重 · ${source}`, muted: false }];
+    }
+    if (ratings === undefined || gameRatings === undefined) {
+      return [m.id, { label: '加载中', source: '正在加载权重数据…', title: '正在加载权重数据…', muted: true }];
+    }
+    if (!ratings || (!gameRatings && difficulty === 'realistic')) {
+      return [m.id, { label: '暂不可用', source: '权重数据暂时无法加载', title: '权重数据暂时无法加载', muted: true }];
+    }
+    const obs = mapRating(ratings, m, difficulty);
+    const source = obs
+      ? `近 ${ratings.window_days} 天仅 ${obs.n} 场回放，满 ${MIN_RATING_SAMPLES} 场显示范围`
+      : `近 ${ratings.window_days} 天暂无该模式的回放样本`;
+    return [m.id, { label: '暂无样本', source, title: `${DIFFICULTY_LABELS[difficulty]}对局权重 · ${source}`, muted: true }];
   })), [data, gameRatings, ratings, difficulty]);
   const visible = data?.maps.filter((m) => accepts(ranges.get(m.id)?.label,brFilter) && (!term || [m.name.zh, m.name.en, m.id].some((name) => searchKey(name).includes(term)))) ?? [];
   const selectedRange = ranges.get(mapId);
-  const observations = map && mapRating(ratings ?? null, map, difficulty);
-  const rangeDetail = selectedRange?.source ?? (ratings === undefined || gameRatings === undefined ? '正在加载权重数据…'
-    : !ratings || (!gameRatings && difficulty === 'realistic') ? '权重数据暂时无法加载'
-    : observations ? `近 ${ratings.window_days} 天仅 ${observations.n} 场回放，满 ${MIN_RATING_SAMPLES} 场显示范围`
-    : `近 ${ratings.window_days} 天暂无该模式的回放样本`);
+  const rangeDetail = selectedRange?.source ?? '正在加载权重数据…';
   const neutral = variant?.captures.filter((c) => !c.team) ?? [];
   const spawnsOf = (team: number) => variant?.spawns.filter((s) => s.team === team) ?? [];
   // Nearest distance between the two teams' spawns: how soon contact can happen.
@@ -443,18 +451,20 @@ function MapsPage() {
           airError ? <div role="alert" className="maps-empty">{uiText(airError)}<button onClick={() => setAirAttempt(n => n + 1)}>{uiText("重试")}</button></div> : air ? <AirMaps data={air} ratings={airRatings} /> : <div role="status" className="maps-empty">{uiText("正在加载全真空战地图…")}</div>
         ) : error ? groundError : !data || !map || !mission || !variant || !level ? <div role="status" className="maps-empty">{uiText("正在加载地图数据…")}</div> : (
           <div className="maps-layout maps-ground-layout">
-            <aside className="maps-list" aria-label={uiText("地图列表")}>
-              <label className="maps-search">
-                <Search size={15} aria-hidden="true" />
-                <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-              <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
-                <option value="">{translate('全部权重','All BRs')}</option>
-                {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
-              </select>
-        <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => selectMap(data.maps.find((m) => m.id === e.target.value)!)}>
+            <aside className="maps-list" aria-label={uiText("地图列表")} data-searching={query.trim() ? 'true' : undefined}>
+              <div className="maps-list-controls">
+                <label className="maps-search">
+                  <Search size={15} aria-hidden="true" />
+                  <input type="search" placeholder={uiText("搜索地图…")} aria-label={uiText("搜索地图")} value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+                <select className="wt-br-pick" aria-label={translate('权重筛选','Filter by BR')} value={brFilter} onChange={e => setBrFilter(e.target.value)}>
+                  <option value="">{translate('全部权重','All BRs')}</option>
+                  {ratingSteps.map(r => <option key={r} value={r}>BR {r}</option>)}
+                </select>
+              </div>
+              <select className="maps-select" aria-label={uiText("选择地图")} value={map.id} onChange={(e) => selectMap(data.maps.find((m) => m.id === e.target.value)!)}>
                 {!visible.some(m=>m.id===map.id) && <option disabled value={map.id}>{translate(visible.length?"请选择地图":"无匹配地图",visible.length?"Select a map":"No matching maps")}</option>}
-            {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{uiText(ranges.get(m.id) && ` · ${ranges.get(m.id)!.label}`)}</option>)}
+                {visible.map((m) => <option key={m.id} value={m.id}>{localizedName(m.name)}{ranges.get(m.id) ? ` · ${uiText(ranges.get(m.id)!.label)}` : ''}</option>)}
               </select>
               <nav className="maps-items">
                 {visible.map((m) => (
@@ -504,7 +514,6 @@ function MapsPage() {
                         </label>
                       );
                     })}
-                    <span className="maps-hint">{uiText("滚轮或双击缩放")}<br />{uiText("拖动平移")}</span>
                   </div>
                 }
               >
@@ -513,13 +522,21 @@ function MapsPage() {
                   <TrackTimeline durationMs={tracks.durationMs} timeMs={timeMs} onTime={setTimeMs} marks={marks} />
                 )}
               </MapView>
+              <dl className="maps-facts map-rating">
+                <div><dt>{uiText(`${DIFFICULTY_LABELS[difficulty]}对局权重`)}</dt><dd><TextGroups text={(selectedRange && !selectedRange.muted ? uiText(selectedRange.label) + ' · ' : '') + uiText(rangeDetail)} /></dd></div>
+              </dl>
+              <ul className="maps-legend">
+                <li><i className="lg-capture" />{uiText("中立据点")}</li>
+                <li><i className="lg-team-1" />{uiText("队伍 1")}</li>
+                <li><i className="lg-team-2" />{uiText("队伍 2")}</li>
+                <li><i className="lg-outside" />{uiText("战场外")}</li>
+              </ul>
             </section>
 
             <section className="maps-panel" aria-label={uiText("地图信息")}>
               <h2>{localizedName(map.name)}</h2>
               <p className="maps-sub"><TextGroups text={`${uiText(labels[map.missions.indexOf(mission)])} · ${uiText(DIFFICULTY_LABELS[difficulty])}`} /></p>
               <dl className="maps-facts">
-                <div><dt>{uiText(`${DIFFICULTY_LABELS[difficulty]}对局权重`)}</dt><dd><TextGroups text={(selectedRange ? uiText(selectedRange.label) + ' · ' : '') + uiText(rangeDetail)} /></dd></div>
                 <div><dt>{uiText("战场范围")}</dt><dd><TextGroups text={`${Math.round(variant.area.w)} × ${Math.round(variant.area.h)}${uiText(" 米")}`} /></dd></div>
                 <div><dt>{uiText("网格边长")}</dt><dd><TextGroups text={(Math.round(variant.area.w / 10) === Math.round(variant.area.h / 10) ? `${Math.round(variant.area.w / 10)}` : `${Math.round(variant.area.w / 10)} × ${Math.round(variant.area.h / 10)}`) + uiText(" 米")} /></dd></div>
                 {spawnGap !== undefined && <div><dt>{uiText("双方出生点最近")}</dt><dd><TextGroups text={uiText((spawnGap / 1000).toFixed(2)) + uiText(" 公里")} /></dd></div>}
@@ -616,12 +633,6 @@ function MapsPage() {
                     <span>{uiText(spawnsOf(team).map((s) => gridCell(variant.area, s.x, s.z) ?? '战场外').join('、') || '—')}</span>
                   </li>
                 ))}
-              </ul>
-              <ul className="maps-legend">
-                <li><i className="lg-capture" />{uiText("中立据点")}</li>
-                <li><i className="lg-team-1" />{uiText("队伍 1")}</li>
-                <li><i className="lg-team-2" />{uiText("队伍 2")}</li>
-                <li><i className="lg-outside" />{uiText("战场外")}</li>
               </ul>
               <p className="maps-note">{uiText("战场范围、据点与出生点取自游戏任务文件（")}{uiText(data.source.version ? `版本 ${data.source.version}` : '拆包数据')}{closeUp(uiText("），与游戏内简报地图一致；匹配时实际出现哪些模式由服务器决定。 底图为游戏内战术地图，版权归 Gaijin Entertainment 所有。"))}</p>
             </section>

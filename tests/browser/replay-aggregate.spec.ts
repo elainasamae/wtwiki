@@ -91,7 +91,7 @@ for (const mobile of [false, true])
     await page.getByRole('button', { name: '查询战绩', exact: true }).click();
     const section = page.getByRole('region', { name: '整体载具统计' });
     await expect(section).toContainText('本次查询已计入 2 局');
-    await expect(section.locator('.replay-aggregate-totals')).toContainText('阵亡 2');
+    await expect(section.locator('.replay-aggregate-totals')).toContainText('死亡 2');
     await expect(section.locator('.replay-aggregate-totals')).toContainText('KD 2.50');
     // The per-vehicle table is collapsed until asked for.
     await expect(section.locator('table')).toHaveCount(0);
@@ -117,6 +117,29 @@ for (const mobile of [false, true])
       true,
     );
   });
+
+test('progress and conflicting results are separated even without failures', async ({ page }) => {
+  const result = fixture();
+  const detail = timeline('1').vehicleStats;
+  detail.vehicles[0].targets.fighter = 5;
+  Object.assign(result.battlePerformances[0], { vehicleStats: detail });
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  await page.route('**/api/replays?**', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('history')) return route.fulfill({ json: { battles: [] } });
+    const id = params.get('timeline');
+    if (id) await pending;
+    return route.fulfill({ json: id ? timeline(id) : result });
+  });
+  try {
+    await page.goto('/replays/?nickname=popPower');
+    await page.getByRole('button', { name: '查询战绩', exact: true }).click();
+    await expect(page.locator('.replay-aggregate-note[role=status]')).toContainText('正在解析 0 / 1 局 · 1 局事件与结算不一致');
+  } finally {
+    finish();
+  }
+});
 
 test('only query battles with a score count toward the aggregate', async ({ page }) => {
   const result = fixture();

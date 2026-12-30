@@ -268,11 +268,11 @@ test('sidebar ratings use each map’s own sampled mode even before its mission 
     {mode:'realistic',title:sinai.ratingTitles!.historical[0],min:3.3,max:15,n:790},
     {mode:'realistic',title:volok.ratingTitles!.arcade[0],min:1,max:5,n:3},
   ]};
-  assert.equal(airMapListRating(sinai,archive).label,'3.3–15.0');
+  assert.equal(airMapListRating(sinai,archive).label,'BR 3.3–15.0');
   assert.match(airMapListRating(sinai,archive).title,/历史.*790 场/);
   const arcadeOnly={...archive,missions:archive.missions.slice(0,1)};
   assert.match(airMapListRating(sinai,arcadeOnly).title,/街机.*15 场/);
-  assert.equal(airMapListRating(sinai,arcadeOnly).label,'2.7–14.0');
+  assert.equal(airMapListRating(sinai,arcadeOnly).label,'BR 2.7–14.0');
   assert.equal(airMapListRating(volok,archive).label,'暂无样本');
   assert.equal(airMapListRating(volok).label,'加载中');
   assert.equal(airMapListRating(volok,null).label,'暂不可用');

@@ -1,0 +1,14 @@
+.ammo-details { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12.5px; }
+.ammo-details summary { color: var(--text-secondary); font-weight: 600; cursor: pointer; user-select: none; }
+.ammo-section { margin-top: 8px; }
+.ammo-section h4 { margin: 8px 0 4px; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.ammo-rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; margin: 0; font-size: 12px; }
+.ammo-rows dt { color: var(--text-secondary); }
+.ammo-rows dd { margin: 0; text-align: right; font-weight: 600; word-break: break-word; }
+.ammo-line { margin: 4px 0; color: var(--text-secondary); font-size: 12px; }
+.ammo-table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 12px; }
+.ammo-table th, .ammo-table td { padding: 3px 4px; border-bottom: 1px dashed var(--line); text-align: right; white-space: nowrap; }
+.ammo-table th:first-child, .ammo-table td:first-child { text-align: left; }
+.ammo-table th { color: var(--text-secondary); font-weight: 600; }
+.ammo-table .current td { color: var(--accent); font-weight: 700; }
+.ammo-fragments th, .ammo-fragments td { padding: 2px 3px; }

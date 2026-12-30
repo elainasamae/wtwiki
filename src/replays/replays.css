@@ -976,3 +976,83 @@ section.suspicion {
 .replay-stats .replay-pr dd {
   color: var(--accent);
 }
+
+/* Shared native mode switcher (单局回放 | 玩家统计) below the page heading. */
+.replay-page .uid-heading,
+.player-page .uid-heading {
+  margin-bottom: 14px;
+}
+.wt-ia-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 18px;
+}
+.wt-ia-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wt-ia-panel[hidden],
+.wt-ia-frame[hidden] {
+  display: none !important;
+}
+.wt-ia-frame {
+  display: block;
+  width: 100%;
+  min-height: 600px;
+  border: 0;
+  background: transparent;
+}
+
+/* Embedded (?wt_embed=1) view inside the sibling tab iframe. */
+:root[data-wt-embed='1'] body,
+:root[data-theme][data-wt-embed='1'] body {
+  padding-left: 0 !important;
+  padding-bottom: 0 !important;
+}
+:root[data-wt-embed='1'] #site-header-root,
+:root[data-theme][data-wt-embed='1'] #site-header-root {
+  display: none !important;
+}
+:root[data-wt-embed='1'] .uid-page,
+:root[data-theme][data-wt-embed='1'] .uid-page {
+  min-height: 0;
+  padding: 0 !important;
+  background: none !important;
+}
+:root[data-wt-embed='1'] .uid-main,
+:root[data-theme][data-wt-embed='1'] .uid-main {
+  max-width: none !important;
+  padding: 0 !important;
+}
+
+/* Clear visible loading status card for replay & player queries. */
+.replay-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 20px 22px;
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.replay-loading svg {
+  flex: none;
+  color: var(--accent);
+}
+.replay-loading-inline {
+  padding: 12px 16px;
+  font-size: 13px;
+}

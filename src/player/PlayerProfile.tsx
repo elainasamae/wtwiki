@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, UserRound } from 'lucide-react';
+import { Loader2, RefreshCw, UserRound } from 'lucide-react';
 import { siteLanguage, uiText } from '../shared/site-language';
 import { replayCountries } from '../replays/countries';
 import type { Branch, PlayerCounters, PlayerStats, PlayerStatsMode } from '../self-host/player-stats';
+import { statsTimestamp } from '../shared/stats-timestamp';
 import { playerRequest } from './access';
 
 type State =
@@ -88,8 +89,16 @@ function ProfileRequest({ nickname, onPick }: { nickname: string; onPick: (nickn
 
   return (
     <section className="career-stats" data-status={state.status} aria-label={uiText('生涯统计')} aria-busy={state.status === 'loading'}>
-      {state.status === 'available' ? <Profile stats={state.stats} stale={state.stale} />
-        : <p className="career-notice" role="status">{uiText(MESSAGES[state.status])}</p>}
+      {state.status === 'available' ? (
+        <Profile stats={state.stats} stale={state.stale} />
+      ) : state.status === 'loading' ? (
+        <p className="career-notice career-loading" role="status">
+          <Loader2 size={18} className="uid-spin" aria-hidden="true" />
+          <span>{uiText(MESSAGES.loading)}</span>
+        </p>
+      ) : (
+        <p className="career-notice" role="status">{uiText(MESSAGES[state.status])}</p>
+      )}
       {state.status === 'not_found' && state.similar.length > 0 && (
         <p className="career-similar">
           <span>{uiText('大小写不同的玩家：')}</span>
@@ -155,11 +164,11 @@ function Profile({ stats, stale }: { stats: PlayerStats; stale: boolean }) {
             {stats.level && <div><dt>{uiText('账号等级')}</dt><dd>{stats.level}</dd></div>}
             {title && <div><dt>{uiText('头衔')}</dt><dd>{title}</dd></div>}
             {squadron && <div><dt>{uiText('联队')}</dt><dd>{squadron.name ?? squadron.tag}</dd></div>}
-            {registered && <div><dt>{uiText('注册于')}</dt><dd><time dateTime={stats.registeredAt!}>{registered.toLocaleDateString('zh-CN')}</time></dd></div>}
+            {registered && <div><dt>{uiText('注册于')}</dt><dd><time dateTime={stats.registeredAt!}>{registered.toLocaleDateString('sv-SE', {year:'numeric', month:'2-digit', day:'2-digit'})}</time></dd></div>}
           </dl>
         </div>
       </header>
-      {stale && read && <p className="career-notice">{uiText(`Gaijin 接口暂时无法访问，以下是 ${read.toLocaleString('zh-CN')} 读取的数据。`)}</p>}
+      {stale && read && <p className="career-notice">{uiText(`Gaijin 接口暂时无法访问，以下是 ${statsTimestamp(read)} 读取的数据。`)}</p>}
       {!own.length ? <p className="career-notice">{uiText('这名玩家还没有完成过对战。')}</p> : <>
         <h3>{uiText('生涯统计')}</h3>
         <div className="player-table-wrap">
@@ -219,7 +228,7 @@ function Profile({ stats, stale }: { stats: PlayerStats; stale: boolean }) {
       </>}
       <p className="player-note">
         {uiText('实时数据来自 Gaijin 公开接口')}
-        {read && <> · {uiText('读取时间')} <time dateTime={stats.fetchedAt}>{read.toLocaleString('zh-CN')}</time></>}
+        {read && <> · {uiText('读取时间')} <time dateTime={stats.fetchedAt}>{statsTimestamp(read)}</time></>}
       </p>
     </>
   );

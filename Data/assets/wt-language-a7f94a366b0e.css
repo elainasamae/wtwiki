@@ -1,0 +1,194 @@
+/* Only the legacy model header is missing the language control. */
+:root[data-wt-model-lang] .site-language-control{position:relative;display:inline-flex;align-items:center;color:var(--text-secondary)}
+:root[data-wt-model-lang] .site-language-control select{height:38px;min-height:38px;padding-inline:8px 4px;min-width:58px;border:1px solid var(--line);border-radius:var(--radius);color:var(--text);background:var(--surface);font:inherit;cursor:pointer}
+@media(max-width:800px){:root[data-wt-model-lang] .site-language-control select{height:44px;min-height:44px}}
+@media(max-width:420px){:root[data-wt-model-lang] .site-language-control select{padding-inline:4px 0;min-width:52px;max-width:61px}
+}
+/* Non-Chinese labels must not move the nav to the small-screen menu at desktop widths. */
+@media(min-width:1280px){:root[lang=en] .site-header-nav{display:flex}:root[lang=en] .site-menu-button{display:none}}
+@media(min-width:1200px){:root[data-theme]:not([lang|=zh]) .site-header-nav{gap:2px}
+:root[data-theme]:not([lang|=zh]) .site-header-nav a{padding-inline:5px;min-width:auto;white-space:nowrap;overflow-wrap:normal;text-align:center;line-height:1.15}}
+:root[data-theme]:not([lang|=zh]) .site-menu-panel .site-nav a{white-space:normal;overflow-wrap:anywhere}
+:root:not([lang|=zh]) .site-header .theme-control select{max-width:152px}
+@media(max-width:560px){:root:not([lang|=zh]) .site-header .theme-control select{max-width:92px}}
+@media(max-width:420px){:root:not([lang|=zh]) .site-header .theme-control select{max-width:84px}}
+/* Reserve only the gap needed for the added language select on the old header.
+   The existing menu and theme stay at their original right offsets. */
+@media(max-width:380px){:root[data-wt-model-lang] .site-language-control select{width:38px;min-width:38px;padding:0;font-size:13px;text-align:center;appearance:none}
+:root[data-wt-model-lang] .site-header-inner{gap:3px}
+:root[data-wt-model-lang] .site-language-control{margin-inline-end:-5px}}
+@media(max-width:355px){:root[data-wt-model-lang] .site-brand-text b{font-size:12px;letter-spacing:0}
+:root[data-wt-model-lang] .site-brand{gap:4px}
+:root[data-wt-model-lang] .site-header .theme-control select{max-width:74px}}
+@media(min-width:421px) and (max-width:620px) {
+:root[data-wt-model-lang]:not([lang|=zh]) .site-brand-text small{max-width:84px;white-space:normal}
+:root[data-wt-model-lang]:not([lang|=zh]) .site-header .theme-control select{max-width:82px}
+:root[data-wt-model-lang] .site-language-control select{min-width:50px;max-width:57px;padding-inline-start:4px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header-inner,:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header-actions{gap:4px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-brand-text small{max-width:78px;white-space:normal;line-height:1.18}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header .theme-control{width:80px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header .theme-control select{width:78px;padding-inline:24px 1px;font-size:12px;appearance:none}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header .theme-control select option{color:var(--text)}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header .theme-control>svg{inset-inline-start:5px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-language-control select{min-width:56px;max-width:61px;padding-inline:22px 2px;font-size:12px;appearance:none}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-language-control svg{inset-inline-start:4px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-header .site-feedback-link{white-space:normal;width:69px;min-width:0;padding-inline:2px;font-size:12px;text-align:center;overflow-wrap:anywhere;line-height:1.15}
+}
+:root:not([lang|=zh]) .page-header>div:first-child{min-width:0}
+:root:not([lang|=zh]) .page-header h1,:root:not([lang|=zh]) .page-header h1>span{white-space:normal;overflow-wrap:anywhere}
+:root[data-wt-model-lang]:not([lang|=zh]) .shot-stage,:root[data-wt-model-lang]:not([lang|=zh]) .shot-toolbar,:root[data-wt-model-lang]:not([lang|=zh]) .shot-views{min-width:0;max-width:100%}
+:root[data-wt-model-lang]:not([lang|=zh]) .shot-views button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){:root[data-wt-model-lang]:not([lang|=zh]) .shot-views button{padding-inline:6px}}
+@media(min-width:1280px) and (max-width:1365px){:root[lang=ru] .site-header-nav a,:root[lang=ja] .site-header-nav a{padding-inline:3px}}
+@media(min-width:361px) and (max-width:390px){:root:not([lang|=zh])[data-wt-model-lang] .site-language-control select{max-width:57px;padding-inline:3px 0}}
+@media(min-width:421px) and (max-width:620px){
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-brand{gap:5px}
+:root:not([data-wt-model-lang]):not([lang="zh-CN"]) .site-brand-text small{overflow-wrap:anywhere}
+}
+@media(min-width:1280px) and (max-width:1365px){:root[lang=ru]:not([data-wt-model-lang]) .site-header-nav{gap:1px}}
+@media(min-width:1366px) and (max-width:1440px){:root[lang="zh-TW"]:not([data-wt-model-lang]) .site-header-nav a{padding-inline:11px}}
+.site-language-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.site-language-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  min-height: 38px;
+  padding-inline: 9px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.site-language-button:hover,
+.site-language-button[aria-expanded='true'] {
+  background: var(--surface-hover);
+}
+.site-language-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.site-language-chevron {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+/* Every flag the same 3:2 size; a hairline keeps the white parts of a flag visible on light panels. */
+.site-flag {
+  display: block;
+  flex-shrink: 0;
+  width: 21px;
+  height: 14px;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px light-dark(rgba(20, 28, 36, 0.18), rgba(255, 255, 255, 0.16));
+}
+.site-language-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 60;
+  width: max-content;
+  min-width: 200px;
+  max-width: calc(100vw - 2 * var(--site-header-gutter));
+  max-height: calc(100dvh - var(--site-header-height) - env(safe-area-inset-top, 0px) - 20px);
+  margin: 8px 0 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-floating,var(--surface));
+  box-shadow: 0 12px 32px light-dark(rgba(45, 65, 100, 0.15), rgba(0, 0, 0, 0.35));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+.site-language-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+}
+.site-language-menu [role='option']:hover,
+.site-language-menu [role='option']:focus {
+  outline: none;
+  background: var(--surface-hover);
+}
+.site-language-menu [role='option']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.site-language-menu [role='option'][aria-selected='true'] {
+  color: var(--accent);
+}
+.site-language-name {
+  flex: 1;
+}
+.site-language-code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.site-language-menu svg {
+  flex-shrink: 0;
+  margin-inline-start: -4px;
+}
+/* Match native control dimensions; the old model header uses the opposite order. */
+.site-language-control .site-language-button,.site-language-control .site-language-menu {box-sizing:border-box}
+.site-language-control .site-language-button{width:86px;padding-inline:4px;gap:4px;justify-content:center}
+.site-language-control .site-language-button svg,.site-language-control .site-language-menu svg{position:static;inset:auto;pointer-events:none}
+.site-language-control .site-language-menu{width:214px;max-width:calc(100vw - 24px);overflow-x:hidden}
+.site-language-control .site-language-menu li {box-sizing:border-box;white-space:nowrap}
+:root[data-wt-model-lang] .site-language-button{width:66px;gap:3px}
+:root[data-wt-model-lang] .site-language-chevron{display:none}
+@media(max-width:800px){
+ .site-language-control .site-language-button{height:44px;min-height:44px}
+ .site-language-control .site-language-menu [role="option"]{min-height:44px}
+}
+@media(max-width:620px){
+ .site-language-control .site-language-button{width:61px}
+ .site-language-control .site-language-short {display:none}
+ :root[data-wt-model-lang] .site-language-button{width:57px}
+ :root[data-wt-model-lang] .site-language-chevron{display:block}
+ :root[data-wt-model-lang] .site-language-menu{right:-105px}
+}
+@media(max-width:420px){
+ .site-language-control .site-language-button{width:82px}
+ :root[data-wt-model-lang] .site-language-button{width:57px}
+}
+@media(max-width:380px){
+ :root[data-wt-model-lang] .site-language-button{width:38px}
+ :root[data-wt-model-lang] .site-language-chevron{display:none}
+}
+/* The Dec 11 page shells use two font metrics. Keep the measured language slot on
+   standard pages, including the original narrower tree header. */
+@media(min-width:421px) and (max-width:620px){
+ :root[lang="zh-CN"]:not([data-wt-model-lang]) .site-language-button{width:86px}
+}
+@media(min-width:621px){
+ :root:not([data-wt-model-lang]) .site-header:has(.site-header-nav a[href$="/tree/"][aria-current="page"]) .site-language-button{width:80px}
+}
+@media(min-width:1366px) and (max-width:1385px){
+ :root[lang="zh-CN"]:not([data-wt-model-lang]) .site-header .site-language-control .site-language-button{width:69px}
+ :root[lang="zh-CN"]:not([data-wt-model-lang]) .site-language-chevron{display:none}
+}
+.site-language-button > .site-language-short{display:none}

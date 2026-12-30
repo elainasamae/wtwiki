@@ -157,7 +157,7 @@ export function GaragePage({ Ground, header }: { Ground: ComponentType<{ switche
   </div>;
   return <VehicleNamesProvider><style>{styles}</style>{state.kind === 'ground' ? <Ground switcher={switcher} /> :
     <div className="shot-page">{header}<main className="shot-main">
-      <div className="shot-heading"><h1>{uiText("载具模型")}</h1>{switcher}<a className="wt-paint-entry" href={state.id ? '/paint/?vehicle=' + encodeURIComponent(state.id) : '/paint/'} style={{display:'inline-flex',alignItems:'center',minHeight:38,padding:'0 15px',background:'var(--tile)',color:'var(--text)',borderRadius:12,fontSize:14,fontWeight:500,textDecoration:'none'}}>涂装工坊</a></div>
+      <div className="shot-heading"><h1>{uiText("载具模型")}</h1>{switcher}</div>
       <AircraftGarage kind={state.kind} id={state.id} nation={state.nation} select={(id, nation) => change(state.kind, id, false, nation)} />
     </main></div>}</VehicleNamesProvider>;
 }

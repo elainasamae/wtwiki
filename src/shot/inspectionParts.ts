@@ -3,23 +3,7 @@ import { eraLabel } from '../datamine/translations';
 import { nominalArmorProtection, partProperties, type TankDoc } from './engine';
 import type { DamageModel } from './game';
 import type { MeshPart } from './model';
-
-const names: [RegExp, string][] = [
-  [/^track/, '履带'], [/wheel|roller|idler|sprocket/, '车轮'], [/^gun_mask/, '炮盾'],
-  [/^composite_armor_turret/, '炮塔复合装甲'], [/^composite_armor_hull/, '车体复合装甲'],
-  [/^firewall_armor/, '防火隔板'], [/^nbc_liner/, '三防衬层'], [/^ex_lantern/, '车灯'],
-  [/^fire_control_system/, '火控系统'], [/^power_system/, '供电系统'], [/^autoloader/, '自动装弹机'],
-  [/^gun_barrel|^barrel/, '炮管'], [/^turret.*front/, '炮塔正面装甲'], [/^turret.*(?:back|rear)/, '炮塔后部装甲'],
-  [/^turret.*(?:top|roof)/, '炮塔顶部装甲'], [/^turret.*side/, '炮塔侧面装甲'], [/^turret/, '炮塔装甲'],
-  [/^(body|superstructure).*front/, '车体正面装甲'], [/^(body|superstructure).*(?:back|rear)/, '车体后部装甲'],
-  [/^(body|superstructure).*(?:top|roof)/, '车体顶部装甲'], [/^(body|superstructure).*bottom/, '车体底部装甲'],
-  [/^(body|superstructure).*side/, '车体侧面装甲'], [/^(body|superstructure)/, '车体装甲'],
-  [/^ex_armor/, '附加装甲'], [/^ex_decor/, '外部附件'], [/engine/, '发动机'], [/transmission|gearbox/, '变速箱'],
-  [/radiator/, '散热器'], [/battery/, '蓄电池'], [/radio_station/, '电台'], [/optic|sight/, '光学设备'],
-  [/^drive_turret/, '炮塔传动装置'], [/^(gun|cannon)_breech/, '炮闩'], [/^fuel/, '油箱'],
-  [/^driver/, '驾驶员'], [/^gunner/, '炮手'], [/^loader/, '装填手'], [/^commander/, '车长'],
-  [/^machine_gunner/, '机枪手'], [/^ammo/, '弹药架'],
-];
+import { PART_NAMES } from './partNames';
 
 const materials: [RegExp, string][] = [
   [/^RHAHH(?:_|$)/i, '高硬度轧制装甲'], [/^RHA(?:_|$)/i, '轧制均质装甲'], [/^CHA(?:_|$)/i, '铸造均质装甲'],
@@ -130,7 +114,7 @@ export function inspectionParts(vehicleId: string, parts: MeshPart[], doc?: Tank
     const eraModel = eraModelName(vehicleId, era);
     const name = era ? side + (group.includes('turret') ? '炮塔爆反模块' : '爆反模块') :
       side + (skirt ? '裙板' : /turret_screens/i.test(group) ? '炮塔屏板' :
-        (part.l ? '防崩落衬层' : names.find(([pattern]) => pattern.test(part.n))?.[1]) ??
+        (part.l ? '防崩落衬层' : PART_NAMES.find(([pattern]) => pattern.test(part.n))?.[1]) ??
         (part.g === 'int' ? '内部部件' : part.g === 'armor' ? '装甲分件' : '外部附件'));
     const thickness = protectionValue(props?.armorThickness);
     const variable = !props?.ignoreSolidDimension && !!(props?.variableThickness || props?.solidArmorTestDepth);

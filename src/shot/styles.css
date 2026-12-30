@@ -76,6 +76,7 @@ wt-vehicle-exterior canvas { cursor: crosshair; }
 .shot-legend .lg-crew, .shot-legend .lg-ammo, .shot-legend .lg-fuel, .shot-legend .lg-liner, .shot-legend .lg-dmg, .shot-legend .lg-dead,
 .shot-legend .lg-effective, .shot-legend .lg-chance, .shot-legend .lg-ineffective { height: 10px; width: 10px; }
 .lg-effective { background: #28cd46; } .lg-chance { background: #ffc800; } .lg-ineffective { background: #eb2828; }
+.lg-crew { background: #3f8cff; } .lg-ammo { background: #e0a526; } .lg-fuel { background: #f07b2a; } .lg-liner { background: #a77bf0; }
 .lg-dmg { background: #f2c94c; } .lg-dead { background: #e5484d; }
 
 .shot-verdict { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface-soft); }

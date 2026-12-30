@@ -70,33 +70,33 @@ export function MissileTelemetryCard({
 
   const ended = time >= flight.samples[flight.samples.length - 1].t;
   const within = ended ? hitWithin(flight) : undefined;
-  const metrics = [
-    ['速度', `${format(sample.speed)} km/h`],
-    ['马赫数', `Mach ${format(sample.mach, 2)}`],
-    ['高度', `${format(sample.y)} m`],
-    ['距目标', within === undefined ? `${format(sample.distance)} m` : `≤ ${format(within, 3)} m`],
-    ['弹道倾角', `${format(sample.flightPathAngle, 1)}°`],
-    ['攻角', `${format(sample.angleOfAttack, 1)}°`],
-    ['弹体俯仰', `${format(sample.bodyPitch, 1)}°`],
-    ['侧滑角', `${format(sample.sideslipAngle, 1)}°`],
-    ['转向过载', `${format(sample.g, 1)} G`],
-    ['推力', `${format(sample.thrust)} N`],
-    ['质量', `${format(sample.mass, 1)} kg`],
+  const metrics: [string, string][] = [
+    ['速度', `${uiText(format(sample.speed))}\u00a0km/h`],
+    ['马赫数', `Mach\u00a0${uiText(format(sample.mach, 2))}`],
+    ['高度', `${uiText(format(sample.y))}\u00a0m`],
+    ['距目标', within === undefined ? `${uiText(format(sample.distance))}\u00a0m` : `≤ ${uiText(format(within, 3))}\u00a0m`],
+    ['弹道倾角', `${uiText(format(sample.flightPathAngle, 1))}°`],
+    ['攻角', `${uiText(format(sample.angleOfAttack, 1))}°`],
+    ['弹体俯仰', `${uiText(format(sample.bodyPitch, 1))}°`],
+    ['侧滑角', `${uiText(format(sample.sideslipAngle, 1))}°`],
+    ['转向过载', `${uiText(format(sample.g, 1))}\u00a0G`],
+    ['推力', `${uiText(format(sample.thrust))}\u00a0N`],
+    ['质量', `${uiText(format(sample.mass, 1))}\u00a0kg`],
     // Dual-pulse motors: when the later pulse lit (its ignition conditions are in the datamine).
-    ...[...conditionalPropulsions(flight.missile.rocket).keys()].map((n, i) => {
+    ...[...conditionalPropulsions(flight.missile.rocket).keys()].map((n, i): [string, string] => {
       const lit = flight.ignitions[n];
       const label = i === 0 ? '二次点火' : `第 ${i + 2} 次点火`;
-      return [label, lit === undefined ? '未点火' : lit <= time ? `${format(lit, 1)} s` : `${format(lit, 1)} s（未到）`];
+      return [label, lit === undefined ? uiText('未点火') : lit <= time ? `${uiText(format(lit, 1))}\u00a0s` : `${uiText(format(lit, 1))}\u00a0s (${uiText('未到')})`];
     }),
-    ['锁定状态', lockAt(flight, time)],
-    ['导引方式', guidance(flight.missile)],
+    ['锁定状态', uiText(lockAt(flight, time))],
+    ['导引方式', uiText(guidance(flight.missile))],
   ];
   return createPortal(
     <div ref={card} id={TELEMETRY_ID} role="tooltip" className="missile-telemetry-card">
       <div className="missile-telemetry-heading">
         <span style={{ background: color }} />
         <strong>{uiText(missileName(flight.missile))}</strong>
-        <time>{uiText(format(sample.t, 1))} s</time>
+        <time>{uiText(format(sample.t, 1))}{'\u00a0s'}</time>
       </div>
       <div className="missile-telemetry-phase">
         {uiText(ended
@@ -111,7 +111,7 @@ export function MissileTelemetryCard({
         {metrics.map(([label, value]) => (
           <div key={label}>
             <dt>{uiText(label)}</dt>
-            <dd>{uiText(value)}</dd>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>

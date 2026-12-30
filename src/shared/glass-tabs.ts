@@ -6,7 +6,7 @@
 // elements empty. No framework: the live pages load this file as a script of its own.
 // The marked field can also be dragged (user, 2026-12-24: 「可以做成可以拖动的吗」): it follows the pointer, and letting go
 // clicks the button it is over, so the page notices no difference.
-const CONTROLS = '.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs';
+const CONTROLS = '.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.winrate-tabs,.wt-win-mode,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs,.wt-ia-tabs,.datamine-tabs,.datamine-detail-tabs,.detail-tabs';
 const MARKED = ':is([aria-pressed=true],[aria-current],[aria-selected=true],.active,.selected)';
 const DURATION = 560, FRAMES = 40, RADIUS = 8;
 

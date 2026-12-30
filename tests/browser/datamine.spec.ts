@@ -1,15 +1,19 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { setTheme } from './theme-helper';
+
+// The nightly update replaces these tables.
+const index = JSON.parse(readFileSync('Data/datamine/ammunition/index.json', 'utf8')) as { version: string; commit: string };
 
 test('vehicle catalogue keeps independent details and exact raw/FМ downloads', async ({ page }) => {
   await page.goto('/gamedata/');
   await page.getByRole('link', { name: '载具数据', exact: true }).click();
-  await expect(page.locator('.datamine-list-heading')).toContainText('3,742');
+  await expect(page.locator('.datamine-list-heading')).toContainText(/找到 3,\d{3} 条记录/);
   await page.getByLabel('搜索载具', { exact: true }).fill('T90M');
   await page.getByLabel('载具分类').selectOption('ground');
   await page.getByRole('button', { name: '查看 T-90M 的拆包数据', exact: true }).click();
   await expect(page.getByRole('region', { name: '载具列表' })).toHaveCount(0);
-  await expect(page.locator('.datamine-summary')).toContainText('49500 千克');
+  await expect(page.locator('.datamine-summary')).toContainText('49500 kg');
   await page.getByLabel('搜索原始字段').fill('发动机功率');
   await expect(page.locator('.datamine-fields')).toContainText('1130');
   await page.getByRole('tab', { name: '原始 JSON' }).click();
@@ -40,8 +44,8 @@ test('ERA position values, linked preset and Chinese search survive navigation',
     .getByRole('button', { name: '查看 T-90M · 爆反 · 炮塔 · 正面 的拆包数据', exact: true })
     .click();
   await expect(page.getByRole('region', { name: '爆反详情' })).toBeVisible();
-  await expect(page.locator('.datamine-summary')).toContainText('250 毫米');
-  await expect(page.locator('.datamine-summary')).toContainText('600 毫米');
+  await expect(page.locator('.datamine-summary')).toContainText('250 mm');
+  await expect(page.locator('.datamine-summary')).toContainText('600 mm');
   await page.getByRole('tab', { name: '原始 JSON' }).click();
   const module = JSON.parse(await page.getByLabel('原始 JSON', { exact: true }).innerText());
   expect(module.kineticProtectionEquivalent).toBe(250);
@@ -49,7 +53,7 @@ test('ERA position values, linked preset and Chinese search survive navigation',
   await page.getByRole('link', { name: /查看 “化石”爆炸反应装甲 的材质预设/ }).click();
   await expect(page.locator('.datamine-summary')).toContainText('聚能装甲品质系数');
   await page.goBack();
-  await expect(page.locator('.datamine-summary')).toContainText('250 毫米');
+  await expect(page.locator('.datamine-summary')).toContainText('250 mm');
   await page.getByRole('button', { name: '返回爆反目录' }).click();
   await expect(page.getByLabel('搜索爆反', { exact: true })).toHaveValue('T90M');
   await page.getByLabel('搜索爆反', { exact: true }).fill('接触1');
@@ -82,7 +86,7 @@ test('ammunition search, source detail, exact JSON, filters and download work', 
   page.on('request', (request) => requests.push(request.url()));
   await page.goto('/gamedata/');
   await expect(page.getByRole('heading', { name: '拆包数据', exact: true })).toBeVisible();
-  await expect(page.locator('.datamine-meta')).toContainText('2.59.0.46');
+  await expect(page.locator('.datamine-meta')).toContainText(index.version);
   expect(requests.filter((url) => /\/ammunition\/[^/]+\/[^/]+\.json/.test(url))).toHaveLength(0);
   await page.getByLabel('搜索弹药', { exact: true }).fill('M829');
   await page.getByLabel('弹药分类').selectOption('ground');
@@ -96,7 +100,7 @@ test('ammunition search, source detail, exact JSON, filters and download work', 
   await expect(page.getByRole('region', { name: '弹药筛选' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: '查看来源文件' })).toHaveAttribute(
     'href',
-    /github.com\/gszabi99\/War-Thunder-Datamine\/blob\/277035/,
+    new RegExp('github.com/gszabi99/War-Thunder-Datamine/blob/' + index.commit.slice(0, 6)),
   );
   await page.getByLabel('搜索原始字段').fill('mass');
   await expect(page.locator('.datamine-fields tbody tr').first()).toBeVisible();
@@ -123,7 +127,7 @@ test('phone layout keeps controls visible, supports night mode and contains wide
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/gamedata/');
-  await expect(page.locator('.datamine-meta')).toContainText('2.59.0.46');
+  await expect(page.locator('.datamine-meta')).toContainText(index.version);
   await setTheme(page, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByLabel('搜索弹药', { exact: true }).fill('FB-10A');
@@ -178,7 +182,7 @@ test('category changes keep filter widths and positions stable on desktop and ph
   page,
 }) => {
   await page.goto('/gamedata/');
-  await expect(page.locator('.datamine-meta')).toContainText('2.59.0.46');
+  await expect(page.locator('.datamine-meta')).toContainText(index.version);
   for (const width of [1755, 1024, 390]) {
     await page.setViewportSize({ width, height: 960 });
     const positions = async () =>

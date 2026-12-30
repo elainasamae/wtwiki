@@ -589,3 +589,100 @@
     flex-basis: 110px;
   }
 }
+
+/* Unified subtle accent pill for active market kind filters (overrides solid black in workbench-theme.css). */
+:root[data-theme] .market-page .market-kinds button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  font-weight: 600;
+}
+:root[data-theme] .market-page .market-kinds button[aria-pressed='true'] small {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* Hide visible horizontal scrollbar on narrow screens while keeping touch/swipe scroll smooth. */
+:root[data-theme] .market-page .market-kinds,
+:root[data-theme] .market-page .market-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+:root[data-theme] .market-page .market-kinds::-webkit-scrollbar,
+:root[data-theme] .market-page .market-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep table headers single-line and item names clamped to 2 crisp lines when detail pane is open. */
+@media (min-width: 1101px) {
+  :root[data-theme] .market-page .market-table-wrap {
+    overflow-x: auto;
+  }
+  :root[data-theme] .market-page .market-table th {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    hyphens: none;
+    padding-inline: 5px 10px;
+  }
+  :root[data-theme] .market-page .market-table th:nth-child(2) {
+    padding-inline: 6px;
+  }
+  :root[data-theme] .market-page .market-table th .market-sort > span {
+    max-width: none;
+    white-space: nowrap;
+  }
+  :root[data-theme] .market-page .market-table td.market-name .market-open {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep detail panel change pills and fee breakdown neatly aligned without mid-value wrapping. */
+:root[data-theme] .market-page .market-detail-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+:root[data-theme] .market-page .market-detail-price > strong {
+  flex: none;
+  white-space: nowrap;
+}
+:root[data-theme] .market-page .market-detail-price > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  white-space: nowrap;
+}
+:root[data-theme] .market-page .wt-fee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+:root[data-theme] .market-page .wt-fee > b,
+:root[data-theme] .market-page .wt-fee > small {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Clean empty state when a chart range has no valid price points. */
+.market-chart-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13px;
+}

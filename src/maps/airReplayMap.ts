@@ -66,7 +66,7 @@ export function airListRating(ratings: AirRatings, mode: string, titles: string[
   if (!rows.length) return undefined;
   const sample = bounds(rows);
   const name = mode === 'enduring_confrontation' ? '全真 · 持久对抗' : airModeNames[mode];
-  return { label: brLabel(sample), modeLabel: name, title: `${name}对局权重 · 近 ${ratings.windowDays} 天 · ${sample.n} 场回放` };
+  return { label: `BR ${brLabel(sample)}`, modeLabel: name, title: `${name}对局权重 · 近 ${ratings.windowDays} 天 · ${sample.n} 场回放` };
 }
 export function airMapListRating(map:AirBattleMap, ratings?:AirRatings | null) {
   if (ratings) {

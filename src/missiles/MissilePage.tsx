@@ -16,7 +16,6 @@ import {
   type Dataset,
   lockAt,
   type Flight,
-  type Missile,
 } from './physics';
 import { MissileCompare } from './MissileCompare';
 import { MissileTelemetryCard, TELEMETRY_ID } from './MissileTelemetryCard';
@@ -24,35 +23,13 @@ import { hitWithin, sampleAtTime } from './telemetry';
 import { useMissileNames } from './useMissileNames';
 import {
   CATALOGS,
+  distinguishNamesakes,
   loadCatalog,
   missileModes,
   queryMode,
   type MissileMode,
 } from './catalog';
 
-/**
- * Entries with the same name (su_kh_25mp and su_kh_25mp_cw, atam_mistral and atam_mistral_a129) get what their
- * file name adds to the shortest one, so the list, the chart and its labels can tell them apart.
- */
-function distinguishNamesakes(missiles: Missile[]) {
-  const byName = new Map<string, Missile[]>();
-  for (const m of missiles) {
-    const key = (m.nameZh ?? '') + '|' + m.name;
-    byName.set(key, [...(byName.get(key) ?? []), m]);
-  }
-  for (const group of byName.values()) {
-    if (group.length < 2) continue;
-    const shortest = group.reduce((a, b) => (b.id.length < a.id.length ? b : a));
-    for (const m of group) {
-      if (m === shortest) continue;
-      const extra = m.id.startsWith(shortest.id + '_') ? m.id.slice(shortest.id.length + 1) : m.id;
-      const note = extra.replace(/_/g, ' ').toUpperCase();
-      if (m.nameZh) m.nameZh += `（${note}）`;
-      m.name += ` (${note})`;
-      if (m.nameEn) m.nameEn += ` (${note})`;
-    }
-  }
-}
 const fields: [keyof Conditions, string, number, number, number, string][] = [
   ['launchAltitude', '发射高度', 0, 25000, 100, 'm'],
   ['launchSpeed', '发射速度', 100, 2500, 50, 'km/h'],
@@ -64,7 +41,7 @@ const fields: [keyof Conditions, string, number, number, number, string][] = [
 ];
 const num = (v: number, d = 0) => v.toLocaleString('zh-CN', { maximumFractionDigits: d });
 // A number keeps its unit, and the state its word, where a narrow column wraps the text.
-const unbroken = (text: string) => text.replace(/(\d) (?=(?:m|km|м|км)\b|м|км)/g, '$1\u00a0').replace(/(?=锁定$|鎖定$)/, '\u200b');
+const unbroken = (text: string) => text.replace(/(\d[\s\u00a0]*)км(?=$|[\s.,;])/gu, '$1km').replace(/(\d[\s\u00a0]*)м(?=$|[\s.,;])/gu, '$1m').replace(/(\d) (?=(?:m|km|м|км)\b|м|км)/g, '$1\u00a0').replace(/(?=锁定$|鎖定$)/, '\u200b');
 /** The same for "0–2500 km/h". */
 const unbrokenRange = (text: string) => unbroken(text).replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060').replace(/(km|км)\/(?=[hч])/g, '$1\u2060/\u2060');
 /** A designation (AIM-120A) goes to the next line whole: no break after its hyphens unless it is longer than a line. */
@@ -146,8 +123,12 @@ function Plot({
   const across = axis(minX, maxX), upwards = axis(minY, maxY);
   ({ min: minX, max: maxX } = across);
   ({ min: minY, max: maxY } = upwards);
+  const maxTickChars = Math.max(...upwards.ticks.map((value) => num(value, upwards.digits).length));
+  const leftPad = compact
+    ? Math.max(62, 46 + 11 * maxTickChars)
+    : Math.max(pad, 32 + 8 * maxTickChars);
   const xy = (p: [number, number]) => [
-    pad + ((p[0] - minX) / (maxX - minX)) * (width - pad - 22),
+    leftPad + ((p[0] - minX) / (maxX - minX)) * (width - leftPad - 22),
     height - pad - ((p[1] - minY) / (maxY - minY)) * (height - pad - 22),
   ];
   const line = (f: Flight, target = false) =>
@@ -235,7 +216,7 @@ function Plot({
           return (
             <g key={`x${value}`}>
               <line x1={fx} x2={fx} y1={22} y2={height - pad} className="grid" />
-              <text x={fx} y={height - pad + 25} textAnchor="middle">{uiText(num(value, across.digits))}</text>
+              <text x={fx} y={compact ? height - pad + 22 : height - pad + 25} textAnchor="middle">{uiText(num(value, across.digits))}</text>
             </g>
           );
         })}
@@ -243,15 +224,15 @@ function Plot({
           const [, fy] = xy([minX, value]);
           return (
             <g key={`y${value}`}>
-              <line x1={pad} x2={width - 22} y1={fy} y2={fy} className="grid" />
-              <text x={pad - 10} y={fy + 4} textAnchor="end">{uiText(num(value, upwards.digits))}</text>
+              <line x1={leftPad} x2={width - 22} y1={fy} y2={fy} className="grid" />
+              <text x={leftPad - 10} y={fy + 4} textAnchor="end">{uiText(num(value, upwards.digits))}</text>
             </g>
           );
         })}
-        <text x={width / 2} y={height - 10} textAnchor="middle">
+        <text x={width / 2} y={compact ? height - 5 : height - 10} textAnchor="middle">
           {document.documentElement.lang === 'en' && (view === 'side' || view === 'top') ? 'Downrange (km)' : uiText(view === 'speed' ? '飞行时间 (s)' : view === '3d' ? '水平投影 (km)' : '纵向距离 (km)')}
         </text>
-        <text transform={`translate(15 ${height / 2}) rotate(-90)`} textAnchor="middle">
+        <text transform={`translate(${compact ? 22 : 15} ${height / 2}) rotate(-90)`} textAnchor="middle">
           {uiText(ylabel)}
         </text>
         {flights.map((f, i) => {
@@ -594,7 +575,7 @@ export default function MissilePage() {
                     <label key={key}>
                       <span>
                         {uiText(label)}
-                        <small>{uiText(unit)}</small>
+                        <small>{unit}</small>
                       </span>
                       <input
                         type="number"
@@ -732,7 +713,7 @@ export default function MissilePage() {
                 <div className="glass telemetry">
                   <div className="panel-heading">
                     <h2>{uiText("飞行数据")}</h2>
-                    <span>{uiText("游标 ")}{uiText(num(time, 1))}{uiText(" s · 超出存活时间时显示末帧")}</span>
+                    <span>{uiText("游标 ")}{uiText(num(time, 1))}{'\u00a0'}{uiText("s · 超出存活时间时显示末帧")}</span>
                   </div>
                   <div className="table-scroll">
                     <table ref={labelRows}>
@@ -762,12 +743,12 @@ export default function MissilePage() {
                                   <i style={{ background: flightColor(slots[f.missile.id]) }} />
                                   {wholeName(uiText(missileName(f.missile)))}
                                 </th>
-                                <td>{uiText(num(s.speed))} km/h</td>
-                                <td>{uiText(num(s.y))} m</td>
-                                <td>{uiText(num(s.thrust))} N</td>
+                                <td>{uiText(num(s.speed))}{'\u00a0km/h'}</td>
+                                <td>{uiText(num(s.y))}{'\u00a0m'}</td>
+                                <td>{uiText(num(s.thrust))}{'\u00a0N'}</td>
                                 <td>{unbroken(uiText(lockAt(f, time)))}</td>
-                                <td>{uiText(Number.isFinite(hit) ? `${hit.toFixed(2)} s` : '—')}</td>
-                                <td>{within === undefined ? uiText(num(f.closest, 1)) : <>≤ {uiText(num(within, 3))}</>} m</td>
+                                <td>{Number.isFinite(hit) ? `${uiText(hit.toFixed(2))}\u00a0s` : '—'}</td>
+                                <td>{within === undefined ? uiText(num(f.closest, 1)) : <>≤ {uiText(num(within, 3))}</>}{'\u00a0m'}</td>
                                 <td>{unbroken(uiText(f.reason))}</td>
                               </tr>
                             );

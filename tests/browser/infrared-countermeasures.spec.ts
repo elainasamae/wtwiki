@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { searchTree } from './tree-helper';
 import { setTheme } from './theme-helper';
 
 const cases = [
@@ -18,7 +19,7 @@ for (const width of [1440, 390]) {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto('/tree/');
-      await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill(id);
+      await searchTree(page, id);
       const open = () => page.locator(`[data-vehicle-id="${id}"] .card-info`).click();
       await open();
       const dialog = page.locator('dialog.vehicle-dialog');

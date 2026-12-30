@@ -66,7 +66,8 @@ test('market quotes rank by change, keep favourites and open a price chart', asy
   await page.route('**/api/market/overview', (route) => route.fulfill({ json: overview }));
   await page.route('**/api/market/items', (route) => route.fulfill({ json: items }));
   await page.route('**/api/market/icon?*', (route) =>
-    route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }),
+    // The page takes a picture of a single pixel for a missing one.
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64"/></svg>' }),
   );
   await page.route('**/api/market/item?*', (route) =>
     route.fulfill({ json: { item: { id: 1, name: '虎式坦克涂装', hash: 'item_1', appid: 1067, icon: null, firstSeen: now }, ticks: 30, candles } }),
@@ -347,15 +348,16 @@ test('a reload keeps the ranking, the order and the page of the list', async ({ 
   await expect(pressed).toHaveText('跌幅榜');
   await expect(pager).toContainText('2 / 2');
   await expect(names.first()).toHaveText(first);
-  // A new order starts at its first page.
+  // A new order starts at its first page and keeps to the items of the ranking.
   await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
-  await expect(pressed).toHaveText('全部');
-  await expect(pager).toContainText('1 / 3');
+  await expect(pressed).toHaveText('跌幅榜');
+  await expect(pager).toContainText('1 / 2');
   await page.getByRole('columnheader', { name: '现价 (GJN)' }).click();
-  await expect(names.first()).toHaveText('商品 230');
-  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.sort)).toEqual({ key: 'price', dir: 1 });
+  await expect(names.first()).toHaveText('商品 229');
+  await expect.poll(() => page.evaluate(() => history.state?.marketFilters?.rankSort)).toEqual({ key: 'price', dir: 1 });
   await page.reload();
-  await expect(names.first()).toHaveText('商品 230');
+  await expect(pressed).toHaveText('跌幅榜');
+  await expect(names.first()).toHaveText('商品 229');
   // Another visit starts anew, and so does a shared link.
   await page.goto('about:blank');
   await page.goto('/market/');

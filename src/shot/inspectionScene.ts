@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { frameInspection } from './frameInspection';
 import { garageAppearance } from './garageAppearance';
+import { ghostSurface } from './ghostSurface';
 import type { inspectionParts } from './inspectionParts';
 import type { DamageMesh } from './model';
+import { CATEGORY_COLORS, loadXrayParts, partCategory, type PartCategory } from './xrayParts';
 
 export type InspectionMode = 'armor' | 'interior';
 export const inspectionViews = { oblique: '斜侧', front: '正面', side: '侧面', rear: '后方', top: '俯视' };
@@ -37,7 +39,11 @@ export function inspectionScene(host: HTMLElement, id: string, data: DamageMesh,
   orbit.minDistance = .4;
   const finish = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: .8, side: THREE.DoubleSide, flatShading: true });
   const shell = finish(0x78877b), turret = finish(0x909c85), fittings = finish(0x626f72);
-  const inside = finish(0x8296a2), era = finish(0xb37d4f), highlight = finish(0xfab64b);
+  const era = finish(0xb37d4f), highlight = finish(0xfab64b);
+  const liner = finish(CATEGORY_COLORS.spall);
+  Object.assign(liner, { transparent: true, opacity: .24, depthWrite: false });
+  const insides: Partial<Record<PartCategory, THREE.Material>> = {};
+  const inside = (kind: PartCategory = 'part') => insides[kind] ??= finish(CATEGORY_COLORS[kind]);
   const ghost = new THREE.MeshBasicMaterial({ color: 0x96a29f, transparent: true, opacity: .075, depthWrite: false, side: THREE.FrontSide });
   const tint = new THREE.MeshBasicMaterial({ color: 0xffb436, transparent: true, opacity: .55, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide });
@@ -58,27 +64,61 @@ export function inspectionScene(host: HTMLElement, id: string, data: DamageMesh,
     return mesh;
   });
   let selected: number | null = null;
-  let exteriorEnabled: boolean | undefined;
-  let selectable: typeof meshes = [];
-  const draw = () => renderer.render(scene, camera);
+  let selectable: THREE.Mesh[] = [];
+  let shown: Display | undefined;
+  let disposed = false;
+  /** Inner parts of the game's x-ray model that the damage model lacks. */
+  const extras: THREE.Mesh[] = [];
+  const draw = () => {
+    // Round the inner parts the exterior is only a faint shell.
+    if (appearance.surface) ghostSurface(appearance.surface, shown?.mode === 'interior');
+    renderer.render(scene, camera);
+  };
   const appearance = garageAppearance(scene, renderer, fallback, host, camera, orbit, () => {
-    selection.visible = selected !== null && !!appearance.surface;
-    draw();
+    if (shown) paint(shown);
+    else draw();
+  });
+  const named = new Map(data.parts.map((part, i) => [part.n, meshes[i]]));
+  void loadXrayParts(id).then((parts) => {
+    if (disposed || !parts) return;
+    for (const [name, shape] of parts) {
+      const mesh = named.get(name);
+      if (mesh) {
+        mesh.geometry.dispose();
+        mesh.geometry = shape.clone();
+        continue;
+      }
+      const kind = partCategory(name);
+      if (!kind) continue;
+      const extra = new THREE.Mesh(shape.clone(), inside(kind));
+      extra.userData.index = null;
+      extra.visible = false;
+      fallback.add(extra);
+      extras.push(extra);
+    }
+    if (shown) paint(shown);
+    else draw();
   });
   function paint({ mode, hidden, revealEra, details }: Display) {
     selectable = [];
     meshes.forEach((mesh, i) => {
       const part = data.parts[i];
       const { directEra, hideableCover } = details[i];
-      const internal = part.g === 'int';
+      // Spall liners belong to both views: armour outside, a see-through layer inside.
+      const lining = !!part.l && mode === 'interior';
+      const internal = part.g === 'int' || lining;
       const active = !hidden.has(i) && (revealEra ? directEra : internal === (mode === 'interior'));
       // The faint hull keeps its orientation without intercepting ERA picks.
-      const context = !hidden.has(i) && part.g === 'armor' && (mode === 'interior' || revealEra && !hideableCover);
+      const context = !hidden.has(i) && part.g === 'armor' && (revealEra && !hideableCover || mode === 'interior' && !appearance.surface);
       mesh.visible = active || context;
       mesh.material = !active ? ghost : i === selected ? highlight : revealEra ? era :
-        internal ? inside : part.g === 'ext' ? fittings : part.t ? turret : shell;
+        lining ? liner : internal ? inside(partCategory(part.n)) : part.g === 'ext' ? fittings : part.t ? turret : shell;
       if (active) selectable.push(mesh);
     });
+    for (const extra of extras) {
+      extra.visible = mode === 'interior';
+      if (extra.visible) selectable.push(extra);
+    }
     selection.geometry = selected === null ? emptySelection : meshes[selected].geometry;
     selection.visible = selected !== null && !!appearance.surface;
     draw();
@@ -100,7 +140,7 @@ export function inspectionScene(host: HTMLElement, id: string, data: DamageMesh,
     tap = undefined;
     const bounds = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (e.clientY - bounds.top) / bounds.height * 2), camera);
-    const exterior = appearance.surface;
+    const exterior = shown?.mode === 'interior' ? undefined : appearance.surface;
     const visualHit = exterior && ray.intersectObject(exterior, true)[0];
     const hits = ray.intersectObjects(selectable, false);
     // The textured surface is authoritative for what's visible. The simplified
@@ -137,16 +177,17 @@ export function inspectionScene(host: HTMLElement, id: string, data: DamageMesh,
     view,
     show(display: Display) {
       selected = display.selected;
+      shown = display;
       // The textured model is a single merged asset. Switch to the game's
       // separate meshes when a layer is hidden, keeping the current camera.
-      const showExterior = display.mode === 'armor' && !display.revealEra && display.hidden.size === 0;
-      if (exteriorEnabled !== showExterior) {
-        exteriorEnabled = showExterior;
-        appearance.update(id, showExterior);
-      }
+      // Inner parts keep the exterior round them.
+      const showExterior = display.mode === 'interior' || !display.revealEra && display.hidden.size === 0;
+      fallback.userData.withExterior = display.mode === 'interior';
+      appearance.update(id, showExterior);
       paint(display);
     },
     dispose() {
+      disposed = true;
       observer.disconnect();
       orbit.removeEventListener('change', draw);
       orbit.dispose();
@@ -156,10 +197,11 @@ export function inspectionScene(host: HTMLElement, id: string, data: DamageMesh,
       canvas.removeEventListener('pointercancel', cancel);
       appearance.dispose();
       meshes.forEach(mesh => mesh.geometry.dispose());
+      extras.forEach(mesh => mesh.geometry.dispose());
       emptySelection.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
-      [shell, turret, fittings, inside, era, highlight, ghost, tint].forEach(material => material.dispose());
+      [shell, turret, fittings, liner, era, highlight, ghost, tint, ...Object.values(insides)].forEach(material => material.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

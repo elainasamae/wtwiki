@@ -1,0 +1,117 @@
+/* Applied after the shared workbench and each route's stylesheet. */
+:root[data-theme] .maps-page .maps-stage {align-content:start;min-width:0}
+:root[data-theme] .maps-page .maps-stage :is(.map-rating,.maps-air-br) {
+  margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px;
+}
+:root[data-theme] .maps-page .maps-stage .map-rating>div {display:flex;align-items:center;gap:12px;border:0;padding:0}
+:root[data-theme] .maps-page .maps-stage :is(.maps-legend,.maps-object-key) {margin:0 4px 6px;display:flex;flex-wrap:wrap;gap:6px 14px}
+:root[data-theme] .maps-layout .maps-view .maps-corner {gap:8px}
+:root[data-theme] .maps-page .maps-layout .maps-view > .maps-corner .maps-layers {flex-wrap:wrap;row-gap:4px;min-width:0}
+:root[data-theme] .maps-layout .maps-view .maps-full-toggle {white-space:nowrap;flex:none}
+@media(max-width:800px) {
+  :root[data-theme] .maps-page .maps-layout .maps-stage .maps-view {
+    display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;
+    width:100%;align-items:stretch;overflow:hidden;aspect-ratio:auto!important;flex:none!important;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-stage .maps-view>.maps-svg {
+    width:100%!important;height:auto!important;aspect-ratio:1;min-height:0;flex:none;order:1;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view>.maps-corner {
+    position:static;display:flex;flex-wrap:wrap;margin:0;order:0;flex:none!important;height:auto!important;min-height:0!important;padding:8px 10px;max-width:100%;align-self:stretch;
+  }
+  :root[data-theme] .maps-page .maps-layout .maps-view .maps-layers {display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  :root[data-theme] .maps-page .maps-layout .maps-view>.maps-zoom {position:static;align-self:flex-end;order:-1;height:auto}
+  :root[data-theme] .maps-page .maps-layout .maps-view>.maps-overlay {position:static;order:3}
+}
+@media(max-width:640px) and (min-height:471px) {
+  :root[data-theme] .app-shell .main {grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto!important;min-height:0}
+  :root[data-theme] .app-shell .main .workspace :is(.tree-viewport,.tree-more,.tree-bottom) {grid-area:6/1/7/3!important}
+  :root[data-theme] .app-shell .main > .plan-bar {grid-area:7/1/8/3!important;height:auto!important;align-self:end;min-height:min-content}
+  :root[data-theme] .app-shell .main .workspace .branch-tabs {grid-area:3/1/4/3!important}
+  :root[data-theme] .app-shell .main .page-header .header-controls {grid-area:4/1/5/3!important}
+  :root[data-theme] .app-shell .main .workspace .filters {grid-area:5/1/6/3!important}
+}
+@media(min-width:801px) {
+  :root[data-theme] .app-shell .main .tree-toolbar .filters > .search-field {min-width:164px}
+  :root[data-theme] .app-shell .main .tree-toolbar .filters > .search-field input {min-width:0}
+  :root[data-theme] .app-shell .tree-toolbar .tree-count {width:max-content;min-width:max-content;flex:none;white-space:nowrap}
+  :root[data-theme] .app-shell .tree-toolbar .tree-switcher {min-width:max-content;flex-shrink:0}
+  :root[data-theme] .app-shell .main .page-header h1, :root[data-theme] .home-heading h1 {font-size:26px!important;line-height:1.3;letter-spacing:normal}
+  :root[data-theme] .home-heading {padding-block:0;margin-block:0 18px;min-height:0}
+}
+/* Aircraft have five battle modes: in the longer languages all their codes do not fit beside the title, and choosing that
+   branch would push the tree down. There only the marked one shows its code, and the one that is just being left. */
+@media(min-width:801px) and (max-width:1699.9px) {
+  :root[data-theme]:not(:lang(zh)) .app-shell .main .mode-tabs:has(> :nth-child(4)) button:not([aria-pressed=true],[data-glide-out]) > small {display:none!important}
+}
+@media(min-width:1280px) {
+  :root[data-theme] .app-shell .main .mode-tabs button:not([aria-pressed=true]) > small {display:inline-block!important}
+  :root[data-theme]:lang(zh) .app-shell .main > .plan-bar .plan-label {display:flex!important;min-width:max-content}
+}
+:root[data-theme] .home-board .home-gainers li a span {
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;padding:4px 0;
+}
+:root[data-theme] .home-board .home-gainers ul {grid-auto-rows:minmax(42px,auto)}
+:root[data-theme] .market-page .market-board,:root[data-theme] .winrate-page .winrate-panel {
+  padding:clamp(10px,1.2vw,18px)!important;border-radius:16px;box-sizing:border-box;min-width:0;
+}
+:root[data-theme] .market-page .market-board .market-filter-row {display:flex;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0}
+:root[data-theme] .market-page .market-board .market-filter-row .market-kinds {flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+:root[data-theme] .market-page .market-filter-row .market-kinds button {flex:none;white-space:nowrap}
+:root[data-theme] .market-page .market-filter-row select {width:auto;max-width:32%;flex-shrink:0}
+:root[data-theme] .market-page .market-table th .market-sort > span {white-space:nowrap;max-width:none}
+:root[data-theme] .market-page .market-detail :is(h2,.market-detail-price span,.market-stats dt){text-wrap:pretty;word-break:normal;overflow-wrap:break-word}
+:root[data-theme] .market-page .market-detail :is(.market-detail-price span,.market-stats dt){white-space:nowrap}
+:root[data-theme] .market-page .market-detail .market-detail-price {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:4px 12px}
+:root[data-theme] .market-page .market-detail .market-detail-price > strong {grid-row:1/3}
+:root[data-theme] .market-page .market-detail .market-detail-price > span {grid-column:2;justify-self:end}
+:root[data-theme] .market-page .market-detail h2 {text-wrap:balance}
+:root[data-theme] .missile-app .conditions .conditions-grid label>span {height:auto;min-height:1.4em;line-height:1.35;white-space:normal}
+:root[data-theme] .missile-app .conditions .conditions-grid label>span small {flex:none;white-space:nowrap}
+:root[data-theme]:lang(de) .missile-app .conditions .conditions-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,211px),1fr));align-items:end}
+:root[data-theme] .playback select, :root[data-theme] .playback select:not([multiple]) {width:76px!important;min-width:76px!important;padding:5px 24px 5px 9px!important;flex:none}
+:root[data-theme]:is(:lang(de),:lang(ru)) .missile-compare {container:missile-comparison / inline-size}
+@container missile-comparison (max-width:1100px){
+  :root[data-theme] .missile-app .missile-compare table.wt-cards {display:block;min-width:0;width:100%;white-space:normal}
+  :root[data-theme] .missile-compare .wt-cards thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  :root[data-theme] .missile-compare .wt-cards tbody {display:block;width:100%}
+  :root[data-theme] .missile-app .missile-compare .wt-cards tbody tr {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;padding:12px 0;border-top:1px solid var(--line)
+  }
+  :root[data-theme] .missile-app .missile-compare table.wt-cards tbody tr > :is(td,th){
+    display:block;width:auto!important;min-width:0;max-width:none;border:0;padding:0;text-align:left;
+    white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:auto;font-size:13px
+  }
+  :root[data-theme] .missile-compare .wt-cards tbody tr>:first-child {grid-column:1/-1}
+  :root[data-theme] .missile-compare .wt-cards tbody tr>:last-child {grid-column:1/-1}
+  :root[data-theme] .missile-app .missile-compare .wt-cards [data-label]::before {
+     display:block;content:attr(data-label);color:var(--text-secondary);font-size:12px;font-weight:500;line-height:1.35;margin-bottom:3px;
+     white-space:normal;hyphens:auto;word-break:normal;overflow-wrap:normal
+  }
+}
+:root[data-theme] .datamine-tabs a[aria-current=page],:root[data-theme] .datamine-detail-tabs button:is([aria-selected=true],[aria-pressed=true]),
+:root[data-theme] .player-filters .player-kinds button[aria-pressed=true] {color:var(--accent)!important;background:var(--surface-floating)!important;box-shadow:0 1px 4px #15213d14}
+:root[data-theme] .player-filters .player-kinds {display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:12px;background:var(--tile)}
+:root[data-theme] .player-filters .player-kinds button {border:0;border-radius:9px;background:none;min-height:34px}
+:root[data-theme] :is(.datamine-filters,.datamine-detail,.uid-list-panel,.uid-apply,.uid-form,.datamine-page .datamine-list thead th,.datamine-fields thead th) {background:var(--surface-floating)!important}
+:root[data-theme=dark] :is(.datamine-tabs,.datamine-detail-tabs,.datamine-search,.datamine-fields .datamine-group th,.uid-search) {background:#18243c!important}
+:root[data-theme=dark] .uid-page .uid-layout :is(.uid-record,input,textarea,select),
+:root[data-theme=dark] .datamine-filters :is(select,input) {background:#18243c!important}
+:root[data-theme=dark] .datamine-tabs a[aria-current=page],:root[data-theme=dark] .datamine-detail-tabs button:is([aria-selected=true],[aria-pressed=true]),
+:root[data-theme=dark] .player-filters .player-kinds button[aria-pressed=true] {background:#234984!important;color:#e1edff!important}
+
+@media(max-width:800px){
+  :root[data-theme] .maps-page .maps-layout .maps-stage {display:flex!important;flex-direction:column!important;align-items:stretch;height:auto!important;min-height:0!important}
+  :root[data-theme] .maps-page .maps-layout .maps-view .maps-layers {min-height:0!important;height:auto!important}
+  :root[data-theme] .app-shell .main .workspace .tree-bottom {background:var(--surface-floating)!important;justify-self:start!important;align-self:end!important}
+}
+/* Only equalize the branch buttons when they occupy their own full row. */
+@media(max-width:640px) and (min-height:471px){
+  :root[data-theme] .app-shell .main .workspace .branch-tabs>button {flex:1 1 0!important;width:auto!important}
+}
+@media(min-width:641px) and (max-width:800px) and (min-height:471px){
+  :root[data-theme] .app-shell .main .workspace .branch-tabs>button {flex:0 0 40px!important;width:40px!important}
+}
+.paint-page:has(.site-language-control) #paint-language {display:none!important}
+:root[data-theme] .paint-page .site-language-control, :root[data-theme] body.paint-page .site-language-control {display:flex!important}

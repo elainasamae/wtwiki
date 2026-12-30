@@ -140,8 +140,9 @@ test('3D chooses an available model and reset clears the aircraft and direction 
           null,
           { id: 'broken' },
           {
-            id: 'test',
-            name: 'Test',
+            // Ids with "test" in them are the game's own test aircraft, which the list leaves out.
+            id: 'sample',
+            name: 'Sample',
             radar: { name: 'Test', range: 10000, elevation: [-5, 5], azimuth: [-30, 30] },
           },
         ],
@@ -155,7 +156,7 @@ test('3D chooses an available model and reset clears the aircraft and direction 
   await page.getByLabel('搜索三维导弹型号').fill('no-matching-model-12345');
   await expect(missile.locator('option')).toHaveCount(1);
   const initial = await missile.inputValue();
-  await page.locator('#launch-aircraft').selectOption('test');
+  await page.locator('#launch-aircraft').selectOption('sample');
   await page.locator('.aim-axis.x').click();
   await page.locator('button.reset').click();
   await expect(page.locator('#launch-aircraft')).toHaveValue('');
@@ -278,7 +279,7 @@ test('aborting the second history read cannot put the old battles under a new ni
   await page.route('**/api/replays?*', async (route) => {
     const query = new URL(route.request().url()).searchParams;
     if (query.get('nickname') === 'New')
-      return route.fulfill({ status: 503, json: { error: 'New offline' } });
+      return route.fulfill({ status: 503, json: { error: '新玩家的战绩暂时无法读取。' } });
     if (!query.has('history')) return route.fulfill({ json: { nickname: 'Old', items: [] } });
     if (++reads === 2) await hold;
     return route.fulfill({
@@ -290,7 +291,7 @@ test('aborting the second history read cannot put the old battles under a new ni
   await expect(page.locator('.player-data h2')).toContainText('本站保存 1 局');
   await page.getByLabel('玩家昵称', { exact: true }).fill('New');
   await page.locator('.player-search button[type=submit]').click();
-  await expect(page.locator('.replay-error')).toContainText('New offline');
+  await expect(page.locator('.replay-error')).toContainText('新玩家的战绩暂时无法读取。');
   release();
   await expect(page.locator('.player-data h2')).toHaveText('New');
   await expect(page.locator('.player-data tbody tr')).toHaveCount(0);

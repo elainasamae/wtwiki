@@ -932,3 +932,69 @@ h1 {
 .telemetry .result strong.outcome-miss {
   color: light-dark(#c2410c, #fdba74);
 }
+
+/* #11 Unify 3D page header, container gutter, and ballistic-views tab bar with 2D so switching has zero layout jump */
+:root[data-theme] .app {
+  padding: 0;
+  padding-inline: 0;
+  max-width: none;
+  margin: 0;
+}
+.app-main {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 22px 32px 28px;
+}
+:root[data-theme] .app .page-heading.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 36px;
+  margin: 0 0 14px;
+}
+:root[data-theme] .app .page-heading.topbar h1 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-theme] .app .topbar .reset {
+  margin-left: auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+}
+:root[data-theme] .app .ballistic-views {
+  display: inline-flex;
+  vertical-align: top;
+  margin: 0 10px 14px 0;
+}
+:root[data-theme] .app .ballistic-views a {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+@media (min-width: 1101px) and (max-width: 1440px) {
+  .app-main {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 900px) {
+  .app-main {
+    padding: 22px 18px;
+  }
+}
+@media (max-width: 680px) {
+  .app-main {
+    padding: 16px 12px 24px;
+  }
+  :root[data-theme] .app .page-heading.topbar h1 {
+    font-size: 22px;
+  }
+}

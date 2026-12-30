@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const cases = [
   {
     zone: 'Asia/Shanghai',
-    date: '2026/10/06',
+    date: '2026-10-06',
     time: '07:30:00',
     query: '07:35:00',
     winter: '20:00:00',
@@ -11,7 +11,7 @@ const cases = [
   },
   {
     zone: 'Europe/Paris',
-    date: '2026/10/06',
+    date: '2026-10-06',
     time: '01:30:00',
     query: '01:35:00',
     winter: '13:00:00',
@@ -19,7 +19,7 @@ const cases = [
   },
   {
     zone: 'America/New_York',
-    date: '2026/10/05',
+    date: '2026-10-05',
     time: '19:30:00',
     query: '19:35:00',
     winter: '07:00:00',

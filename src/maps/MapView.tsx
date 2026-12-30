@@ -352,7 +352,14 @@ export function MapView({ variant, level, layers, title, tracks = [], children, 
         ))}
         {uiText(foreground?.(unit,pixel,zoom))}
       </svg>
-      {uiText(corner && <div className="maps-corner">{uiText(corner)}</div>)}
+      {uiText(corner && <div className="maps-corner">
+        {maxZoom !== undefined && <button type="button" className="maps-full-toggle" onClick={() => {
+          const w = mapX1 - mapX0, h = mapZ1 - mapZ0;
+          const cover = Math.min(.4, size.cover / size.h);
+          setView({x: mapX0, y: -mapZ1, w, h: h / (1 - cover)});
+        }}>{uiText("完整地图")}</button>}
+        {uiText(corner)}
+      </div>)}
       {uiText(children && <div className="maps-overlay" ref={overlay}>{uiText(children)}</div>)}
       {uiText(tip?.isConnected && tipText && <div className="maps-replay-tip wt-vehicle-name" role="tooltip">{uiText(tipText)}</div>)}
       <div className="maps-zoom" aria-label={uiText("缩放")}>

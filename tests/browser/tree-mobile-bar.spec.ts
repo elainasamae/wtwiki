@@ -1,5 +1,20 @@
 import { test, expect } from '@playwright/test';
 
+test('tablet branch buttons keep their tap targets beside the battle modes', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 992 });
+  await page.goto('/tree/');
+  const buttons = page.locator('.branch-tabs > button');
+  await expect(buttons).toHaveCount(5);
+  for (const index of [0, 1, 2]) {
+    await buttons.nth(index).click();
+    await expect(buttons.nth(index)).toHaveAttribute('aria-pressed', 'true');
+    expect(await buttons.evaluateAll(items => items.every(el => {
+      const box = el.getBoundingClientRect();
+      return box.width >= 34 && box.height >= 32 && box.left >= 0 && box.right <= innerWidth;
+    }))).toBe(true);
+  }
+});
+
 test('button zoom reaches 30%', async ({
   page,
 }) => {

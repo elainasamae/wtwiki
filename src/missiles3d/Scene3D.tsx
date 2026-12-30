@@ -78,7 +78,7 @@ export const Scene3D = forwardRef<SceneHandle, Props>(function Scene3D(props, re
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     } catch {
-      setError('浏览器未能启动三维渲染。请开启硬件加速后重新加载此测试页。');
+      setError('浏览器未能启动三维渲染。请开启硬件加速后重新加载此页面。');
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

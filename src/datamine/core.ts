@@ -198,6 +198,10 @@ export function weaponUses(entry: AmmoEntry, single: ReadonlySet<string>, typeNa
   }
   return [...rows.values()];
 }
+const SI_UNITS = new Set(['mm', 'cm', 'm', 'km', 'g', 'kg', 't', 's', 'ms', 'm/s', 'km/h', 'G', 'N', 'hp', '']);
 export function numberValue(value: number | undefined, unit: string, multiplier = 1) {
-  return typeof value === 'number' && Number.isFinite(value) ? `${Number((value * multiplier).toFixed(4))} ${uiText(unit)}` : '—';
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  const formatted = String(Number((value * multiplier).toFixed(4)));
+  if (!unit) return formatted;
+  return `${formatted} ${SI_UNITS.has(unit) ? unit : uiText(unit)}`;
 }

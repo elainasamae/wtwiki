@@ -209,5 +209,7 @@ export function nicknameMatcher(query: string): NicknameMatch | null {
 /** A search for vehicles by id, by one of the names or by a nickname. */
 export function vehicleMatcher(query: string): NicknameMatch {
   const named = searchMatcher(query), nickname = nicknameMatcher(query);
-  return (id, ...names) => named(...names, id) || (!!nickname && nickname(id, ...names));
+  // A lone "_" or "-" is in nearly every id and says nothing: then only the names count.
+  const byId = !!searchKey(query);
+  return (id, ...names) => named(...names, byId ? id : undefined) || (!!nickname && nickname(id, ...names));
 }

@@ -2,7 +2,17 @@
 
 2026-11-28 按用户要求，仅将 `/penetration/` 回退到 2026-11-11 的版本。
 
-## 当前入口
+## 当前入口（2026-12-30 起）
+
+`/models/` 由 `src/shot/` 构建。2026-12-30 把线上版本 `20261230T005041Z-paint-preview-1230` 的模型页功能全部写回源码：弹药详细参数、弹芯碎裂与变形、入射角转正、按质量计算的二次碎片、油箱爆炸、X 光内构、真实弹体模型、实物外观上的保护分析着色、等级筛选。
+
+- 数值核对：同样的车辆、弹药、弹道和随机种子下，线上脚本与源码的 8,700 发模拟和 8,700 次保护分析逐项相同。
+- 数据：页面读取 `Data/shot/rollback-20261111/`，本地没有的 `/shot/` 文件由开发和预览服务器向线上读取。外观模型清单是 `src/shot/exterior-models.json`（与线上 `/shot/exterior/index.json` 相同）；`Data/shot/exterior/index.json` 是涂装工具用的较短清单，不要互相替换。
+- 模型页专用的多语言文字在 `src/shot/ammo-texts.json` 和 `src/shot/shot-texts.json`。
+
+线上成品的副本（版本 `20261230T022754Z-models-barrel`）仍在 `pages/models/live/`（11 种语言的 HTML）和 `Data/assets/`，设置 `WT_MODELS_PUBLISHED=1` 再启动即可查看，用来对照。
+
+## 2026-11-28 的入口（已被取代）
 
 `pages/models/index.html` 直接加载已验证的历史构建文件，依赖保存在 `Data/assets/`。`src/shot/` 中较新的实现仍保留，但不再作为该页面入口；不要在后续整站构建时重新接回 `src/shot/main.tsx`，除非用户要求更新模拟器。
 

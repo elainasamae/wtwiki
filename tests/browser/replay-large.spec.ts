@@ -63,8 +63,9 @@ test('letters in the form and completed battles leave the other cards alone', as
     };
   });
   const send = (line: unknown) => page.evaluate((line) => (window as unknown as { send(line: unknown): void }).send(line), line);
-  await page.goto('/replays/?nickname=popPower&limit=100');
-  await page.getByRole('button', { name: '查询战绩' }).click();
+  // A link with a nickname asks by itself.
+  await page.goto('/replays/?nickname=popPower&limit=100&performance=1');
+  await page.waitForFunction(() => 'send' in window);
   await send({ type: 'result', phase: 'stats', loaded: COUNT, total: COUNT, value });
   const cards = page.locator('.replay-card');
   await expect(cards).toHaveCount(COUNT);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { searchTree } from './tree-helper';
 
 const unitId = 'mig_21_2000_iaf';
 const storageKey = `wt-squadron-progress:${unitId}`;
@@ -28,7 +29,7 @@ for (const viewport of [
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto('/tree/');
-      await page.getByRole('textbox', { name: '搜索载具', exact: true }).fill(unitId);
+      await searchTree(page, unitId);
       await page.evaluate(
         (theme) => document.documentElement.setAttribute('data-theme', theme),
         theme,
@@ -73,7 +74,8 @@ for (const viewport of [
               label.y >= rect.y &&
               label.bottom <= rect.bottom,
           ),
-          labelsDoNotOverlap: labels[0].right < labels[1].left,
+          // One line, "275,000 / 550,000": the second label begins where the first ends.
+          labelsDoNotOverlap: labels[0].right <= labels[1].left + 0.5,
           doesNotOverlapCost: labels[1].right < cost.left,
         };
       });

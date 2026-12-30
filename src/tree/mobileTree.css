@@ -88,8 +88,8 @@
     & .plan-stat {display:flex!important;align-items:center;min-width:0;width:auto;padding:0 0 0 2vw;gap:3px}
     & .plan-stat + .plan-stat {margin-left:2vw;border-left:1px solid var(--line)}
     & .plan-stat strong {font-size:clamp(14px,3.9vw,17px)!important;line-height:21px;white-space:nowrap;gap:3px}
-    & .plan-actions {display:grid!important;grid-template-columns:1fr 1fr 40px!important;gap:8px;flex:0 0 100%;margin:0!important}
-    & .plan-actions button {height:39px!important;min-height:0!important;border-radius:8px}
+    & .plan-actions {display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px;flex:0 0 100%;margin:0!important}
+    & .plan-actions button {height:39px!important;min-height:0!important;border-radius:8px;white-space:nowrap!important;flex-shrink:0}
     & .quick-plan-button {background:var(--accent)!important;color:white!important;border:none!important}
   }
   @media (max-width:380px) {

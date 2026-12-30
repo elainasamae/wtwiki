@@ -1,6 +1,7 @@
-import {controlsForStudio,environment,say} from './studio';
+import { controlsForStudio, environment, say, studioLights } from './studio';
 import {previewSkin} from './user-skins';
-import { englishWorkshop, paintText } from './language';
+import { applyPaintLanguage, englishWorkshop, paintText } from './language';
+import { languageStorageKey } from '../shared/site-locales';
 import * as T from 'three';
 import type { Zippable } from 'fflate';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -111,13 +112,38 @@ const status = get('status'),
   rough = get<HTMLInputElement>('rough'),
   /** The rubber has its own: what was painted thin is mostly meant to go at once. */
   rub = get<HTMLInputElement>('rub');
+applyPaintLanguage();
 const languageLink = document.querySelector<HTMLAnchorElement>('#paint-language');
 if (languageLink) {
-  languageLink.href = (englishWorkshop ? '/paint/' : '/en/paint/') + location.search + location.hash;
-  languageLink.onclick = () => {
+  const buildTarget = () => {
+    const nextUrl = new URL(location.href);
+    nextUrl.pathname = englishWorkshop ? '/paint/' : '/en/paint/';
+    nextUrl.searchParams.delete('lang');
+    return nextUrl;
+  };
+  const initialTarget = buildTarget();
+  languageLink.href = initialTarget.pathname + initialTarget.search + initialTarget.hash;
+  languageLink.lang = englishWorkshop ? 'zh-CN' : 'en';
+  languageLink.title = englishWorkshop ? '简体中文' : 'English';
+  languageLink.textContent = englishWorkshop ? '中文' : 'EN';
+  languageLink.onclick = (event) => {
+    event.preventDefault();
+    const nextLang = englishWorkshop ? 'zh' : 'en';
+    const nextUrl = buildTarget();
     try {
-      localStorage.setItem('wt-site-language', englishWorkshop ? 'zh' : 'en');
-    } catch { /* The selected language still has its own URL. */ }
+      localStorage.setItem(languageStorageKey, nextLang);
+      if (localStorage.getItem('wt-site-lang') !== null) {
+        localStorage.setItem('wt-site-lang', nextLang);
+      }
+    } catch {
+      nextUrl.searchParams.set('lang', nextLang);
+    }
+    const nextHref = nextUrl.pathname + nextUrl.search + nextUrl.hash;
+    if (nextHref === location.pathname + location.search + location.hash) {
+      window.location.reload();
+    } else {
+      window.location.assign(nextHref);
+    }
   };
 }
 const requested = new URLSearchParams(location.search).get('vehicle') ?? '';
@@ -626,11 +652,9 @@ async function start() {
     AbortSignal.timeout(60000),
   );
   const { model } = loaded;
-  ({ dispose } = loaded);
-  if (skins) {
-    bare(model);
-    setApart(model, bindings);
-  }
+  const mounts = skins ? bare(model) : undefined;
+  dispose = () => { mounts?.restore(); loaded.dispose(); };
+  if (skins) setApart(model, bindings);
   const materials = new Set<T.MeshStandardMaterial>(),
     /** What no skin can paint: tracks, lenses and the like. */
     plain = new Map<T.MeshStandardMaterial, T.Color>(),
@@ -908,22 +932,8 @@ async function start() {
   controls.minDistance = 0.5;
   controls.maxDistance = skins ? 160 : 48;
   controls.zoomToCursor = true;
-  const light = new T.DirectionalLight(0xfff6ed, 2.4);
-  // It stands behind whoever looks, so that a colour is as bright on one side of the vehicle as on the other.
-  scene.onBeforeRender = (_, __, eye) => {
-    const { x, z } = eye.getWorldDirection(new T.Vector3()).negate(),
-      level = Math.hypot(x, z) || 1;
-    light.position.set((x / level) * 5, 6, (z / level) * 5);
-    light.updateMatrixWorld();
-  };
-  const skyLight=new T.HemisphereLight(0xffffff,0xc3c9da,2.1);
-  scene.add(model,light,skyLight);
-  if (skins) {
-    // Wings are looked at from below as well.
-    const glow = new T.DirectionalLight(0xffffff, 1.7);
-    glow.position.set(-2, -6, -2);
-    scene.add(glow);
-  }
+  scene.add(model);
+  const { light, skyLight } = studioLights(scene, skins ? 1.7 : 0);
   const box = new T.Box3().setFromObject(model),
     center = box.getCenter(new T.Vector3()),
     span = box.getSize(new T.Vector3());
@@ -1019,7 +1029,10 @@ async function start() {
     studio.files.disabled=true;
     status.textContent=say('正在加载本地涂装…','Loading local skin…');
     try{
-      await previewSkin(files,model,bindings,name=>camouflage(vehicle,name),Number(studio.select.value));
+      await previewSkin(
+        files, model, bindings, name => camouflage(vehicle, name), Number(studio.select.value), id, vehicle.file,
+        mounts ? { camera, target: controls.target, id, fittings: mounts.fittings } : undefined,
+      );
       status.textContent=say('预览未更改当前草稿。','Your draft is unchanged.');
     }catch(error){
       status.textContent=error instanceof Error?error.message:say('预览失败','Preview failed');
@@ -4527,7 +4540,7 @@ async function start() {
         (risk.shared ? paintText(' · 共用贴图可能串色，请检查导出冲突') : '') +
         (risk.linkedCount ? paintText(' · 已保留主动联动') : '');
     } catch (error) {
-      status.textContent = paintFailure(error, '导出失败，请稍后重试');
+      status.textContent = paintFailure(error, paintText('导出失败，请稍后重试'));
     }
   };
   let greeting = paintText('在') + (skins ? paintText('机身') : paintText('装甲')) + paintText('表面拖动试画');

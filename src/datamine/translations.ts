@@ -278,13 +278,21 @@ const gameEraNames: Readonly<Record<string, Readonly<Record<string, string>>>> =
 const eraNames: Record<string, string> = {
   ERA_tank: '通用爆反', ERA_K_I: '接触-1（Kontakt-1）', ERA_K_V: '接触-5（Kontakt-5）',
   ERA_Nizh: 'Nizh 爆反', ERA_Duplet: 'Duplet 爆反', ERA_Relict: 'Relikt 爆反',
-  ERA_FY_1D1: 'FY-1D1 爆反', ERA_FY_2: 'FY-2 爆反', ERA_FY_4: 'FY-4 爆反', ERA_FY_5: 'FY-5 爆反',
+  ERA_FY_1D1: 'FY-1D1 爆反', ERA_FY_2: 'FY-2 爆反', ERA_FY_2SH: 'FY-2SH 反应装甲', ERA_FY_4: 'FY-4 爆反', ERA_FY_5: 'FY-5 爆反',
   ERA_ARAT: 'ARAT 爆反', ERA_ARAT_2: 'ARAT II 爆反', ERA_AZUR: 'AZUR 爆反',
   ERA_Blazer: 'Blazer 爆反', ERA_DYNAS: 'DYNAS 爆反', us_era_m_60: 'M60 爆反',
   uk_era_romor_a: 'ROMOR-A 爆反', cn_era_type_59d_hull: '59D 车体爆反',
   cn_era_type_59d_turret: '59D 炮塔爆反', fcv_light_era: '轻型活动载具爆反', fcv_heavy_era: '重型活动载具爆反',
 };
-export function eraLabel(id: string) { return gameEraNames[id]?.[siteLanguage] ?? eraNames[id] ?? id; }
+export function eraLabel(id: string) {
+  const known = gameEraNames[id]?.[siteLanguage] ?? eraNames[id];
+  if (known) return known;
+  if (/^ERA_/i.test(id)) {
+    const clean = id.replace(/^ERA_/i, '').replace(/_/g, '-');
+    return siteLanguage.startsWith('zh') ? `${clean} 反应装甲` : `${clean} ERA`;
+  }
+  return id;
+}
 /** Every name of a material, so a search for Relikt, 化石 or "Relict" finds it whatever the page language. */
 export function eraSearchNames(id: string) { return [...Object.values(gameEraNames[id] ?? {}), eraNames[id] ?? ''].join(' '); }
 export function moduleLabel(path: string) {

@@ -1,14 +1,16 @@
-import { openCompare } from '../shared/vehicle-finder';
 import { translate } from '../shared/player-tools';
 import '../shared/player-tools.css';
-import { chineseSite, siteLanguage, uiText } from '../shared/site-language';
+import { chineseSite, localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
 import { Cost, GoldenEagles, PurchasePrice, SilverSale } from './storePrices';
+import CompareModal from './CompareModal';
 import EconomyCard from './Economy';
 import { modSale } from './sales';
 import { bestText, bestValue } from './bestState';
 import { canResearch } from './planner';
 import { hasAircraftFlightPerformance } from './specificationSource';
 import {
+  ArrowLeftRight,
+  Box,
   Check,
   CircleCheckBig,
   Copy,
@@ -1479,11 +1481,14 @@ function Modifications({
   };
   return (
     <>
-      <div className="detail-note">{uiText("全部配件 ")}{mods.length}{uiText(" 项 · ")}{uiText(allUnlocked ? '全部已解锁' : `已选择 ${chosen.size} 项`)}{' '}
-        <em className="mod-order-note">
-          {uiText(connections.length > 0 && '箭头表示前置研发顺序')}
-          <span className="mobile-hint">{uiText(" · 长按配件查看详情")}</span>
-        </em>
+      <div className="detail-note">
+        <div className="mod-summary">
+          {uiText("全部配件 ")}{mods.length}{uiText(" 项 · ")}{uiText(allUnlocked ? '全部已解锁' : `已选择 ${chosen.size} 项`)}
+          {connections.length > 0 && (
+            <em className="mod-order-note">{uiText('箭头表示前置研发顺序')}</em>
+          )}
+        </div>
+        <span className="mobile-hint">{uiText(allUnlocked ? '长按配件查看详情' : '点击选择 · 长按查看详情')}</span>
         <span className="pointer-hint">{uiText(allUnlocked ? '右键查看详情' : '左键选择 / 取消 · 右键查看详情')}</span>
       </div>
       <div className="mod-scroll">
@@ -1582,7 +1587,7 @@ function Modifications({
             <p>
               {uiText(targets.size
                 ? `已选择 ${targets.size} 项目标配件`
-                : '左键选择配件，在此查看资源合计')}
+                : '点击选择配件，在此查看资源合计')}
             </p>
           )}
         </div>
@@ -1676,6 +1681,32 @@ export default function VehicleDetails({
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [copied, setCopied] = useState('');
+  const [comparing, setComparing] = useState(false);
+  const [hasModel, setHasModel] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setHasModel(false);
+    if (type === 'ground') {
+      void readJson<Record<string, string>>('shot/exterior/index.json')
+        .then((models) => {
+          if (alive) setHasModel(Object.hasOwn(models, vehicle.unit_id));
+        })
+        .catch(() => {});
+    } else if (type === 'aviation' || type === 'helicopter') {
+      void readJson<Array<{ id: string; kind: string }>>('shot/aircraft/index.json')
+        .then((models) => {
+          if (alive) setHasModel(models.some((item) => item.id === vehicle.unit_id && item.kind === type));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+  }, [type, vehicle.unit_id]);
+  const modelHref =
+    type === 'ground'
+      ? localizedSiteHref(`/models/?t=${encodeURIComponent(vehicle.unit_id)}`)
+      : localizedSiteHref(`/models/?kind=${type}&aircraft=${encodeURIComponent(vehicle.unit_id)}`);
   // Start the two-step manifest lookup as soon as the user aims at the tab.
   // readJson shares pending requests with the click and retries rejected requests.
   function prepareLoadouts() {
@@ -1780,6 +1811,7 @@ export default function VehicleDetails({
     ],
   ];
   return (
+    <>
     <dialog
       ref={dialog}
       className="vehicle-dialog"
@@ -1928,9 +1960,12 @@ export default function VehicleDetails({
         </div>
         <footer className="dialog-footer">
           <div className="detail-links">
-            <button className="vf-compare" type="button" onClick={()=>void openCompare(vehicle.unit_id,mode)}>{translate('对比载具','Compare')}</button>
-            <button onClick={copyId}>
-              <Copy size={15} />
+            <button className="vf-compare" type="button" onClick={() => setComparing(true)}>
+              <ArrowLeftRight size={14} />
+              {translate('对比载具', 'Compare')}
+            </button>
+            <button type="button" onClick={copyId}>
+              <Copy size={14} />
               {uiText(copied || '复制 ID')}
             </button>
             {uiText(vehicle.url && (
@@ -1938,18 +1973,24 @@ export default function VehicleDetails({
                 War Thunder Wiki <ExternalLink size={14} />
               </a>
             ))}
-            {/* The workshop has ground vehicles, aircraft and helicopters, no ships; one Chinese page at /paint/ for every language. */}
+            {/* The workshop has ground vehicles, aircraft and helicopters, no ships. */}
             {(type === 'ground' || type === 'aviation' || type === 'helicopter') && (
-              <a className="paint-entry" href={`/paint/?vehicle=${encodeURIComponent(vehicle.unit_id)}`}>
+              <a className="paint-entry" href={localizedSiteHref(`/paint/?vehicle=${encodeURIComponent(vehicle.unit_id)}`)}>
                 <Paintbrush size={14} />
                 {uiText('涂装工坊')}
               </a>
             )}
+            {hasModel && (
+              <a className="model-entry" href={modelHref}>
+                <Box size={14} />
+                {uiText('查看模型')}
+              </a>
+            )}
+            <button className="owned-toggle" type="button" aria-pressed={owned} onClick={onOwned}>
+              <CircleCheckBig size={14} />
+              {uiText(owned ? '已拥有' : '标为已拥有')}
+            </button>
           </div>
-          <button className="owned-toggle" type="button" aria-pressed={owned} onClick={onOwned}>
-            <CircleCheckBig size={15} />
-            {uiText(owned ? '已拥有' : '标为已拥有')}
-          </button>
           {canResearch(vehicle) && !owned && (
             <button className="primary-button" onClick={onPlan}>
               <Route size={16} />{uiText("选择最快研发路径")}</button>
@@ -1957,5 +1998,16 @@ export default function VehicleDetails({
         </footer>
       </div>
     </dialog>
+    {comparing && (
+      <CompareModal
+        vehicle={vehicle}
+        firstLabel={name}
+        country={country}
+        type={type}
+        initialMode={mode}
+        onClose={() => setComparing(false)}
+      />
+    )}
+    </>
   );
 }

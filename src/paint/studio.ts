@@ -1,9 +1,13 @@
 import * as T from 'three';
 import { listDrafts } from './drafts';
 import { fleet } from './fleet';
-import { englishWorkshop } from './language';
+import { englishWorkshop, paintText } from './language';
 
-export const say = (cn:string,en:string) => englishWorkshop ? en : cn;
+export const say = (cn:string,en:string) => {
+  if (!englishWorkshop) return cn;
+  const translated = paintText(cn);
+  return translated !== cn ? translated : en;
+};
 export const scenes = () => [say('标准','Studio'),say('雪地','Snow'),say('沙漠','Desert'),say('丛林','Jungle')];
 export function controlsForStudio(current:string,change:(id:string)=>void) {
   const row=document.createElement('div');row.className='studio-bar';
@@ -42,6 +46,26 @@ export function controlsForStudio(current:string,change:(id:string)=>void) {
     }catch{hint.textContent=say('浏览器无法读取草稿。','Draft storage is unavailable.')}
   };
   return {select,files};
+}
+
+/** Match the light on both sides of the model in the editor and in local skin previews. */
+export function studioLights(scene: T.Scene, underfill: number) {
+  const light = new T.DirectionalLight(0xfff6ed, 2.4);
+  const skyLight = new T.HemisphereLight(0xffffff, 0xc3c9da, 2.1);
+  const look = new T.Vector3();
+  scene.onBeforeRender = (_, __, eye) => {
+    const { x, z } = eye.getWorldDirection(look).negate();
+    const level = Math.hypot(x, z) || 1;
+    light.position.set((x / level) * 5, 6, (z / level) * 5);
+    light.updateMatrixWorld();
+  };
+  scene.add(light, skyLight);
+  if (underfill) {
+    const glow = new T.DirectionalLight(0xffffff, underfill);
+    glow.position.set(-2, -6, -2);
+    scene.add(glow);
+  }
+  return { light, skyLight };
 }
 
 // Static scenery is rendered behind the actual 3D model, never into its UV layers.

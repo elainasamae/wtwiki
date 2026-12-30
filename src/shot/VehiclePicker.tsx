@@ -1,9 +1,10 @@
 import { uiText } from '../shared/site-language';
 import { ChevronDown } from 'lucide-react';
 import { useVehicleNames } from '../shared/vehicle-display-names';
+import { bracketed, shotText } from './pageText';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-export interface PickerItem { id: string; name: string; type?: string; nation?: string }
+export interface PickerItem { id: string; name: string; type?: string; nation?: string; rank?: number | string }
 const COUNTRIES: Record<string, string> = {
   us: '美国', germ: '德国', ussr: '苏联', uk: '英国', jp: '日本', cn: '中国', it: '意大利', fr: '法国', sw: '瑞典', il: '以色列',
 };
@@ -14,6 +15,8 @@ const country = (item: PickerItem) => item.nation ?? COUNTRIES[item.id.split('_'
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const NATION_ORDER = Object.values(COUNTRIES);
 export const ALL_NATIONS = 'all';
+const RANKS = [undefined, 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const rankOf = (item: PickerItem) => String(item.rank ?? 0);
 
 export function NationPicker({ label, items, value, onChange }: {
   label: string; items: PickerItem[]; value: string; onChange: (nation: string) => void;
@@ -26,8 +29,8 @@ export function NationPicker({ label, items, value, onChange }: {
   const nations = [...new Set([...NATION_ORDER, ...counts.keys()])].filter(nation => counts.has(nation));
   return <label className="shot-field"><span>{uiText(label)}</span>
     <select aria-label={uiText(label)} value={value} onChange={event => onChange(event.target.value)}>
-      <option value={ALL_NATIONS}>{uiText("全部国家（")}{items.length}）</option>
-      {nations.map(nation => <option key={nation} value={nation}>{uiText(nation)}（{counts.get(nation)}）</option>)}
+      <option value={ALL_NATIONS}>{uiText("全部国家（").replace(/\s*[（(]$/, '')}{bracketed(items.length)}</option>
+      {nations.map(nation => <option key={nation} value={nation}>{uiText(nation)}{bracketed(counts.get(nation) ?? 0)}</option>)}
     </select>
   </label>;
 }
@@ -37,11 +40,30 @@ export function GroundVehiclePicker({ side, items, value, onChange }: {
 }) {
   const attacking = side === 'attacker';
   const param = attacking ? 'aNation' : 'tNation';
+  const rankParam = attacking ? 'aRank' : 'tRank', rankLabel = shotText(attacking ? 'rankLabelA' : 'rankLabel');
   const [showAll, setShowAll] = useState(() => new URLSearchParams(location.search).get(param) === ALL_NATIONS);
+  const [chosenRank, setChosenRank] = useState(() => new URLSearchParams(location.search).get(rankParam) ?? '');
   const selected = items.find(item => item.id === value);
   const nation = selected ? country(selected) || '其他' : ALL_NATIONS;
   const filter = showAll ? ALL_NATIONS : nation;
-  const choices = filter === ALL_NATIONS ? items : items.filter(item => (country(item) || '其他') === filter);
+  // A vehicle chosen some other way (a link, another nation) lifts a rank filter it does not fit.
+  const rank = selected && chosenRank && rankOf(selected) !== chosenRank ? '' : chosenRank;
+  const inNation = (item: PickerItem) => filter === ALL_NATIONS || (country(item) || '其他') === filter;
+  const inRank = (item: PickerItem) => !rank || rankOf(item) === rank;
+  const choices = items.filter(item => inNation(item) && inRank(item));
+  const ranks = new Map<string, number>();
+  for (const item of items) if (inNation(item)) ranks.set(rankOf(item), (ranks.get(rankOf(item)) ?? 0) + 1);
+  function selectRank(next: string) {
+    setChosenRank(next);
+    const url = new URL(location.href);
+    if (next) url.searchParams.set(rankParam, next);
+    else url.searchParams.delete(rankParam);
+    history.replaceState(history.state, '', url);
+    if (next && selected && rankOf(selected) !== next) {
+      const first = items.find(item => inNation(item) && rankOf(item) === next);
+      if (first) onChange(first.id);
+    }
+  }
   function selectNation(next: string) {
     setShowAll(next === ALL_NATIONS);
     const url = new URL(location.href);
@@ -49,13 +71,19 @@ export function GroundVehiclePicker({ side, items, value, onChange }: {
     else url.searchParams.delete(param);
     history.replaceState(history.state, '', url);
     if (next !== ALL_NATIONS && next !== nation) {
-      const first = items.find(item => (country(item) || '其他') === next);
+      const there = items.filter(item => (country(item) || '其他') === next), first = there.find(inRank) ?? there[0];
       if (first) onChange(first.id);
     }
   }
   return <>
-    <NationPicker label={uiText(attacking ? '攻击方国家' : '目标国家')} items={items} value={filter} onChange={selectNation} />
-    <VehiclePicker key={filter} label={uiText(attacking ? '攻击车辆' : '目标车辆')} items={choices} value={value}
+    <NationPicker label={uiText(attacking ? '攻击方国家' : '目标国家')} items={items.filter(inRank)} value={filter} onChange={selectNation} />
+    <label className="shot-field"><span>{rankLabel}</span>
+      <select aria-label={rankLabel} value={rank} onChange={event => selectRank(event.target.value)}>
+        <option value="">{shotText('rankAll')}{bracketed([...ranks.values()].reduce((sum, count) => sum + count, 0))}</option>
+        {[...ranks.keys()].sort((a, b) => (Number(a) || 99) - (Number(b) || 99)).map(key => <option key={key} value={key}>{RANKS[Number(key)] ?? uiText('其他')}{bracketed(ranks.get(key) ?? 0)}</option>)}
+      </select>
+    </label>
+    <VehiclePicker key={filter + '|' + rank} label={uiText(attacking ? '攻击车辆' : '目标车辆')} items={choices} value={value}
       groupByNation={filter === ALL_NATIONS} onChange={onChange} />
   </>;
 }

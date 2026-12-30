@@ -7,7 +7,6 @@ import { renderSite } from '../shared/render-site';
 import { useVehicleNames, VehicleNamesProvider } from '../shared/vehicle-display-names';
 import {
   ArrowUpRight,
-  Box,
   Crosshair,
   Focus,
   LockKeyhole,
@@ -41,10 +40,99 @@ import {
   type FlightSettings,
 } from './geometry';
 import { matchesMissile, type Missile } from '../missiles/physics';
-import { CATALOGS, loadCatalog, missileModes, queryMode } from '../missiles/catalog';
+import { CATALOGS, distinguishNamesakes, loadCatalog, missileModes, queryMode } from '../missiles/catalog';
 import { useMissileNames } from '../missiles/useMissileNames';
 import { sampleAtTime } from '../missiles/telemetry';
 import './style.css';
+
+const RAW_AIRCRAFT_NAMES: Record<string, { zh: string; en: string }> = {
+  'f-89c_30mm': { zh: 'F-89C（30mm 机炮）', en: 'F-89C (30mm)' },
+  'f-89c_rocket': { zh: 'F-89C（火箭弹）', en: 'F-89C (Rocket)' },
+  hunter_f9: { zh: '猎人 F.9', en: 'Hunter F.9' },
+};
+
+const VARIANT_LABELS: Record<string, { zh: string; en: string }> = {
+  belgium: { zh: '比利时', en: 'Belgium' },
+  britain: { zh: '英国', en: 'Britain' },
+  china: { zh: '中国', en: 'China' },
+  finland: { zh: '芬兰', en: 'Finland' },
+  france: { zh: '法国', en: 'France' },
+  germany: { zh: '德国', en: 'Germany' },
+  iaf: { zh: '以色列', en: 'Israel' },
+  israel: { zh: '以色列', en: 'Israel' },
+  italy: { zh: '意大利', en: 'Italy' },
+  japan: { zh: '日本', en: 'Japan' },
+  raaf: { zh: '澳大利亚', en: 'Australia' },
+  south_africa: { zh: '南非', en: 'South Africa' },
+  sweden: { zh: '瑞典', en: 'Sweden' },
+  thailand: { zh: '泰国', en: 'Thailand' },
+  usa: { zh: '美国', en: 'USA' },
+  ussr: { zh: '苏联', en: 'USSR' },
+  blue_impulse: { zh: '蓝色冲击波', en: 'Blue Impulse' },
+  event: { zh: '活动', en: 'Event' },
+  missile_test: { zh: '导弹测试', en: 'Missile Test' },
+  nt: { zh: '核载机', en: 'NT' },
+};
+
+function prettifyRawAircraftId(id: string) {
+  return id
+    .split('_')
+    .filter(Boolean)
+    .map((part) => (/^[a-z]{1,3}-?\d+[a-z0-9-]*$/i.test(part) ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)))
+    .join(' ');
+}
+
+function buildAircraftLabels(
+  aircraftList: Aircraft[],
+  resolveLabel: (id: string, fallback: string) => string,
+  chinese: boolean,
+) {
+  const baseNames = new Map<string, string>();
+  for (const a of aircraftList) {
+    const key = a.id.toLowerCase();
+    const mapped = resolveLabel(a.id, '');
+    let label = mapped || (chinese ? a.name : a.nameEn || a.name);
+    if (!label || label.toLowerCase() === key || /^[a-z0-9-]+_[a-z0-9_-]+$/.test(label)) {
+      const known = RAW_AIRCRAFT_NAMES[key];
+      label = known ? (chinese ? known.zh : known.en) : prettifyRawAircraftId(a.id);
+    }
+    // Native option menus may omit the game's country glyphs entirely.
+    const country = Object.keys(VARIANT_LABELS).find(code =>
+      a.id.endsWith('_' + code) && !['event', 'nt', 'blue_impulse', 'missile_test'].includes(code));
+    if (country && /^[\uE000-\uF8FF\u2000-\u2bff]/.test(label)) {
+      const entry = VARIANT_LABELS[country];
+      const nation = chinese ? entry.zh : entry.en;
+      if (!label.includes(nation)) label += chinese ? `（${nation}）` : ` (${nation})`;
+    }
+    if (key === 'f-84f_iaf') label = chinese ? 'F-84F IAF（法国科技树）' : 'F-84F IAF (France)';
+    baseNames.set(a.id, label);
+  }
+  const byKey = new Map<string, Aircraft[]>();
+  for (const a of aircraftList) {
+    const groupKey = `${baseNames.get(a.id)}|${a.radar.name}`;
+    byKey.set(groupKey, [...(byKey.get(groupKey) ?? []), a]);
+  }
+  const result = new Map<string, string>(baseNames);
+  for (const group of byKey.values()) {
+    if (group.length < 2) continue;
+    const tokenized = group.map((a) => a.id.toLowerCase().replace(/_killstreak$/, '').split('_'));
+    let prefix = 0;
+    while (tokenized.every((parts) => parts.length > prefix && parts[prefix] === tokenized[0][prefix])) prefix++;
+    let suffix = 0;
+    while (tokenized.every((parts) => parts.length - suffix > prefix && parts[parts.length - 1 - suffix] === tokenized[0][tokenized[0].length - 1 - suffix])) suffix++;
+    for (let i = 0; i < group.length; i++) {
+      const a = group[i];
+      const parts = tokenized[i];
+      const rawDiff = parts.slice(prefix, parts.length - suffix).join('_');
+      if (!rawDiff) continue;
+      const known = VARIANT_LABELS[rawDiff];
+      const note = known ? (chinese ? known.zh : known.en) : prettifyRawAircraftId(rawDiff);
+      const base = baseNames.get(a.id)!;
+      result.set(a.id, chinese ? `${base}（${note}）` : `${base} (${note})`);
+    }
+  }
+  return result;
+}
 
 const format = (n: number, digits = 0) =>
   n.toLocaleString('zh-CN', { maximumFractionDigits: digits });
@@ -207,6 +295,7 @@ function App() {
           })),
         );
         const models = [...new Map(all.map((m) => [m.id, m])).values()];
+        distinguishNamesakes(models);
         setMissiles(models);
         setMissileId(defaultId(models));
       })
@@ -224,16 +313,20 @@ function App() {
       .then((r) => (r.ok ? r.json() : { aircraft: [] }))
       .then((d: { aircraft: Aircraft[] }) => {
         if (controller.signal.aborted || !Array.isArray(d?.aircraft)) return;
-        setAircraftList(d.aircraft.filter(a => typeof a?.id === 'string' && typeof a.name === 'string' &&
+        setAircraftList(d.aircraft.filter(a => typeof a?.id === 'string' && !/(?:^|_)test(?:_|$)/i.test(a.id) && typeof a.name === 'string' &&
           typeof a.radar?.name === 'string' && Number.isFinite(a.radar.range) &&
           [a.radar.azimuth, a.radar.elevation].every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))));
       })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
+  const aircraftLabels = useMemo(
+    () => buildAircraftLabels(aircraftList, vehicleNames.label, chinese),
+    [aircraftList, vehicleNames, chinese],
+  );
   const aircraft = aircraftList.find((a) => a.id === aircraftId) ?? null;
   const displayReport = (report?: string) => aircraft && report
-    ? report.replace(`载机${aircraft.name}的雷达`, () => `载机${vehicleNames.label(aircraft.id, aircraft.name)}的雷达`)
+    ? report.replace(`载机${aircraft.name}的雷达`, () => `载机${aircraftLabels.get(aircraft.id) ?? vehicleNames.label(aircraft.id, aircraft.name)}的雷达`)
     : report;
   const missile = missiles.find((m) => m.id === missileId);
   const matching = missiles.filter((m) => matchesMissile(m, query));
@@ -378,26 +471,22 @@ function App() {
   return (
     <div className="app">
       <SiteHeader current="/missiles/" />
-      <div className="topbar">
-        <div className="brand-icon">
-          <Box size={24} />
-        </div>
-        <div>
-          <div className="eyebrow">
-            MISSILE LAB <span>3D</span>
+      <div className="app-main">
+        <div className="page-heading topbar">
+          <div>
+            <span className="eyebrow">MISSILE LAB 3D</span>
+            <h1>{uiText("三维弹道")}</h1>
           </div>
-          <h1>{uiText("三维弹道")}</h1>
+          <button className="button reset" onClick={reset}>
+            <RotateCcw size={15} />{uiText("重置场景")}</button>
         </div>
-        <button className="button reset" onClick={reset}>
-          <RotateCcw size={15} />{uiText("重置场景")}</button>
-      </div>
-      <BallisticViews
-        current="3d"
-        type={
-          missileModes.find((mode) => CATALOGS[mode].category === missile?.category) ?? initialMode
-        }
-      />
-      <main className="workspace">
+        <BallisticViews
+          current="3d"
+          type={
+            missileModes.find((mode) => CATALOGS[mode].category === missile?.category) ?? initialMode
+          }
+        />
+        <main className="workspace">
         <aside className="panel">
           <div className="section-heading">
             <Move3D size={18} />
@@ -529,7 +618,7 @@ function App() {
             <option value="">{uiText("不指定（仅按导弹参数判断）")}</option>
             {aircraftList.map((a) => (
               <option key={a.id} value={a.id}>
-                {uiText(vehicleNames.label(a.id, chinese ? a.name : a.nameEn || a.name))}
+                {uiText(aircraftLabels.get(a.id) ?? a.name)}
                 {uiText(a.radar.name ? ` · ${a.radar.name}` : '')}
               </option>
             ))}
@@ -873,6 +962,7 @@ function App() {
           </div>
         </section>
       </main>
+      </div>
     </div>
   );
 }

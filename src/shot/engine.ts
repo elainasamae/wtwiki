@@ -7,9 +7,12 @@
 import { normalize, ROLE_LABELS, ZONE_LABELS, meshZone, type Module, type TankModel, type Vec3, type Zone } from './model';
 import { random, type Segment, type Shell, type ShotResult } from './sim';
 import {
-  armorPower, clamp, interp, kindOf, kineticDamage, ramp, ricochetChance, slopeEffect, speedAt, tntOf,
-  type ArmorClass, type DamageModel, type GameBullet, type Points,
+  armorPower, burstOffset, clamp, FUEL_EXPLOSION, interp, kindOf, kineticDamage, normalizationAngle, ramp, ricochetChance, slopeEffect, speedAt, tntOf,
+  type ArmorClass, type DamageModel, type GameBullet, type Points, type ShatterPreset,
 } from './game';
+import { ammoText, clause, damageText, listSeparator, shotText } from './pageText';
+import { PART_NAMES } from './partNames';
+import { siteLanguage, uiText } from '../shared/site-language';
 
 export type DamageType = 'generic' | 'genericLongRod' | 'cumulative' | 'explosion' | 'shatter' | 'secondaryShatter' | 'pressure';
 type Kind = 'armor' | 'era' | 'crew' | 'ammo' | 'fuel' | 'module';
@@ -40,8 +43,10 @@ export interface GamePart {
   /** The compartment it sits in (crew and modules inside the armour), 0 outside. */
   room: number;
 }
-export interface TankDoc { DamageParts?: Record<string, unknown>; DamageEffects?: { part?: unknown }; ammoStowages?: Record<string, unknown>; tank_crew?: Record<string, unknown> }
-export interface GameTarget { parts: GamePart[]; bvh: Bvh; tris: Float64Array; triPart: Int32Array; triMesh: Int32Array; triFace: Int32Array; normals: Float64Array; crewParts: number[]; interior: Interior }
+export interface TankDoc { DamageParts?: Record<string, unknown>; DamageEffects?: { part?: unknown }; ammoStowages?: Record<string, unknown>; tank_crew?: Record<string, unknown>; VehiclePhys?: { Mass?: { Fuel?: unknown } } }
+export interface GameTarget { parts: GamePart[]; bvh: Bvh; tris: Float64Array; triPart: Int32Array; triMesh: Int32Array; triFace: Int32Array; normals: Float64Array; crewParts: number[]; interior: Interior;
+  /** Fuel on board (kg). */
+  fuelMass: number }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -195,7 +200,7 @@ export function prepareTarget(model: TankModel, doc: TankDoc, damage: DamageMode
         part.room ||= roomNear(interior, probe, 1);
       }
   }
-  return { parts, bvh: new Bvh(tris), tris, triPart, triMesh, triFace, normals, crewParts: parts.flatMap((p, i) => (p.kind === 'crew' ? [i] : [])), interior };
+  return { parts, bvh: new Bvh(tris), tris, triPart, triMesh, triFace, normals, crewParts: parts.flatMap((p, i) => (p.kind === 'crew' ? [i] : [])), interior, fuelMass: num(doc.VehiclePhys?.Mass?.Fuel) ?? 0 };
 }
 
 /**
@@ -550,8 +555,10 @@ function passCost(part: GamePart, type: DamageType) {
 }
 
 // ---------- labels ----------
+/** Whether a part's name is that of a gun barrel. */
+export const isBarrel = (name = '') => /^(?:ex_)?gun_barrel/.test(name);
 const MODULE_LABELS: [RegExp, string][] = [
-  [/^ammo_/, '弹药'], [/^fuel_tank/, '油箱'], [/^engine/, '发动机'], [/^transmission/, '传动装置'], [/^cannon_breech/, '炮闩'], [/^autoloader/, '自动装弹机'],
+  [/^ammo_rack/, '弹药架'], [/^ammo_/, '弹药'], [/^fuel_tank/, '油箱'], [/^engine/, '发动机'], [/^transmission/, '传动装置'], [/^cannon_breech/, '炮闩'], [/^autoloader/, '自动装弹机'],
   [/^gun_barrel/, '炮管'], [/^drive_turret_h/, '炮塔水平驱动'], [/^drive_turret_v/, '火炮俯仰驱动'], [/^turret_hydraulics/, '炮塔液压系统'], [/^fire_control/, '火控系统'],
   [/^power_system|^auxiliary_power/, '电源'], [/^radio_station/, '电台'], [/^radiator/, '散热器'], [/^driver_controls/, '驾驶操纵装置'], [/^optic|^commander_panoramic/, '光学设备'],
   [/^track/, '履带'], [/^wheel/, '负重轮'], [/^ex_era|era/, '爆炸反应装甲'], [/spall_liner/, '防崩落内衬'], [/^gun_mask/, '防盾'], [/^composite/, '复合装甲'], [/screen|ex_armor/, '附加装甲'],
@@ -559,6 +566,13 @@ const MODULE_LABELS: [RegExp, string][] = [
 function partLabel(part: GamePart) {
   if (part.kind === 'crew') return ROLE_LABELS[part.role ?? ''] ?? '乘员';
   return MODULE_LABELS.find(([pattern]) => pattern.test(part.name))?.[1] ?? '装甲';
+}
+const exactPartName = (part: GamePart) => PART_NAMES.find(([pattern]) => pattern.test(part.name))?.[1] ?? partLabel(part);
+/** Where the round hit in a few words: the part's exact name without its general one, or the zone. */
+function hitPlaceText(part: GamePart, zone: Zone) {
+  const general = partLabel(part), exact = exactPartName(part);
+  const place = (exact.endsWith(general) ? exact.slice(0, -general.length) : exact.replace(/装甲$/, '')) || ZONE_LABELS[zone] || exact;
+  return siteLanguage !== 'zh' && uiText(place) === place && ZONE_LABELS[zone] ? ZONE_LABELS[zone] : place;
 }
 const TYPE_LABELS: Record<DamageType, string> = { generic: '弹体', genericLongRod: '弹芯', cumulative: '金属射流', explosion: '爆炸冲击', shatter: '弹体破片', secondaryShatter: '二次破片', pressure: '超压' };
 
@@ -606,9 +620,10 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
   let blastHits: Set<number> | null = null;
   const kind = kindOf(bullet);
   const caliber = bullet.c;
-  let fatal = false, vented = false;
+  let fatal = false, vented = false, fuelExploded = false;
   const dir = normalize(rawDir);
   const rays = { count: 0, limit: 2500 };
+  let normalized = false;
 
   // Damage to one part, and what the vehicle file says follows (fire, explosion, destroyed neighbours).
   const hitPart = (pi: number, type: DamageType, raw: number, chance: { fire?: number; expl?: number } = {}) => {
@@ -654,8 +669,34 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
     if (part.kind === 'ammo') {
       if (part.fatal) { fatal = true; log.push(`弹药被${TYPE_LABELS[type]}引爆殉爆`); }
       else { vented = true; log.push(`弹药被${TYPE_LABELS[type]}引爆，该弹药架带泄压设计，向外泄压`); }
-    } else if (part.kind === 'fuel') { st.fire = true; log.push('油箱爆燃'); }
+    } else if (part.kind === 'fuel') { st.fire = true; explodeFuel(part); }
     else st.fire = true;
+  };
+  // A fuel tank going off: its blast (by the fuel on board) reaches the crew and modules of the same compartment.
+  const explodeFuel = (tank: GamePart) => {
+    const outside = /exterior/i.test(tank.name), blast = outside ? FUEL_EXPLOSION.external : FUEL_EXPLOSION.internal;
+    const mass = Math.max(0, target.fuelMass || 0);
+    const reach = lerp(FUEL_EXPLOSION.range[0], FUEL_EXPLOSION.range[1], rnd());
+    const inner = interp(blast.inner, mass, 1) * reach, outer = interp(blast.outer, mass, 1) * reach;
+    const damage = interp(blast.dmg, mass, 30) * (1 + FUEL_EXPLOSION.hitPower);
+    const centre = [0, 1, 2].map((a) => (tank.box.min[a] + tank.box.max[a]) / 2) as Vec3;
+    explosions.push({ center: centre, radius: Math.max(outer, 0.35) });
+    fuelExploded = true;
+    log.push(`油箱爆炸（${outside ? '外部' : '内部'}油箱，燃油约 ${Math.round(mass)} 千克）：冲击杀伤半径 ${inner.toFixed(2)}–${outer.toFixed(2)} 米，冲击伤害 ${Math.round(damage)}`);
+    let crewHit = 0;
+    for (let pi = 0; pi < parts.length; pi++) {
+      const part = parts[pi];
+      if (part === tank || part.kind === 'armor' || part.kind === 'era' || /exterior/i.test(part.name)) continue;
+      if (part.kind === 'fuel' && state(pi).expl) continue;
+      if (!tank.room || part.room !== tank.room) continue;
+      const away = Math.hypot(...[0, 1, 2].map((a) => centre[a] - clamp(centre[a], part.box.min[a], part.box.max[a])));
+      const share = part.kind === 'crew' ? 1 : away > outer ? 0 : away <= inner ? 1 : 1 - (away - inner) / Math.max(outer - inner, 0.001);
+      if (share > 0) {
+        hitPart(pi, 'explosion', damage * share, {});
+        if (part.kind === 'crew') crewHit++;
+      }
+    }
+    if (crewHit) log.push(`油箱爆炸波及同舱室 ${crewHit} 名乘员`);
   };
 
   // A fragment (secondary shatter or shell fragment): its penetration and damage fade from the first to the second
@@ -691,9 +732,10 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
   };
   const round = (x: number) => Math.floor(x) + (rnd() < x - Math.floor(x) ? 1 : 0);
   /** Secondary shatters thrown off the back of a penetrated part (the round's preset). */
-  const spall = (presetName: string | null | undefined, at: Vec3, axis: Vec3, plateNormal: Vec3, residual: number, ratio: number, fireMult = 1) => {
+  const spall = (presetName: string | null | undefined, at: Vec3, axis: Vec3, plateNormal: Vec3, residual: number, ratio: number, fireMult = 1, mass?: { shell?: number; plug?: number }) => {
     const preset = presetName ? dm.shatters[presetName] : undefined;
     if (!preset) return 0;
+    if (preset.v2) return mass ? spallByMass(preset, at, axis, plateNormal, residual, fireMult, mass) : 0;
     const count = ramp(preset.count, residual) * ramp(preset.ratio, ratio), penMult = ramp(preset.pen, residual), hurtMult = ramp(preset.dmg, residual);
     const centre = preset.normal ? scale(plateNormal, -1) : axis;
     const minSin = Math.sin((dm.k.minShatterAngle * Math.PI) / 180);
@@ -703,6 +745,26 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
       for (let i = 0; i < n; i++) {
         let d = coneBand(centre, section.a[0], section.a[1]);
         // Into the vehicle and not along the armour's own face.
+        for (let k = 0; k < 4 && dot(d, plateNormal) > -minSin; k++) d = coneBand(centre, section.a[0], section.a[1]);
+        if (dot(d, plateNormal) > -minSin) continue;
+        shard(at, d, section.d, section.p.map((p) => p * penMult), section.h.map((h) => h * hurtMult), 'secondaryShatter', section.f * fireMult, 'spall');
+        thrown++;
+      }
+    }
+    return thrown;
+  };
+  /** The newer presets: fragments of the shell and of the armour plug, each by its mass (kg). */
+  const spallByMass = (preset: ShatterPreset, at: Vec3, axis: Vec3, plateNormal: Vec3, residual: number, fireMult: number, mass: { shell?: number; plug?: number }) => {
+    const centre = preset.normal ? scale(plateNormal, -1) : axis;
+    const minSin = Math.sin((dm.k.minShatterAngle * Math.PI) / 180);
+    let thrown = 0;
+    for (const section of preset.sections) {
+      const from = section.s ? mass.shell : mass.plug;
+      if (!from) continue;
+      const n = round(ramp(section.s ? preset.shellCount : preset.armorCount, from) * (section.cp ?? 1));
+      const penMult = ramp(section.s ? preset.shellPen : preset.armorPen, residual), hurtMult = ramp(section.s ? preset.shellDmg : preset.armorDmg, residual);
+      for (let i = 0; i < n; i++) {
+        let d = coneBand(centre, section.a[0], section.a[1]);
         for (let k = 0; k < 4 && dot(d, plateNormal) > -minSin; k++) d = coneBand(centre, section.a[0], section.a[1]);
         if (dot(d, plateNormal) > -minSin) continue;
         shard(at, d, section.d, section.p.map((p) => p * penMult), section.h.map((h) => h * hurtMult), 'secondaryShatter', section.f * fireMult, 'spall');
@@ -857,15 +919,16 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
   const zone: Zone = mesh?.zones?.[target.triFace[first.tri]] ?? meshZone(firstPart.name, mesh?.part.t === 1, first.n, hitPoint);
   // Penetration varies shot to shot by the game's spread (pierceDispersion: ±5 %).
   const spread = kind === 'cumulative' || kind === 'hesh' ? dm.k.cumulativePierce ?? 0.05 : dm.k.pierce ?? 0.05;
-  const power0 = armorPower(bullet, range, dm, shell.distances.map((d, i) => [d, shell.table[i]?.[0] ?? 0]) as Points) * (1 + spread * (2 * rnd() - 1));
+  const basePower = armorPower(bullet, range, dm, shell.distances.map((d, i) => [d, shell.table[i]?.[0] ?? 0]) as Points);
+  const power0 = basePower * (1 + spread * (2 * rnd() - 1));
   const speed0 = speedAt(bullet, range);
-  log.push(`命中${ZONE_LABELS[zone]}（${partLabel(firstPart)} ${firstPart.name}），入射角 ${angle.toFixed(1)}°；${kind === 'cumulative' ? '射流穿深' : kind === 'hesh' ? '碎甲穿深' : kind === 'he' ? '装药' : '该距离穿深'}${kind === 'he' ? ` TNT 当量 ${tntOf(dm, bullet).toFixed(2)} 千克` : ` ${Math.round(power0)} 毫米`}`);
-  const hit: NonNullable<ShotResult['hit']> = { plate: firstPart.name, zone, point: hitPoint, angle, armor: 0, pen: power0, margin: 0, measured: true };
+  log.push(`命中${ZONE_LABELS[zone]}（${partLabel(firstPart)} ${hitPlaceText(firstPart, zone)}），入射角 ${angle.toFixed(1)}°；${clause(kind === 'cumulative' ? '射流穿深' : kind === 'hesh' ? '碎甲穿深' : kind === 'he' ? '装药' : '该距离穿深')}${kind === 'he' ? ` ${uiText(`TNT 当量 ${tntOf(dm, bullet).toFixed(2)} 千克`)}` : ` ${Math.round(power0)} 毫米`}`);
+  const hit: NonNullable<ShotResult['hit']> = { plate: firstPart.name, zone, point: hitPoint, angle, armor: 0, pen: power0, margin: 0, measured: true, base: kind === 'he' ? undefined : basePower, disp: spread };
   result.hit = hit;
 
   if (kind === 'he') {
     // High explosive goes off on the armour; its blast gets inside only through armour it can penetrate.
-    const blast = explode(add(hitPoint, dir, -0.05), dir, { part: first.part, crossing: first, point: hitPoint });
+    const blast = explode(add(hitPoint, dir, -burstOffset(bullet)), dir, { part: first.part, crossing: first, point: hitPoint });
     hit.pen = blast.pen;
     hit.armor = Number.isFinite(blast.shield) ? blast.shield : effective(firstPart, first, { type: 'explosion', byNormal: true, model: dm });
     hit.margin = hit.pen - hit.armor;
@@ -878,13 +941,19 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
   /** Inside the vehicle (enclosed by its armour), just past a point along the path. */
   const enclosed = (p: Vec3) => [0.01, 0.04, 0.08].some((step) => insideAt(target.interior, add(p, dir, step)));
   let power = power0, outside = true, arrayArmor = 0, ricocheted = false;
+  // Sub-calibre cores wear down along the way: what is left of the penetration at each plate, for the replay.
+  const wears = (kind === 'kinetic' || kind === 'longRod') && /apds|apcr/.test(bullet.bt || '');
+  const wear: [number, number][] = [], wearCap = /apds_fs/.test(bullet.bt || '') ? 0.8 : 0.45;
+  let broken = false;
+  /** Mass (kg) of the armour the round punches out of a plate. */
+  const plugMass = (part: GamePart, c: Crossing) => (Math.PI * ((bullet.dc || bullet.c) / 2000) ** 2 * part.t) / 1000 / Math.max(c.cos, 0.2) * 7850;
   let lastEnd = first.t, armed = false, armedAt = 0, exploded = false;
   const layers: string[] = [];
   const jetLength = kind === 'cumulative' ? bullet.cu?.[1] ?? 0 : Infinity;
   if (kind === 'cumulative') {
     log.push(`引信触发，金属射流长度 ${jetLength.toFixed(1)} 米${bullet.tandem ? '，串联战斗部' : ''}`);
     // The warhead's filler goes off on the armour as well (its high-explosive effect, apart from the jet).
-    explode(add(hitPoint, dir, -0.05), dir, { part: first.part, crossing: first, point: hitPoint });
+    explode(add(hitPoint, dir, -burstOffset(bullet)), dir, { part: first.part, crossing: first, point: hitPoint });
   }
   let penetrator: Vec3 = hitPoint;
   for (let i = firstIndex; i < path.length; i++) {
@@ -905,7 +974,7 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
       for (const name of part.effects?.chain ?? []) { const other = parts.findIndex((p) => p.name === name); if (other >= 0) state(other).dead = true; }
       hit.era ??= { name: String(part.props.armorClass ?? '爆炸反应装甲'), value, part: part.name, point: at };
       if (outside) arrayArmor += value;
-      layers.push(`爆炸反应装甲（${part.name.replace(/_dm$/, '')}）${Math.round(value)}`);
+      layers.push(`${clause('爆炸反应装甲')} ${Math.round(value)}`);
       log.push(`爆炸反应装甲（${String(part.props.armorClass ?? '')}）被引爆，${kind === 'cumulative' && bullet.tandem ? '串联前置装药先行引爆，' : ''}等效 ${Math.round(value)} 毫米`);
       lastEnd = c.exit ?? c.t;
       if (power < value) { power = 0; penetrator = at; break; }
@@ -917,7 +986,14 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
       const ratio = caliber / Math.max(part.t, 0.5);
       // Ricochet off the outer armour: the round's preset at this angle and caliber-to-armour ratio.
       if (outside && part.ricochet && kind !== 'hesh') {
-        const p = ricochetChance(dm, bullet.pr[0], a, ratio);
+        // The round first turns towards the plate's normal (its normalisation preset).
+        const damageRatio = (bullet.dc ?? bullet.c) / Math.max(part.t, 0.5);
+        const met = Math.max(0, a - normalizationAngle(dm, bullet.pr[2], damageRatio));
+        if (!normalized && met < a - 0.05) {
+          normalized = true;
+          log.push(ammoText('normLog', (a - met).toFixed(1), damageRatio.toFixed(2), String(bullet.pr[2]), met.toFixed(1)));
+        }
+        const p = ricochetChance(dm, bullet.pr[0], met, ratio);
         if (p > 0 && rnd() < p) {
           ricocheted = true;
           const reflected = normalize(add(dir, c.n, -2 * dot(dir, c.n)));
@@ -937,28 +1013,45 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
           log.push(`碎甲弹在装甲内表面崩落出 ${thrown} 块碎片（装甲 ${Math.round(eff)} 毫米，碎甲穿深 ${Math.round(power)} 毫米）`);
           outside = !enclosed(add(back, dir, 0.01));
         } else log.push(`装甲 ${Math.round(eff)} 毫米超过碎甲穿深，未产生内部碎片`);
-        explode(add(at, dir, -0.05), dir, { part: c.part, crossing: c, point: at });
+        explode(add(at, dir, -burstOffset(bullet)), dir, { part: c.part, crossing: c, point: at });
         power = 0;
         penetrator = at;
         break;
       }
       const eff = effective(part, c, against);
       if (outside) arrayArmor += eff;
-      layers.push(`${partLabel(part)}（${part.name.replace(/_dm$/, '')}）${Math.round(eff)}`);
+      layers.push(`${clause(exactPartName(part))} ${Math.round(eff)}`);
       if (power < eff) {
         penetrator = add(at, dir, ((c.exit ?? c.t) - c.t) * clamp(power / Math.max(eff, 1), 0, 1));
+        wear.push([c.t - first.t, power / power0], [Math.hypot(...sub(penetrator, hitPoint)), 0]);
         power = 0;
         break;
       }
       power -= eff;
       const leave = c.exit ?? c.t + part.t / 1000 / Math.max(c.cos, 0.2);
       const exit = add(origin, dir, leave);
+      wear.push([c.t - first.t, (power + eff) / power0], [leave - first.t, power / power0]);
       if (outside && enclosed(add(exit, dir, 0.01))) outside = false;
+      // A core fast enough breaks up behind armour within its range.
+      const breakAt = bullet.bk?.[4] ? eff : part.t;
+      const breaks = !!bullet.bk && !broken && power > 0 && (kind === 'kinetic' || kind === 'longRod')
+        && speed0 >= bullet.bk[0] && breakAt >= bullet.bk[2][0] && breakAt <= bullet.bk[2][1];
       // Secondary shatters off the back of a plate the round gets through into the vehicle.
-      if (part.shatters && !outside) spall(kind === 'cumulative' ? bullet.pr[4] : bullet.pr[3], exit, dir, c.n, power, ratio, kind === 'cumulative' ? bullet.cu?.[3] ?? 1 : 1);
+      if (part.shatters && !outside) spall(kind === 'cumulative' ? bullet.pr[4] : bullet.pr[3], exit, dir, c.n, power, ratio, kind === 'cumulative' ? bullet.cu?.[3] ?? 1 : 1,
+        { plug: plugMass(part, c), shell: breaks ? 0 : bullet.dm ?? bullet.m });
       // The fuse arms on armour at least as thick as its threshold.
       if (bullet.fu && bullet.ex && !armed && kind === 'kinetic' && eff >= bullet.fu[1]) { armed = true; armedAt = leave; log.push(`引信在 ${Math.round(eff)} 毫米装甲上触发，延迟 ${bullet.fu[0]} 米`); }
       lastEnd = leave;
+      if (breaks && bullet.bk) {
+        broken = true;
+        const point = add(origin, dir, leave + bullet.bk[1]), kept = interp(bullet.bk[3], breakAt, 1);
+        const pieces = spall(bullet.pr[3], point, dir, c.n, power * kept, ratio, 1, { shell: bullet.dm ?? bullet.m });
+        log.push(shotText('breakUp', Math.round(eff), Math.round(bullet.bk[1] * 100), Math.round(speed0), bullet.bk[0], pieces, Math.round(kept * 100)));
+        result.broke = point;
+        penetrator = point;
+        power = 0;
+        break;
+      }
     } else {
       // A module or crew member: damage from the penetrator's energy, or the jet. Crew and stowed ammunition or
       // fuel are inside even where the armour does not close round them (open cabs).
@@ -985,18 +1078,29 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
     explode(centre, dir);
     penetrator = centre;
   }
-  if (!ricocheted && kind !== 'hesh' && Math.hypot(...sub(penetrator, hitPoint)) > 0.01) segments.push({ from: hitPoint, to: penetrator, kind: kind === 'cumulative' ? 'jet' : 'penetrator' });
+  if (!ricocheted && kind !== 'hesh' && Math.hypot(...sub(penetrator, hitPoint)) > 0.01) segments.push({ from: hitPoint, to: penetrator, kind: kind === 'cumulative' ? 'jet' : 'penetrator', ...(wears && wear.length ? { er: wear, erCap: wearCap } : {}) });
+  if (wears && wear.length && !broken) log.push(shotText('erosion', Math.round(100 * (1 - Math.min(1 - Math.max(0, wear[wear.length - 1][1]), wearCap)))));
   hit.armor = arrayArmor;
   hit.margin = power0 - arrayArmor;
   if (layers.length > 1) log.push(`弹道上的装甲（等效毫米）：${layers.join(' → ')}`);
-  result.outcome = ricocheted ? 'ricochet' : !outside || power > 0 ? 'pen' : 'noPen';
+  result.outcome = ricocheted ? 'ricochet' : !outside || power > 0 || broken ? 'pen' : 'noPen';
   if (kind !== 'hesh') {
     if (result.outcome === 'noPen') log.push(`未能击穿：外层等效装甲 ${Math.round(arrayArmor)} 毫米，穿深 ${Math.round(power0)} 毫米`);
-    if (result.outcome === 'pen') log.push(`击穿装甲${power > 0 ? `，剩余穿深 ${Math.round(power)} 毫米` : ''}`);
+    if (result.outcome === 'noPen' && [...states].some(([pi, st]) => parts[pi].kind !== 'armor' && parts[pi].kind !== 'era' && st.damage > 0)) log.push(shotText('between'));
+    if (result.outcome === 'pen') log.push(`击穿装甲${power0 - arrayArmor > 0 ? `，剩余穿深 ${Math.round(power0 - arrayArmor)} 毫米` : ''}`);
   }
   return finish(result);
 
   function finish(r: ShotResult): ShotResult {
+    // Damaged parts outside the layout's modules, one line per name.
+    const extra = new Map<string, NonNullable<ShotResult['extra']>[number]>();
+    for (const [pi, st] of states) {
+      const part = parts[pi];
+      if (part.kind === 'armor' || part.kind === 'era' || part.kind === 'crew' || part.module || !(st.damage > 0)) continue;
+      const label = partLabel(part), known = extra.get(label);
+      extra.set(label, { id: 'part-' + label, label, state: known?.state === 'destroyed' || st.dead ? 'destroyed' : 'damaged', fire: !!known?.fire || st.fire });
+    }
+    r.extra = [...extra.values()];
     // Parts → the page's modules (a crew seat, a rack, the engine…).
     const crewModules = model.modules.filter((m) => m.kind === 'crew');
     r.crewTotal = crewModules.length;
@@ -1019,23 +1123,32 @@ export function simulateGame(shot: GameShot, range: number, origin: Vec3, rawDir
     // Crew seats without a layout module still count through their part.
     if (fatal) for (const m of crewModules) r.modules[m.id].state = 'destroyed';
     r.ammoDetonated = fatal;
+    r.fuelExploded = fuelExploded;
     r.fire = [...states.values()].some((s) => s.fire);
     if (vented) log.push('弹药殉爆经泄压板向外排出，乘员舱未受波及');
     r.crewKilled = crewModules.filter((m) => r.modules[m.id].state === 'destroyed').length;
     const alive = r.crewTotal - r.crewKilled;
-    const anyDamage = model.modules.some((m) => r.modules[m.id].state !== 'ok');
+    // The barrel is no module of the layout, but a shot that was aimed at it and hurt it did its work.
+    const barrelHurt = isBarrel(r.hit?.plate) && [...states].some(([pi, st]) => isBarrel(parts[pi].name) && st.damage > 0);
+    const anyDamage = barrelHurt || model.modules.some((m) => r.modules[m.id].state !== 'ok');
     if (fatal) { r.verdict = 'destroyed'; r.summary = '弹药殉爆，车辆被摧毁'; }
-    else if (r.crewTotal > 0 && (alive === 0 || (r.crewTotal >= 2 && alive < 2))) { r.verdict = 'knockedOut'; r.summary = `乘员伤亡 ${r.crewKilled}/${r.crewTotal}，失去战斗力`; }
+    else if (fuelExploded && (alive === 0 || (r.crewTotal >= 2 && alive < 2))) {
+      r.verdict = 'knockedOut';
+      r.summary = alive === 0 ? '油箱爆炸，全车乘员阵亡' : `油箱爆炸，乘员伤亡 ${r.crewKilled}/${r.crewTotal}，失去战斗力`;
+    } else if (r.crewTotal > 0 && (alive === 0 || (r.crewTotal >= 2 && alive < 2))) { r.verdict = 'knockedOut'; r.summary = `乘员伤亡 ${r.crewKilled}/${r.crewTotal}，失去战斗力`; }
     else if (anyDamage) { r.verdict = 'damaged'; r.summary = r.crewKilled ? `击伤：乘员阵亡 ${r.crewKilled} 名` : '击伤：模块受损'; }
     else { r.verdict = 'noEffect'; r.summary = r.outcome === 'pen' ? '击穿但未造成有效杀伤' : r.summary; }
     if (r.outcome === 'ricochet') r.summary = '跳弹';
     else if (r.outcome === 'noPen' && r.verdict === 'noEffect') r.summary = (r.hit?.margin ?? 0) < 0 ? `未击穿（差 ${Math.round(-(r.hit?.margin ?? 0))} 毫米）` : '未击穿';
-    if (r.fire && r.verdict !== 'destroyed') r.summary += '，车辆起火';
+    if (r.verdict !== 'destroyed') r.summary += (fuelExploded ? '，油箱爆炸' : '') + (r.fire ? '，车辆起火' : '');
     // Hits on modules, in order of damage, for the log.
     const hurt = [...states.entries()].filter(([pi, s]) => parts[pi].kind !== 'armor' && parts[pi].kind !== 'era' && s.damage > 0)
       .sort((a, b) => b[1].damage - a[1].damage).slice(0, 8)
-      .map(([pi, s]) => `${partLabel(parts[pi])}${s.dead ? (parts[pi].kind === 'crew' ? '阵亡' : '被摧毁') : '受损'}（伤害 ${Math.round(s.damage)} / 耐久 ${Math.round(parts[pi].hp)}）`);
-    if (hurt.length) log.push(hurt.join('；'));
+      .map(([pi, s]) => {
+        const state = !s.dead ? '受损' : parts[pi].kind === 'crew' ? '阵亡' : '摧毁';
+        return damageText(partLabel(parts[pi]), state, Math.round(s.damage), Math.round(parts[pi].hp), state === '摧毁' ? '被摧毁' : state);
+      });
+    if (hurt.length) log.push(hurt.join(listSeparator()));
     const seen = new Set<string>();
     r.log = log.filter((line) => !seen.has(line) && !!seen.add(line));
     return r;
@@ -1140,7 +1253,7 @@ export function analyzeShot(shot: GameShot, range: number, origin: Vec3, rawDir:
     // The blast against the plate it hits, or the plate nearest the burst within the explosion's core.
     const tnt = tntOf(dm, bullet), s = dm.explosive.splash;
     const pen = interp(s.pen, tnt, 0), core = interp(s.core, tnt, interp(s.inner, tnt, 0.2));
-    const centre = add(point, dir, -0.05);
+    const centre = add(point, dir, -burstOffset(bullet));
     const tries: { part: number; at: Vec3; into: Vec3; eff: number }[] = [];
     if (firstPart.kind === 'armor' || firstPart.kind === 'era')
       tries.push({ part: first.part, at: point, into: dir, eff: effective(firstPart, first, { type: 'explosion', byNormal: true, model: dm }) });
@@ -1184,7 +1297,7 @@ export function analyzeShot(shot: GameShot, range: number, origin: Vec3, rawDir:
     }
     if (part.kind === 'armor') {
       const a = deg(Math.acos(clamp(c.cos, 0, 1)));
-      if (part.ricochet && kind !== 'hesh') ricochet = 1 - (1 - ricochet) * (1 - ricochetChance(dm, bullet.pr[0], a, bullet.c / Math.max(part.t, 0.5)));
+      if (part.ricochet && kind !== 'hesh') ricochet = 1 - (1 - ricochet) * (1 - ricochetChance(dm, bullet.pr[0], Math.max(0, a - normalizationAngle(dm, bullet.pr[2], (bullet.dc ?? bullet.c) / Math.max(part.t, 0.5))), (bullet.dc ?? bullet.c) / Math.max(part.t, 0.5)));
       if (kind === 'hesh') {
         // HESH: the first plate along its normal; the scab flies off its back.
         return judge(effective(part, c, { type: 'cumulative', byNormal: true, model: dm }), power, enclosed(crossed(c)), 0);

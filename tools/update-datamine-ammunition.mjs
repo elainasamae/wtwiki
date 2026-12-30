@@ -1,3 +1,4 @@
+import { cachedJson, githubJson, weaponTrees } from './datamine-github.mjs';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { weaponLocales } from './missile-catalog.mjs';
@@ -27,7 +28,8 @@ async function cached(url, key, text = false) {
   catch { const data = await request(url, text); await fs.writeFile(file, text ? data : JSON.stringify(data)); return data; }
 }
 const [head, version, localeText, modificationText] = await Promise.all([
-  cached(`https://api.github.com/repos/${repo}/commits/${commit}`, 'commit.json'),
+  cachedJson(`${cache}/commit.json`, head => head?.sha === commit && head.commit?.committer?.date,
+    () => githubJson(`/commits/${commit}`)),
   cached(rawBase + 'version', 'version.txt', true),
   cached(rawBase + 'lang.vromfs.bin_u/lang/units_weaponry.csv', 'names.csv', true),
   cached(rawBase + 'lang.vromfs.bin_u/lang/units_modifications.csv', 'modifications.csv', true),
@@ -90,17 +92,11 @@ function designation(id) {
   return stem.split('_').map(part => /\d/.test(part) || part.length <= 4 ? part.toUpperCase() : part).join(' ');
 }
 const dirs = [['', 'aircraft'], ['groundmodels_weapons', 'ground'], ['navalmodels_weapons', 'naval'], ['rocketguns', 'rocket'], ['bombguns', 'bomb'], ['torpedoes', 'torpedo'], ['mines', 'naval']];
-// The contents API lists at most 1000 entries (groundmodels_weapons passed that in 2.60.0.31), so each
-// folder is listed through its git tree, found in its parent's listing.
+const folder = weaponTrees(commit, cache);
 const lists = await Promise.all(dirs.map(async ([dir, group]) => {
   const path = `${prefix}${dir ? '/' + dir : ''}`;
-  const parent = path.slice(0, path.lastIndexOf('/')), name = path.split('/').at(-1);
-  const siblings = await cached(`https://api.github.com/repos/${repo}/contents/${parent}?ref=${commit}`, `parent-${dir === 'mines' ? dir : group}.json`);
-  const folder = Array.isArray(siblings) && siblings.find(f => f.name === name && f.type === 'dir');
-  if (!folder) throw Error(`找不到目录: ${path}`);
-  const tree = await cached(`https://api.github.com/repos/${repo}/git/trees/${folder.sha}`, `tree-${dir === 'mines' ? dir : group}.json`);
-  if (tree.truncated || !Array.isArray(tree.tree)) throw Error(`目录列表被截断: ${path}`);
-  return tree.tree.filter(f => f.type === 'blob' && f.path.endsWith('.blkx'))
+  const tree = await folder(path, dir === 'mines' ? dir : group);
+  return tree.filter(f => f.type === 'blob' && f.path.endsWith('.blkx'))
     .map(f => ({ type: 'file', name: f.path, path: `${path}/${f.path}`, sha: f.sha, size: f.size, group }));
 }));
 const files = lists.flat(), blocksFound = [], excluded = [];

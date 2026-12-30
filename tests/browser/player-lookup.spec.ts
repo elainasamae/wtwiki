@@ -46,8 +46,8 @@ test('a denied or unavailable access check redirects without starting a player q
     await page.route('**/api/player-access', (route) => route.fulfill({ status }));
     await page.goto('/en/player/?nickname=popPower');
     await expect(page).toHaveURL(/\/en\/winrates\/$/);
-    await expect(page.locator('.stats-tabs')).toBeVisible();
-    await expect(page.locator('.stats-tabs a[href*="/player/"]')).toHaveCount(0);
+    await expect(page.locator('.winrate-page')).toBeVisible();
+    await expect(page.locator('a[href*="/player/"]')).toHaveCount(0);
   }
   expect(queries).toEqual([]);
 });
@@ -76,7 +76,7 @@ for (const width of [390, 1440])
     await page.getByRole('button', { name: '查询', exact: true }).click();
     const card = career(page);
     await expect(card.getByRole('heading', { level: 2 })).toHaveText('╂TEST╂popPower');
-    for (const text of ['账号等级20', '头衔空战王牌', '联队Test Squadron', '注册于2014/5/1']) await expect(card).toContainText(text);
+    for (const text of ['账号等级20', '头衔空战王牌', '联队Test Squadron', '注册于2014-05-1']) await expect(card).toContainText(text);
     await expect(card.getByRole('img', { name: 'popPower 的官网头像' })).toHaveAttribute('referrerpolicy', 'no-referrer');
     await expect(cells(page, '生涯统计', '街机模式')).toHaveText(['200', '110', '55.0%', '310', '390', '253', '160', '0', '12 小时']);
     await expect(cells(page, '生涯统计', '历史模式')).toHaveText(['1,000', '480', '48.0%', '2,222', '3,072', '628', '3,119', '15', '234 小时']);

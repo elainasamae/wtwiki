@@ -103,6 +103,58 @@
 :root[data-theme] :is(.maps-list,.maps-view,.maps-panel,.winrate-panel,.replay-search,.replay-empty,.missile-picker,.conditions,.plot-panel,.glass.telemetry,.market-top,.market-board,.market-detail,.shot-panel,.datamine-list,.uid-list-panel,.uid-application,.workspace,.plan-bar,.feedback-panel,.uid-admin-panel,aside.panel,section.stage){background:radial-gradient(70% 50% at 0% 0%,var(--glass-panel-shine),transparent 60%),var(--glass-panel);border-color:var(--glass-edge);box-shadow:var(--glass-shadow)}
 :root[data-theme] :is(.ballistic-views,.account-tabs,.winrate-views){background:var(--glass-panel);border-color:var(--glass-edge);box-shadow:inset 0 1px 1px rgba(255,255,255,.7)}
 :root[data-theme=dark] :is(.ballistic-views,.account-tabs,.winrate-views){box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* Unified segmented controls (liquid-glass pill style with strong light & dark active contrast). */
+:root[data-theme]{
+ --seg-track:rgba(30,41,59,.07);
+ --seg-track-border:rgba(30,41,59,.09);
+ --seg-active-bg:linear-gradient(180deg,#ffffff 0%,#f4f8ff 100%);
+ --seg-active-color:var(--accent);
+ --seg-active-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(59,111,224,.3),0 2px 6px rgba(30,41,59,.1);
+ --select-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234b5563' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+:root[data-theme=dark]{
+ --seg-track:rgba(12,18,32,.78);
+ --seg-track-border:rgba(255,255,255,.12);
+ --seg-active-bg:linear-gradient(180deg,rgba(143,176,255,.32) 0%,rgba(84,132,235,.22) 100%),#253452;
+ --seg-active-color:#ffffff;
+ --seg-active-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(143,176,255,.55),0 2px 8px rgba(0,0,0,.48);
+ --select-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a7b1c3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+:root[data-theme] :is(.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.winrate-tabs,.wt-win-mode,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs,.wt-ia-tabs,.datamine-tabs,.datamine-detail-tabs,.detail-tabs){background:var(--seg-track);border:1px solid var(--seg-track-border);border-radius:12px;padding:3px;gap:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+:root[data-theme] :is(.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.winrate-tabs,.wt-win-mode,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs,.wt-ia-tabs,.datamine-tabs,.datamine-detail-tabs,.detail-tabs) > :is(button,a){border:0;border-radius:8px;background:transparent;box-shadow:none;color:var(--text-secondary);font-weight:500}
+:root[data-theme] :is(.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.winrate-tabs,.wt-win-mode,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs,.wt-ia-tabs,.datamine-tabs,.datamine-detail-tabs,.detail-tabs) > :is(button,a):hover:not(:disabled){color:var(--text)}
+:root[data-theme] :is(.maps-segment,.maps-tabs,.view-tabs,.ballistic-views,.shot-views,.winrate-views,.winrate-tabs,.wt-win-mode,.market-tabs,.market-periods,.account-tabs,.mode-tabs,.branch-tabs,.wt-ia-tabs,.datamine-tabs,.datamine-detail-tabs,.detail-tabs) > :is(button,a):is([aria-pressed=true],[aria-current],[aria-selected=true],.active,.selected){background:var(--seg-active-bg);color:var(--seg-active-color);font-weight:650;box-shadow:var(--seg-active-shadow)}
+
+/* Unified custom-chevron dropdown select styling. */
+:root[data-theme] select:not([multiple]):not([size]){
+ -webkit-appearance:none;
+ appearance:none;
+ background-color:var(--surface);
+ background-image:var(--select-chevron);
+ background-repeat:no-repeat;
+ background-position:right 10px center;
+ background-size:14px 14px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ color:var(--text);
+ padding-inline:12px 32px;
+ cursor:pointer;
+ transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease;
+}
+:root[data-theme] select:not([multiple]):not([size]):hover:not(:disabled){
+ border-color:var(--line-strong);
+ background-color:var(--surface-hover);
+}
+:root[data-theme] select:not([multiple]):not([size]):focus-visible{
+ outline:2px solid var(--accent);
+ outline-offset:1px;
+ border-color:var(--accent);
+}
+:root[data-theme] select option{
+ background-color:var(--surface-floating);
+ color:var(--text);
+}
+
 /* Page wrappers that painted their own solid background hid the colour layers. */
 :root[data-theme] :is(.shot-page,main.main){background:transparent}
 /* Page titles: the same navy-to-blue ink as the home heading. */

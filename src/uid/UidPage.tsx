@@ -3,7 +3,6 @@ import { uiText } from '../shared/site-language';
 import { officialSiteUrl } from '../shared/official-site';
 import { SiteHeader } from '../shared/SiteHeader';
 import { sendAnonymousForm } from '../shared/form-mail';
-import { formatLocalDate } from '../shared/local-time';
 import AdminPanel from './AdminPanel';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createTabDraft } from '../shared/tab-draft';
@@ -23,7 +22,13 @@ import {
 const emptyForm: Application = { uid: '', nickname: '', reason: '', evidence: '' };
 const useApplicationDraft = createTabDraft('wt-blacklist-draft', { uid: 20, nickname: 128, reason: 1000, evidence: 1000 });
 function dateLabel(value: string | null) {
-  return formatLocalDate(value);
+  if (!value) return '未提供日期';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '未提供日期';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 const FORMER_NAME_LABELS: Record<string, string> = {
   'zh-tw': '曾用名',
@@ -324,7 +329,7 @@ export default function UidPage() {
         <div className="uid-heading">
           <div>
             <p className="uid-eyebrow">WAR THUNDER UID GUARD</p>
-            <h1>{uiText("黑名单查询")}</h1>
+            <h1>{uiText("UID 黑名单")}</h1>
             <p>{uiText("按 UID 记录玩家，保留已知昵称与原因。")}</p>
           </div>
           <div className="uid-heading-actions">

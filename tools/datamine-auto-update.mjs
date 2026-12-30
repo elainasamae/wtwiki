@@ -1,3 +1,4 @@
+import { githubJson } from './datamine-github.mjs';
 // Server job (wt-datamine-update.timer, every 30 minutes): when the game-file commit changes,
 // rebuild /gamedata/ (ammunition, vehicles, ERA) with the normal update scripts in a
 // work folder, check it, and publish it as a new release (copy of `current` + the new snapshot,
@@ -162,7 +163,7 @@ export const SITE_DATA = [
 const LIBRARIES = ['aircraft-radars.mjs', 'dynamic-battle-ratings.mjs', 'missing-ground-naval-specs.mjs', 'datamine-ammunition.mjs', 'datamine-vehicles.mjs', 'missile-catalog.mjs', 'update-missile-ballistics.mjs', 'loadout-release-limits.mjs', 'loadout-seeker-ranges.mjs', 'radar-bands.mjs', 'wt-collision.mjs', 'build-shot-geometry.mjs',
   // The wiki page parsers.
   'game-data-priority.mjs', 'bombing-rewards.mjs', 'physical-explosion.mjs', 'bombing-zone-targets.mjs', 'fixed-loadout-presets.mjs', 'update-ground-specs-wiki.mjs', 'update-aircraft-specs-wiki.mjs', 'update-aircraft-loadouts-wiki.mjs', 'update-missing-mods-wiki.mjs', 'update-naval-wiki.mjs', 'official-ammunition-tables.mjs', 'build-mod-names.mjs'];
-export const SCRIPTS = ['update-datamine-ammunition.mjs', 'update-datamine-vehicles.mjs',
+export const SCRIPTS = ['datamine-github.mjs', 'update-datamine-ammunition.mjs', 'update-datamine-vehicles.mjs',
   'traditional-characters.json', 'ground-map-spawns.mjs', 'ground-map-captures.mjs', 'air-replay-maps.mjs', 'air-map-objects.mjs', 'map-textures.mjs', 'sync-map-texture-pack.mjs', 'oodle.mjs', ...LIBRARIES, ...SITE_DATA.map((s) => s.script)];
 
 const MAIN = ['vehicles', 'missiles', 'aircraft', 'maps', 'targets', 'attackers', 'names'];
@@ -475,7 +476,7 @@ export async function main() {
   const current = await fs.realpath(`${ROOT}/current`);
   const old = Object.fromEntries(await Promise.all(KINDS.map(async (k) => [k, await readJson(`${current}/datamine/${k}/index.json`)])));
   if (process.env.SITE_DATA_ONLY) return siteDataOnly(current, old);
-  const head = JSON.parse(await getText(`https://api.github.com/repos/${REPO}/commits/master`));
+  const head = await githubJson('/commits/master');
   const sha = head?.sha;
   if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw Error('UNEXPECTED_COMMIT');
   const version = (await getText(`https://raw.githubusercontent.com/${REPO}/${sha}/version`)).trim();
@@ -527,6 +528,11 @@ export async function main() {
 
   const work = await workFolder(sha);
   for (const kind of KINDS) await fs.mkdir(path.join(work, 'Data/datamine', kind), { recursive: true });
+  // Pass the already resolved immutable snapshot to both weapon importers.
+  const cache = path.join(work, 'artifacts/datamine/cache', sha);
+  await fs.mkdir(cache, { recursive: true });
+  await fs.writeFile(path.join(cache, 'commit.json'), JSON.stringify(head));
+  await fs.writeFile(path.join(cache, 'version.txt'), version);
   // The ammunition script reads its default commit here; DATAMINE_COMMIT overrides it.
   await fs.writeFile(path.join(work, 'Data/air-to-air-ballistics.json'), JSON.stringify({ commit: sha }));
   const env = { ...process.env, DATAMINE_COMMIT: sha };

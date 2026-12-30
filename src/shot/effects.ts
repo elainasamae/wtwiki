@@ -4,7 +4,7 @@ import type { TankModel, Vec3 } from './model';
 import { moduleRange, type Segment, type ShotResult } from './sim';
 
 export type TrackKind = Segment['kind'] | 'spark';
-export interface Track { from: Vec3; to: Vec3; kind: TrackKind; start: number; end: number }
+export interface Track { from: Vec3; to: Vec3; kind: TrackKind; start: number; end: number; er?: Segment['er']; erCap?: number }
 export interface Burst { center: Vec3; radius: number; start: number; duration: number; kind: 'flash' | 'era' | 'explosion' | 'fireball' | 'pressure' }
 export interface Timeline {
   /** When the shell reaches the armour. */
@@ -83,7 +83,7 @@ export function buildTimeline(result: ShotResult, model: TankModel): Timeline {
     // Spall breaks off the back of the armour once the round has crossed it.
     if (segment.kind === 'spall') start += length(sub(segment.from, hit.point)) / SPEED.penetrator + jitter(i) * 0.12;
     const speed = SPEED[segment.kind] * (segment.kind === 'spall' || segment.kind === 'fragment' ? 0.8 + jitter(i + 7) * 0.4 : 1);
-    tracks.push({ from: segment.from, to: segment.to, kind: segment.kind, start, end: start + length(sub(segment.to, segment.from)) / speed });
+    tracks.push({ from: segment.from, to: segment.to, kind: segment.kind, er: segment.er, erCap: segment.erCap, start, end: start + length(sub(segment.to, segment.from)) / speed });
   });
   result.explosions.forEach((e, k) => bursts.push({ center: e.center, radius: e.radius, start: explosionAt[k], duration: 0.3, kind: 'explosion' }));
   // Overpressure: the shock wave's full-damage sphere, swelling with the blast.

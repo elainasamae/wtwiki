@@ -51,9 +51,9 @@ test('public pages are discoverable without JavaScript and use distinct canonica
 
 test('React replaces the initial page introduction without duplicate content', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: '战雷中文工具站', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '战争雷霆中文工具站', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(page.locator('.home-tile, .home-tools a')).toHaveCount(11);
+  await expect(page.locator('.home-tile, .home-tools a')).toHaveCount(13);
 });
 
 test('public tools have English search metadata and reciprocal alternate URLs', async ({ request }) => {
@@ -159,7 +159,7 @@ test('language picker reflects each browser language and translated navigation f
       expect(new URL(page.url()).pathname).toBe(locale.prefix + '/');
       expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('?from=home#tools');
       await expect(page.locator('html')).toHaveAttribute('lang', locale.tag);
-      await expect(page.locator('.home-tile, .home-tools a')).toHaveCount(11);
+      await expect(page.locator('.home-tile, .home-tools a')).toHaveCount(13);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const fits = await page.locator('.site-header-nav').evaluate(nav =>
         nav.scrollWidth <= nav.clientWidth &&

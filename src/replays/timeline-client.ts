@@ -21,8 +21,9 @@ export async function fetchTimeline(
   params: URLSearchParams,
   signal: AbortSignal,
   onWait: (seconds: number) => void,
+  maxWait = 300,
 ) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let waited = 0; ; ) {
     const requestController = new AbortController();
     const abortRequest = () => requestController.abort();
     signal.addEventListener('abort', abortRequest, { once: true });
@@ -35,7 +36,7 @@ export async function fetchTimeline(
         cache: 'no-store',
         signal: requestController.signal,
       });
-      if (response.status !== 429 || attempt === 3)
+      if (response.status !== 429 || waited >= maxWait)
         return await readReplayResponse<BattleTimeline>(response);
       retrySeconds = Math.min(60, Math.max(1, Number(response.headers.get('Retry-After')) || 2));
       await response.body?.cancel();
@@ -44,7 +45,7 @@ export async function fetchTimeline(
       signal.removeEventListener('abort', abortRequest);
     }
     onWait(retrySeconds);
+    waited += retrySeconds;
     await waitForRetry(retrySeconds, signal);
   }
-  throw Error('Statistics unavailable');
 }

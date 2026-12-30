@@ -20,14 +20,14 @@ function missileSummary(raw: unknown): [string, string][] | null {
   const facts = missileParameters(raw as MissileBlock);
   const flight: [string, string][] = [
     ['最大过载', numberValue(facts.overload, 'G')],
-    ['发射距离', numberValue(facts.range, '公里', 0.001)],
+    ['发射距离', numberValue(facts.range, 'km', 0.001)],
     ['最大速度', speedText(facts)],
     ['发动机工作时间', burnText(facts.burn)],
   ];
   const known = flight.filter(([, value]) => value !== '—');
   // Guided shells and bombs without a motor keep the cards of the others.
   if (known.length < 2) return null;
-  return [...known, ['质量', numberValue(facts.mass, '千克')], ['装药质量', numberValue(facts.explosive, '千克')]]
+  return [...known, ['质量', numberValue(facts.mass, 'kg')], ['装药质量', numberValue(facts.explosive, 'kg')]]
     .filter(([, value]) => value !== '—').slice(0, 4) as [string, string][];
 }
 /** `raw`: the entry's block of the game file, once it is loaded. */
@@ -35,7 +35,12 @@ export function summary(entry: AmmoEntry, dataset: Dataset, raw?: unknown): [str
   const guided = dataset === 'ammunition' && (entry.guidanceType || (raw as { operated?: boolean } | undefined)?.operated);
   const missile = guided ? missileSummary(raw) : null;
   if (missile) return missile;
-  if (dataset === 'ammunition') return [['口径', numberValue(entry.caliber, '毫米', 1000)], ['质量', numberValue(entry.mass, '千克')], ['初速', numberValue(entry.speed, '米/秒')], ['装药质量', numberValue(entry.explosiveMass, '千克')]];
-  if (dataset === 'era') return entry.group === 'material' ? [['动能装甲品质系数', numberValue(entry.genericQuality, '')], ['聚能装甲品质系数', numberValue(entry.cumulativeQuality, '')], ['串联前级装药品质系数', numberValue(entry.tandemQuality, '')], ['聚能伤害倍率', numberValue(entry.cumulativeDamage, '')]] : [['动能防护等效参数', numberValue(entry.kineticProtection, '毫米')], ['聚能防护等效参数', numberValue(entry.cumulativeProtection, '毫米')], ['装甲厚度参数', numberValue(entry.armorThickness, '毫米')], ['生命值参数', numberValue(entry.hp, '点')]];
-  return [['空载质量参数', numberValue(entry.emptyMass, '千克')], ['发动机马力参数', numberValue(entry.enginePower, '马力')], ['配置类型', typeLabel(entry.type)], ['飞行模型', entry.related?.length ? '可查看独立文件' : '—']];
+  if (dataset === 'ammunition') return [
+    ['口径', numberValue(entry.caliber, 'mm', 1000)],
+    ['质量', numberValue(entry.mass, 'kg')],
+    ['初速', entry.speed && entry.speed > 0 ? numberValue(entry.speed, 'm/s') : '—'],
+    ['装药质量', numberValue(entry.explosiveMass, 'kg')],
+  ];
+  if (dataset === 'era') return entry.group === 'material' ? [['动能装甲品质系数', numberValue(entry.genericQuality, '')], ['聚能装甲品质系数', numberValue(entry.cumulativeQuality, '')], ['串联前级装药品质系数', numberValue(entry.tandemQuality, '')], ['聚能伤害倍率', numberValue(entry.cumulativeDamage, '')]] : [['动能防护等效参数', numberValue(entry.kineticProtection, 'mm')], ['聚能防护等效参数', numberValue(entry.cumulativeProtection, 'mm')], ['装甲厚度参数', numberValue(entry.armorThickness, 'mm')], ['生命值参数', numberValue(entry.hp, '点')]];
+  return [['空载质量参数', numberValue(entry.emptyMass, 'kg')], ['发动机马力参数', numberValue(entry.enginePower, 'hp')], ['配置类型', uiText(typeLabel(entry.type))], ['飞行模型', uiText(entry.related?.length ? '可查看独立文件' : '—')]];
 }

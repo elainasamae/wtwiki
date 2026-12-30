@@ -5,13 +5,25 @@ import { inSiteLanguage } from '../shared/official-site';
 import { useVehicleNames } from '../shared/vehicle-display-names';
 import { SiteHeader } from '../shared/SiteHeader';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, ExternalLink, Film, Search, X } from 'lucide-react';
-import { deviceTimeZone, formatLocalDateTime, formatLocalTime } from '../shared/local-time';
+import { Clock, ExternalLink, Film, Loader2, Search, X } from 'lucide-react';
+import { statsTimestamp } from '../shared/stats-timestamp';
+import { deviceTimeZone, formatLocalTime } from '../shared/local-time';
 import { missionLabel } from './mission-label';
 import { replayCountries } from './countries';
 import { BattleTimeline } from './BattleTimeline';
 import { VehicleStatistics } from './VehicleStatistics';
 import { SuspicionCheck } from './SuspicionCheck';
+import { RewardEstimate } from './RewardEstimate';
+import {
+  PlayerModeTabs,
+  buildModeUrl,
+  isEmbedMode,
+  postEmbedNickname,
+  replayUiText,
+  useEmbedChild,
+  useEmbedParent,
+  type PlayerMode,
+} from './PlayerModeTabs';
 import { recentNicknames, rememberNickname, saveSettings, savedSettings } from '../shared/recent-nicknames';
 import { readBinding } from '../shared/game-binding';
 import type { VehicleBattleStats } from './core';
@@ -238,7 +250,7 @@ const ReplayCard = memo(function ReplayCard({
             dateTime={new Date(item.startTime * 1000).toISOString()}
             title={uiText(`按设备时区 ${deviceTimeZone()} 显示`)}
           >
-            {uiText(formatLocalDateTime(item.startTime * 1000))}
+            {statsTimestamp(new Date(item.startTime * 1000))}
           </time>
         </div>
       </div>
@@ -267,6 +279,7 @@ const ReplayCard = memo(function ReplayCard({
           stats={stats}
         />
       )}
+      {stats && <RewardEstimate item={item} stats={stats} />}
       {item.vehicleType !== 'aircraft' && (
         <SuspicionCheck replayId={item.id} nickname={nickname} />
       )}
@@ -277,11 +290,57 @@ const ReplayCard = memo(function ReplayCard({
 const SETTINGS_KEY = 'wt-replay-settings';
 export default function ReplayPage() {
   const names = useVehicleNames();
+  const [embed] = useState(isEmbedMode);
+  const [tab, setTab] = useState<PlayerMode>('replays');
+  const [playerLoaded, setPlayerLoaded] = useState(false);
+  const [playerSrc, setPlayerSrc] = useState('');
+  const playerSrcNickname = useRef('');
+  const mainRef = useRef<HTMLElement>(null);
+  const playerFrameRef = useRef<HTMLIFrameElement>(null);
+  useEmbedChild(mainRef, embed);
   // The address wins; otherwise the last nickname, battle count and mode this browser used.
   const [recent, setRecent] = useState(recentNicknames);
   const [nickname, setNickname] = useState(
     () => new URLSearchParams(location.search).get('nickname') || recentNicknames()[0] || '',
   );
+  const handleEmbedNickname = useCallback((name: string) => {
+    playerSrcNickname.current = name.trim();
+    setNickname((current) => (current.trim() === name.trim() ? current : name));
+  }, []);
+  const { onFrameLoad } = useEmbedParent(playerFrameRef, tab === 'player', handleEmbedNickname);
+  function selectTab(next: PlayerMode) {
+    if (next === tab) return;
+    const trimmed = nickname.trim();
+    setTab(next);
+    if (next === 'player') {
+      if (!playerLoaded || playerSrcNickname.current !== trimmed) {
+        playerSrcNickname.current = trimmed;
+        setPlayerSrc(buildModeUrl('player', trimmed, true));
+        setPlayerLoaded(true);
+      }
+      history.pushState({ wtMode: 'player' }, '', buildModeUrl('player', trimmed, false));
+    } else {
+      history.pushState({ wtMode: 'replays' }, '', buildModeUrl('replays', trimmed, false));
+    }
+  }
+  useEffect(() => {
+    if (embed) return;
+    const onPopState = () => {
+      if (/\/player(?:\/|$)/.test(location.pathname)) {
+        const urlName = new URLSearchParams(location.search).get('nickname')?.trim() || nickname.trim();
+        if (!playerLoaded || playerSrcNickname.current !== urlName) {
+          playerSrcNickname.current = urlName;
+          setPlayerSrc(buildModeUrl('player', urlName, true));
+          setPlayerLoaded(true);
+        }
+        setTab('player');
+      } else {
+        setTab('replays');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [embed, nickname, playerLoaded]);
   const [initialSettings] = useState(() => {
     const saved = savedSettings(SETTINGS_KEY, { limit: '10', mode: 'all' }, (v) =>
       replayLimits.some((n) => String(n) === v.limit) && typeof v.mode === 'string' && Object.hasOwn(queryModeLabels, v.mode),
@@ -426,6 +485,7 @@ export default function ReplayPage() {
     const controller = new AbortController();
     active.current = controller;
     setProfileNickname(nickname.trim());
+    postEmbedNickname(nickname.trim());
     setResult(null);
     setStatistics({});
     setApplied(filter);
@@ -467,6 +527,8 @@ export default function ReplayPage() {
       if (toDate) address.set('to', toDate);
       const lang = new URLSearchParams(location.search).get('lang');
       if (lang) address.set('lang', lang);
+      if (embed) address.set('wt_embed', '1');
+      postEmbedNickname(data.nickname);
       history.replaceState(history.state, '', `?${address}${location.hash}`);
     } catch (failure) {
       if (active.current !== controller || controller.signal.aborted) return;
@@ -485,15 +547,21 @@ export default function ReplayPage() {
   }
   return (
     <div className="uid-page replay-page">
-      <SiteHeader current="/replays/" />
-      <main className="uid-main">
-        <div className="uid-heading">
-          <div>
-            <p className="uid-eyebrow">RECENT BATTLES</p>
-            <h1>{uiText("玩家近期回放")}</h1>
-            <p>{uiText("输入完整昵称，查找最近完成的战斗。")}</p>
-          </div>
-        </div>
+      {!embed && <SiteHeader current="/replays/" />}
+      <main className="uid-main" ref={mainRef}>
+        {!embed && (
+          <>
+            <div className="uid-heading">
+              <div>
+                <p className="uid-eyebrow">RECENT BATTLES</p>
+                <h1>{tab === 'replays' ? uiText('玩家近期回放') : replayUiText('玩家统计')}</h1>
+                <p>{uiText("输入完整昵称，查找最近完成的战斗。")}</p>
+              </div>
+            </div>
+            <PlayerModeTabs active={tab} onSelect={selectTab} />
+          </>
+        )}
+        <div className="wt-ia-panel" hidden={tab !== 'replays'}>
         {/* An empty or wrong field says so right below itself in the language of the page, for both buttons: no bubble of the browser,
             and on a phone nothing that stands below the screen. */}
         <form className="replay-search" noValidate onSubmit={(event) => void search(event)}>
@@ -660,13 +728,15 @@ export default function ReplayPage() {
               type="button"
               onClick={(event) => void search(event, true)}
             >
-              <Search size={18} />{uiText("查询战绩")}</button>
+              {loading ? <Loader2 size={18} className="uid-spin" aria-hidden="true" /> : <Search size={18} />}
+              {uiText(loading ? '正在查询…' : '查询战绩')}
+            </button>
             <button className="uid-secondary" disabled={loading || wrongDates} type="submit">
               {uiText(loading ? '正在查询…' : '查询回放')}
             </button>
-            {uiText((loading || progress) && (
+            {(loading || progress) && (
               <button className="uid-secondary" type="button" onClick={stopLoading}>{uiText("停止加载")}</button>
-            ))}
+            )}
             <label className="replay-only-performance">
               <input
                 type="checkbox"
@@ -685,22 +755,26 @@ export default function ReplayPage() {
         />
         <p className="replay-help">{uiText("保留完整昵称及 @live / @psn 等后缀。点击回放后，在官网选择开始播放，并保持游戏客户端已启动。")}</p>
         <div aria-live="polite" aria-busy={loading}>
-          {uiText(error && (
+          {error && (
             <div className="replay-message replay-error" role="alert">
               {uiText(error)}
             </div>
-          ))}
+          )}
           {loading && (
-            <div className="replay-message">
-              {uiText(progress ||
-                (onlyWithPerformance ? '正在查找有战绩的对局…' : '正在查询官网战斗记录…'))}
+            <div className="replay-message replay-loading" role="status">
+              <Loader2 size={20} className="uid-spin" aria-hidden="true" />
+              <span>
+                {uiText(progress ||
+                  (onlyWithPerformance ? '正在查找有战绩的对局…' : '正在查询官网战斗记录…'))}
+              </span>
             </div>
           )}
-          {uiText(!loading && progress && (
-            <div className="replay-message" role="status">
-              {uiText(progress)}
+          {!loading && progress && (
+            <div className="replay-message replay-loading replay-loading-inline" role="status">
+              <Loader2 size={16} className="uid-spin" aria-hidden="true" />
+              <span>{uiText(progress)}</span>
             </div>
-          ))}
+          )}
           {!loading && !error && !result && (
             <div className="replay-empty">
               <Film size={34} />
@@ -713,7 +787,9 @@ export default function ReplayPage() {
               <div className="replay-summary">
                 <h2>
                   {result.nickname}{' '}
-                  <span>{uiText("最近 ")}{result.items.length}{uiText(" 场")}{uiText(result.performanceFilter ? '有战绩对局' : '')}
+                  <span>
+                    {uiText(`最近 ${result.items.length} 场`)}
+                    {result.performanceFilter ? ` · ${uiText('有战绩对局')}` : ''}
                   </span>
                 </h2>
                 <small>{uiText("查询于 ")}{uiText(formatLocalTime(result.fetchedAt))}{uiText(" · 设备时区 ")}{uiText(deviceTimeZone())}
@@ -765,6 +841,17 @@ export default function ReplayPage() {
             </section>
           )}
         </div>
+        </div>
+        {!embed && playerLoaded && (
+          <iframe
+            ref={playerFrameRef}
+            className="wt-ia-frame"
+            hidden={tab !== 'player'}
+            src={playerSrc}
+            title={replayUiText('玩家统计')}
+            onLoad={onFrameLoad}
+          />
+        )}
       </main>
     </div>
   );

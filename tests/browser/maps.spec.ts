@@ -95,7 +95,9 @@ test('the whole-level view shows airfields and helipads instead of zones and spa
 test('ground maps fit a phone screen with a map picker', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/map/?map=krymsk');
-  await page.getByRole('combobox', { name: '选择地图' }).selectOption({ label: '库班' });
+  // The battle rating may follow the name.
+  const picker = page.getByRole('combobox', { name: '选择地图' });
+  await picker.selectOption((await picker.locator('option', { hasText: /^库班/ }).getAttribute('value'))!);
   await expect(page.getByRole('region', { name: '地图信息' }).getByRole('heading', { level: 2 })).toHaveText('库班');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

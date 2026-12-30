@@ -1,0 +1,118 @@
+<!doctype html>
+<html data-wt-model-lang="true" lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" /><link rel="preconnect" href="https://chat.wtwiki.pw"><!--wt-speed-v1--><script>(()=>{if(window.wtLeaving)return;const list=[];if(!/[?&]kind=(aviation|helicopter)/.test(location.search))list.push("/shot/rollback-20261111/targets.json","/shot/rollback-20261111/attackers.json","/shot/rollback-20261111/damage-model.json","/shot/rollback-20261111/geometry/index.json","/names-zh-TW.json");for(const href of list)document.head.append(Object.assign(document.createElement("link"),{rel:"preload",as:"fetch",crossOrigin:"anonymous",href}))})()</script><script>(function start(page, options) {
+  const query = new URLSearchParams(location.search);
+  const hint = (url, low = false) => {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'fetch';
+    link.crossOrigin = 'anonymous';
+    if (low) link.fetchPriority = 'low';
+    link.href = url;
+    document.head.appendChild(link);
+  };
+  if (page === 'winrates') {
+    const params = new URLSearchParams();
+    if (options.interval) params.set('interval', '1');
+    if (query.get('view') === 'air') params.set('mode', 'air');
+    const month = query.get('month');
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) params.set('month', month);
+    hint('/stats/nation-winrates.json' + (params.size ? '?' + params : ''));
+  } else if (page === 'gamedata') {
+    const value = query.get('dataset');
+    const dataset = ['vehicles', 'era'].includes(value) ? value : 'ammunition';
+    hint('/datamine/' + dataset + '/index.json');
+    hint('/vehicle-names-zh.json');
+  } else {
+    if (navigator.connection?.saveData) return;
+    if (page === 'paint') {
+      if (query.get('vehicle') && query.get('vehicle') !== 'ussr_2s38') return;
+    } else {
+      const kind = query.get('kind');
+      if (kind === 'aviation' || kind === 'helicopter') {
+        hint('/shot/aircraft/index.json');
+        return;
+      }
+      if (query.get('t') && query.get('t') !== options.id) return;
+    }
+    if (options.model) hint(options.model);
+    for (const path of options.textures ?? []) hint(path, true);
+  }
+})(...["models",{"id":"sw_leopard_2a6nl","model":"/shot/exterior/leopard_2a6_nl_fr-a4f1fec27d8a.glb"}])</script>
+    <script src="/assets/wt-traditional-names-0c2c67136eb6dcc6.js"></script>
+    <script>location.hostname==='wt.goceu.chatgpt.site'&&location.replace('https://wtwikiapp.com'+location.pathname+location.search+location.hash)</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1318" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235777ef'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Cpath d='M16 4v6M16 22v6M4 16h6M22 16h6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.6' fill='white'/%3E%3C/svg%3E"
+    />
+    <script>
+      (() => {
+        let preference = 'system';
+        try {
+          preference = localStorage.getItem('wt-theme') || (localStorage.setItem('wt-theme', 'light'), 'light');
+        } catch {}
+        const theme =
+          preference === 'dark' ||
+          (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'dark'
+            : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#e9ebe4');
+      })();
+    </script>
+    <script type="importmap">{"imports":{"/assets/wt-locales-Cg9d9krT.js":"/assets/wt-translated-444a3747b50e95a1.js"}}</script><link rel="modulepreload" crossorigin href="/assets/wt-translated-444a3747b50e95a1.js"><link rel="modulepreload" crossorigin href="/assets/wt-site-names-e9c06a55dfc4fb39.js"><link rel="modulepreload" crossorigin href="/assets/wt-local-format-8e06c3391ee250e3.js"><link rel="modulepreload" crossorigin href="/assets/wt-messages.zh-TW-9dea35a6f91cb35d.js">
+    <link rel="modulepreload" crossorigin href="/assets/wt-shot-art-0632c98f0d495c14.js">
+    <script type="module" crossorigin src="/assets/wt-model-art-10b4e4b7e78acf9e.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/SiteHeader-4JdmXRob-6dacdaea1a8edab9.js">
+    <link rel="modulepreload" crossorigin href="/assets/chevron-down-CfwntxyU-dcfa283d606a6e72.js">
+    <link rel="modulepreload" crossorigin href="/assets/shield-check-DeB1uLjt-d429b613ab51c372.js">
+    <link rel="modulepreload" crossorigin href="/assets/play-DVM-DT0m-6f1ce9e8815bf82a.js">
+    <link rel="modulepreload" crossorigin href="/assets/rotate-ccw-MUD0MNYp-1cafed172afb37fe.js">
+    <link rel="stylesheet" crossorigin href="/assets/SiteHeader-BivtH0jj.css">
+    <link rel="stylesheet" crossorigin href="/assets/penetration-ConSA9qv.css">
+    <link rel="stylesheet" href="/fonts/vehicle-names.css?v=c3dd3c41dbb4" />
+    <title>War Thunder 3D 載具模型與裝甲檢視器 | WTWIKI</title>
+    <meta name="description" content="探索 War Thunder 的坦克、飛機與直升機模型。檢視支援的地面載具裝甲與內部部件，或預覽飛機掛載。" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://wtwikiapp.com/zh-tw/models/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://wtwikiapp.com/models/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://wtwikiapp.com/zh-tw/models/" />
+    <link rel="alternate" hreflang="en" href="https://wtwikiapp.com/en/models/" />
+    <link rel="alternate" hreflang="ru" href="https://wtwikiapp.com/ru/models/" />
+    <link rel="alternate" hreflang="de" href="https://wtwikiapp.com/de/models/" />
+    <link rel="alternate" hreflang="fr" href="https://wtwikiapp.com/fr/models/" />
+    <link rel="alternate" hreflang="es" href="https://wtwikiapp.com/es/models/" />
+    <link rel="alternate" hreflang="pt-BR" href="https://wtwikiapp.com/pt/models/" />
+    <link rel="alternate" hreflang="pl" href="https://wtwikiapp.com/pl/models/" />
+    <link rel="alternate" hreflang="ja" href="https://wtwikiapp.com/ja/models/" />
+    <link rel="alternate" hreflang="ko" href="https://wtwikiapp.com/ko/models/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="WTWIKI War Thunder Tools" />
+    <meta property="og:title" content="War Thunder 3D 載具模型與裝甲檢視器 | WTWIKI" />
+    <meta property="og:description" content="探索 War Thunder 的坦克、飛機與直升機模型。檢視支援的地面載具裝甲與內部部件，或預覽飛機掛載。" />
+    <meta property="og:url" content="https://wtwikiapp.com/zh-tw/models/" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"War Thunder 3D 載具模型與裝甲檢視器 | WTWIKI","description":"探索 War Thunder 的坦克、飛機與直升機模型。檢視支援的地面載具裝甲與內部部件，或預覽飛機掛載。","url":"https://wtwikiapp.com/zh-tw/models/","inLanguage":"zh-TW"}</script>
+    <link rel="stylesheet" href="/assets/wt-language-a7f94a366b0e.css">
+    <link rel="stylesheet" href="/assets/wt-controls-1c4a278c863a6ab0.css">
+    <script defer src="/assets/wt-controls-2a96720d8023c119.js"></script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><script>try{if(localStorage.getItem('wt-sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed';localStorage.removeItem('wt-vehicle-name-language');const s=JSON.parse(localStorage.getItem('wt-settings')||'{}');if('chinese'in s){delete s.chinese;localStorage.setItem('wt-settings',JSON.stringify(s))}}catch{}</script><script defer src="/assets/wt-nav-mio-3d86ef7c86ff34e8.js"></script><script defer src="/assets/wt-glass-5cf8003bbdfee430.js"></script><link rel="stylesheet" href="/assets/wt-workbench-0a325a534bc26244.css"><link rel="stylesheet" href="/assets/wt-ia-enhance-3fb588a223e41843.css"><script defer src="/assets/wt-ia-enhance-3261952321f234a6.js"></script><style id="wt-models-cleanup">.wt-ia-note-bar,.wt-paint-entry{display:none!important}</style></head>
+  <body>
+    <div id="root">
+      <main>
+        <h1>War Thunder 載具模型</h1>
+        <p>探索 War Thunder 的坦克、飛機與直升機模型。檢視支援的地面載具裝甲與內部部件，或預覽飛機掛載。</p>
+        
+        <nav aria-label="WTWIKI tools"><ul><li><a href="/zh-tw/">War Thunder 工具</a></li><li><a href="/zh-tw/tree/">War Thunder 科技樹與研發規劃</a></li><li><a href="/zh-tw/replays/">War Thunder 戰鬥重播查詢</a></li><li><a href="/zh-tw/player/">War Thunder 玩家統計</a></li><li><a href="/zh-tw/winrates/">War Thunder 勝率</a></li><li><a href="/zh-tw/market/">War Thunder 市場行情</a></li><li><a href="/zh-tw/missiles/">War Thunder 飛彈彈道</a></li><li><a href="/zh-tw/missiles/3d/">War Thunder 3D 飛彈彈道模擬器</a></li><li><a href="/zh-tw/map/">War Thunder 戰鬥地圖與重播</a></li><li><a href="/zh-tw/gamedata/">War Thunder 遊戲資料與拆包</a></li><li><a href="/zh-tw/blacklist/">War Thunder UID 黑名單</a></li><li><a href="/zh-tw/feedback/">WTWIKI 意見回饋</a></li><li><a href="/models/" lang="zh-CN">简体中文</a></li><li><a href="/en/models/" lang="en">English</a></li><li><a href="/ru/models/" lang="ru">Русский</a></li><li><a href="/de/models/" lang="de">Deutsch</a></li><li><a href="/fr/models/" lang="fr">Français</a></li><li><a href="/es/models/" lang="es">Español</a></li><li><a href="/pt/models/" lang="pt-BR">Português</a></li><li><a href="/pl/models/" lang="pl">Polski</a></li><li><a href="/ja/models/" lang="ja">日本語</a></li><li><a href="/ko/models/" lang="ko">한국어</a></li></ul></nav>
+        <p lang="en">WTWIKI is a community project. Enable JavaScript to use the interactive tool.</p>
+      </main>
+    </div>
+  </body>
+</html>

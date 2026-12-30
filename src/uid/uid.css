@@ -4,7 +4,6 @@
   background: var(--surface);
   font-synthesis: none;
   font-size: 16px;
-  color-scheme: light;
   --uid-line: var(--line);
   --uid-muted: var(--muted);
   --uid-blue: var(--accent);
@@ -45,18 +44,18 @@ textarea:focus-visible {
   outline: 3px solid var(--line-strong);
   outline-offset: 3px;
 }
-button:disabled {
+:where(.uid-page) button:disabled {
   opacity: 0.5;
   cursor: wait;
 }
-button {
+:where(.uid-page) button {
   border: 1px solid var(--uid-line);
   border-radius: var(--radius);
   background: var(--surface);
   color: inherit;
   padding: 9px 13px;
 }
-button:hover {
+:where(.uid-page) button:hover {
   background: var(--surface);
 }
 .uid-page {
@@ -719,4 +718,62 @@ button:hover {
 .uid-form-note a {
   color: var(--muted);
   text-decoration: underline;
+}
+
+/* Soft card system matching Home/Replays/Missiles, consistent in light and dark modes. */
+:root[data-theme] .uid-list-panel,
+:root[data-theme] .uid-application {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+:root[data-theme] .uid-search,
+:root[data-theme] .uid-application input,
+:root[data-theme] .uid-application textarea,
+:root[data-theme] .uid-form-heading > span {
+  background: var(--raise);
+}
+:root[data-theme] .uid-form-heading > span {
+  border: 1px solid var(--line);
+}
+:root[data-theme] .uid-records {
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px 20px;
+}
+:root[data-theme] .uid-list-panel .uid-record {
+  padding: 14px 16px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+:root[data-theme] .uid-list-panel .uid-record:last-child {
+  border-bottom: 1px solid var(--line);
+}
+:root[data-theme] .uid-record .uid-avatar {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+/* Consistent aligned reason row in both light and dark themes (no mismatched dark-only gray box or light-only indent). */
+:root[data-theme] .uid-record .uid-reason {
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  background: transparent;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+@media (min-width: 1101px) {
+  :root[data-theme] .uid-list-panel .uid-record {
+    padding: 12px 16px;
+  }
+  :root[data-theme] .uid-record .uid-reason {
+    margin: 8px 0 0;
+    padding: 8px 0 0;
+  }
+}
+@media (max-width: 760px) {
+  :root[data-theme] .uid-records {
+    padding: 12px 14px 16px;
+  }
 }

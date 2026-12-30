@@ -17,6 +17,7 @@ test('the account and feedback texts equal those of the whole site in every lang
     const [, language] = file.match(/^(?:account|feedback)\.(.+)\.json$/);
     const all = json(`site-messages.${language}.json`), own = json(`page-texts/${file}`);
     assert.ok(Object.keys(own).length > 100, file);
+    assert.ok(own['战争雷霆中文工具站'], `${file}: header subtitle missing at first render`);
     for (const [key, text] of Object.entries(own)) assert.equal(text, all[key], `${file}: ${key}`);
   }
 });

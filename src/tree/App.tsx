@@ -579,7 +579,12 @@ export default function App() {
                 ))}
               </nav>
               <span className="tree-count">
-                {uiText(activeTree?.vehicles.length ?? '—')} {uiText(isNaval(type) ? '艘舰艇' : '辆载具')}
+                {activeTree
+                  ? (query.trim() || rank !== 'all' || brFilter) && filteredTree
+                    ? `${uiText(filteredTree.vehicles.length)} / ${uiText(activeTree.vehicles.length)}`
+                    : uiText(activeTree.vehicles.length)
+                  : '—'}{' '}
+                {countText(type, uiText(isNaval(type) ? '艘舰艇' : '辆载具'))}
               </span>
             </div>
             <div className="filters">
@@ -588,7 +593,7 @@ export default function App() {
                 <input
                   ref={searchField}
                   aria-label={uiText("搜索载具")}
-                  placeholder={uiText("搜索名称或载具 ID…")}
+                  placeholder={uiText("搜索载具…")}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);

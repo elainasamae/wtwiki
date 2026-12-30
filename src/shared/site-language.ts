@@ -35,6 +35,7 @@ function chinesePath(path: string) {
 
 function localizedPath(path: string, language: SiteLanguage) {
   const { language: addressed, path: canonical } = splitLanguagePath(path);
+  if (canonical === '/paint/') return isChineseLanguage(language) ? '/paint/' : '/en/paint/';
   // Under a prefix also addresses that do not exist: the language menu of the 404 page.
   if (addressed === 'zh' && !Object.hasOwn(publicPages, canonical)) return path;
   return siteLocale(language).prefix + canonical;
@@ -60,6 +61,12 @@ function currentLanguage(): SiteLanguage {
   if (typeof window === 'undefined') return 'zh';
   const url = new URL(window.location.href);
   const addressed = splitLanguagePath(pagePath(url));
+  // Paint Workshop has Chinese (/paint/) and English (/en/paint/) editions; keep the caller's
+  // non-Chinese language active on /en/paint/ so the sidebar and links stay in that language.
+  if (addressed.path === '/paint/' && addressed.language === 'en') {
+    const requested = preferredLanguage(url);
+    if (requested && !isChineseLanguage(requested)) return requested;
+  }
   // Also for an address that does not exist (/en/abc/): the 404 page and its header are in the language of the address.
   if (addressed.language !== 'zh') return addressed.language;
   if (crawlerPattern.test(navigator.userAgent)) return 'zh';
@@ -85,8 +92,18 @@ export const siteLanguageTag = siteLocale(siteLanguage).tag;
 export function localizedSiteHref(href: string) {
   const separator = href.search(/[?#]/);
   const path = separator === -1 ? href : href.slice(0, separator);
-  // The standalone paint editor currently has two language editions.
-  if (path === '/paint/') return siteLanguage === 'en' ? '/en' + href : href;
+  // The standalone paint editor has Chinese (/paint/) and English (/en/paint/) editions.
+  // Non-Chinese languages route to /en/paint/ and pass ?lang=<code> so the header stays localized.
+  if (path === '/paint/') {
+    const destination = chineseSite ? '/paint/' : '/en/paint/';
+    if (!chineseSite && siteLanguage !== 'en') {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://wtwikiapp.com';
+      const url = new URL(destination + (separator === -1 ? '' : href.slice(separator)), origin);
+      url.searchParams.set('lang', siteLanguage);
+      return url.pathname + url.search + url.hash;
+    }
+    return destination + (separator === -1 ? '' : href.slice(separator));
+  }
   const destination = localizedPath(path, siteLanguage);
   // The account page has no language prefix. A bare Chinese link also needs an
   // explicit language when storage is blocked or the visitor arrived via ?lang.
@@ -242,6 +259,60 @@ function announceTexts(stage: 'names' | 'all') {
   window.dispatchEvent(new Event('wt-site-texts'));
 }
 
+/** Shared header/nav/finder strings available immediately before the full language bundle loads on /. */
+const immediateChromeMessages: Partial<Record<SiteLanguage, Record<string, string>>> = {
+  'zh-TW': {
+    '载具与数据': '載具與資料', '战绩与对局': '戰績與對局', '模拟与行情': '模擬與行情',
+    'AI 助手': 'AI 助手', '查看模型': '查看模型',
+    '搜索全站载具，支持中文名、绰号和 ID': '搜尋全站載具，支援中文名、綽號與 ID',
+  },
+  en: {
+    '载具与数据': 'Vehicles & Data', '战绩与对局': 'Stats & Battles', '模拟与行情': 'Sim & Market',
+    'AI 助手': 'AI Assistant', '查看模型': 'View Model', '涂装工坊': 'Paint Workshop',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Find a vehicle by name, nickname or ID',
+  },
+  ru: {
+    '载具与数据': 'Техника и данные', '战绩与对局': 'Статистика и бои', '模拟与行情': 'Симуляция и биржа',
+    'AI 助手': 'ИИ-помощник', '查看模型': 'Смотреть модель', '涂装工坊': 'Мастерская скинов',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Поиск техники по названию, прозвищу или ID',
+  },
+  de: {
+    '载具与数据': 'Fahrzeuge & Daten', '战绩与对局': 'Statistik & Gefechte', '模拟与行情': 'Simulation & Markt',
+    'AI 助手': 'KI-Assistent', '查看模型': 'Modell ansehen',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Fahrzeug nach Name, Spitzname oder ID suchen',
+  },
+  fr: {
+    '载具与数据': 'Véhicules & données', '战绩与对局': 'Stats & batailles', '模拟与行情': 'Simulation & marché',
+    'AI 助手': 'Assistant IA', '查看模型': 'Voir le modèle',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Rechercher un véhicule par nom, surnom ou ID',
+  },
+  es: {
+    '载具与数据': 'Vehículos y datos', '战绩与对局': 'Estadísticas y batallas', '模拟与行情': 'Simulación y mercado',
+    'AI 助手': 'Asistente IA', '查看模型': 'Ver modelo',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Buscar un vehículo por nombre, apodo o ID',
+  },
+  pt: {
+    '载具与数据': 'Veículos e dados', '战绩与对局': 'Estatísticas e batalhas', '模拟与行情': 'Simulação e mercado',
+    'AI 助手': 'Assistente IA', '查看模型': 'Ver modelo',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Buscar um veículo por nome, apelido ou ID',
+  },
+  pl: {
+    '载具与数据': 'Pojazdy i dane', '战绩与对局': 'Statystyki i bitwy', '模拟与行情': 'Symulacja i rynek',
+    'AI 助手': 'Asystent AI', '查看模型': 'Zobacz model',
+    '搜索全站载具，支持中文名、绰号和 ID': 'Szukaj pojazdu po nazwie, pseudonimie lub ID',
+  },
+  ja: {
+    '载具与数据': '兵器・データ', '战绩与对局': '戦績・バトル', '模拟与行情': '弾道・マーケット',
+    'AI 助手': 'AI アシスタント', '查看模型': 'モデルを見る',
+    '搜索全站载具，支持中文名、绰号和 ID': '名称・愛称・ID で兵器を検索',
+  },
+  ko: {
+    '载具与数据': '차량 및 데이터', '战绩与对局': '전적 및 전투', '模拟与行情': '시뮬레이션 및 마켓',
+    'AI 助手': 'AI 도우미', '查看模型': '모델 보기',
+    '搜索全站载具，支持中文名、绰号和 ID': '이름, 별명 또는 ID로 차량 검색',
+  },
+};
+
 /** The few texts of the home page, and of the pages without vehicle names (build-page-messages.mjs), are files of their
  *  own (src/home/build-messages.mjs), so that such a page shows at once. */
 async function prepareOwnTexts(path: string, loadAll: () => Promise<Record<string, string>>) {
@@ -252,7 +323,7 @@ async function prepareOwnTexts(path: string, loadAll: () => Promise<Record<strin
     .then((file) => (file.default as Record<string, Record<string, string>>)[siteLanguage])).catch(() => undefined);
   if (!own) return false;
   document.documentElement.dataset.siteTexts = 'own';
-  useMessages(own);
+  useMessages({ ...own, ...immediateChromeMessages[siteLanguage] });
   void pageNames?.table.then((table) => {
     names = table ?? null;
     announceTexts('names');
