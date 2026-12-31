@@ -2,13 +2,14 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { dirname } from 'node:path';
 import { accountIdentity, type AccountEnv } from '../accounts/server';
 import { createMarketNames, MARKET_LANGUAGES } from './market-names';
+import type { GaijinAccount } from './gaijin-account';
 
 // War Thunder items on the Gaijin Market followed like stock quotes (/market/). Every 15 minutes the
-// server pages through the market's War Thunder listings with the market token the site admin pasted
+// server pages through the market's War Thunder listings with the site account or an admin fallback
 // (read-only queries only: cln_market_info, cln_market_search) and keeps in MySQL a tick whenever an
 // item's lowest sell price, highest buy order or order counts change, and per run an equal-weight
-// chained index of the lowest sell prices (services/accounts/market-schema.sql). The token stays in a
-// server file; no response ever contains it.
+// chained index of the lowest sell prices (services/accounts/market-schema.sql). Service tokens
+// stay in memory. Only the separate admin fallback is persisted.
 
 const API = 'https://market-proxy.gaijin.net/web';
 /** Prices in the API (and the database) are GJN × 1e8. */
@@ -31,7 +32,7 @@ export class MarketError extends Error {
     super(code);
   }
   get auth() {
-    return this.code.includes('TOKEN') || this.code === 'AUTH_RESPONSE_STATUS_IS_LOGINERROR';
+    return this.code.includes('TOKEN') || this.code === 'AUTH_RESPONSE_STATUS_IS_LOGINERROR' || this.code === 'HTTP_401';
   }
 }
 
@@ -208,6 +209,8 @@ function batches<T>(rows: T[], size: number) {
 import { marketFees } from './market-fees';
 export function createMarket(options: {
   pool: Pool;
+  /** Explicitly enabled by the operator. Shares one sign-in with player statistics. */
+  account?: Pick<GaijinAccount, 'token'> & Partial<Pick<GaijinAccount, 'refused'>>;
   /** The admin's market token (a 0600 JSON file). */
   tokenFile: string;
   /** Each item's kind from the last run, so the list can be filtered before the next one. */
@@ -233,8 +236,27 @@ export function createMarket(options: {
     const saved = JSON.parse(readFileSync(tokenFile, 'utf8'));
     if (typeof saved?.token === 'string' && parseToken(saved.token)) token = saved;
   } catch {}
+  type Access = { token: string; updatedAt: string; source: 'server' };
+  let automatic: Access | null = null;
+  let rejected: string | null = null;
+  const active = () => automatic ?? token;
+  const usable = (value: string) => {
+    const expiry = tokenExpiry(value);
+    return expiry === null || expiry * 1000 > Date.now();
+  };
+  // Only a confirmed expiry of a previously working service token can trigger re-login.
+  // A permission error on the market alone must not disrupt player lookups.
+  async function serviceAccess(): Promise<Access | null> {
+    if (!options.account) return null;
+    const value = await options.account.token().catch(() => null);
+    if (!value || value === rejected || (tokenExpiry(value) ?? 0) * 1000 <= Date.now()) return null;
+    const { aud } = JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString('utf8'));
+    if (aud != null && ![aud].flat().some(a => ['market-proxy.gaijin.net', 'https://market-proxy.gaijin.net', 'wt', '1067', 'gaijin.net'].includes(String(a)))) return null;
+    if (automatic?.token === value) return automatic;
+    return { token: value, updatedAt: new Date().toISOString(), source: 'server' };
+  }
   const status = {
-    state: token ? 'idle' : 'no_token',
+    state: token || options.account ? 'idle' : 'no_token',
     lastRun: null as number | null,
     nextRun: null as number | null,
     lastError: null as string | null,
@@ -250,8 +272,10 @@ export function createMarket(options: {
   let listCache: ListCache | null = null;
   let listPending: Promise<ListCache> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
 
-  async function call(action: string, params: Record<string, string | number>, signal: AbortSignal, using = token!.token) {
+  async function call(action: string, params: Record<string, string | number>, signal: AbortSignal, using = active()?.token) {
+    if (!using) throw new MarketError('TOKEN_REQUIRED');
     const response = await fetcher(action === 'GetAssetClassInfo' ? 'https://market-proxy.gaijin.net/assetAPI' : API, {
       method: 'POST',
       redirect: 'error',
@@ -272,7 +296,10 @@ export function createMarket(options: {
     if (body.length > 20_000_000) throw new MarketError('RESPONSE_TOO_LARGE');
     const data = JSON.parse(body);
     const result = data?.result ?? data?.response ?? data;
-    if (result?.success === false) throw new MarketError(String(result.error ?? 'UNKNOWN'));
+    if (result?.success === false) {
+      const code = String(result.error ?? '');
+      throw new MarketError(/^[A-Z0-9_]{1,80}$/.test(code) ? code : 'UNKNOWN');
+    }
     return result;
   }
 
@@ -301,7 +328,7 @@ export function createMarket(options: {
   }
 
   /** Every War Thunder listing of the market, named in one of its languages. */
-  async function listing(language: string, signal: AbortSignal) {
+  async function listing(language: string, signal: AbortSignal, using = active()?.token) {
     const assets = new Map<string, Asset>();
     for (let page = 0; page < MAX_PAGES; page++) {
       const result = await call(
@@ -315,8 +342,10 @@ export function createMarket(options: {
           appid_filter: game.appid,
         },
         signal,
+        using,
       );
-      const listed = (Array.isArray(result) ? result : result?.assets) ?? [];
+      const listed = Array.isArray(result) ? result : result?.assets;
+      if (!Array.isArray(listed)) throw new MarketError('INVALID_LISTING');
       for (const raw of listed) {
         const asset = parseAsset(raw);
         if (asset && asset.appid === game.appid) assets.set(keyOf(asset.appid, asset.hash), asset);
@@ -336,23 +365,49 @@ export function createMarket(options: {
     },
   });
 
-  /** One run: every War Thunder listing, compared with the last quotes, stored in one go. */
+  async function quotes(using: string, signal: AbortSignal) {
+    const info = await call('cln_market_info', { language: 'zh_CN' }, signal, using);
+    const games = Object.values((info?.games ?? {}) as Record<string, Record<string, unknown>>);
+    const named = games.find((g) => /war\s*thunder/i.test(String(g.name ?? '')));
+    if (named && int(named.appid)) game = { appid: int(named.appid)!, name: String(named.name) };
+    const assets = await listing('zh_CN', signal, using);
+    if (!assets.size) throw new MarketError('EMPTY_MARKET');
+    return assets;
+  }
+
+  /** A run uses one identity for all pages. On refusal, start again before writing any rows. */
   async function collect() {
-    if (!token) {
-      status.state = 'no_token';
-      return;
-    }
     const started = Date.now();
     const ts = Math.floor(started / 1000);
     const signal = AbortSignal.timeout(10 * 60000);
     status.state = 'running';
+    const candidate = await serviceAccess();
+    let assets: Map<string, Asset> | undefined;
+    if (candidate) {
+      try {
+        assets = await quotes(candidate.token, signal);
+        if (candidate !== automatic) log('market: service account verified');
+        automatic = candidate;
+        rejected = null;
+      } catch (error) {
+        if (!(error instanceof MarketError && error.auth)) throw error;
+        if (candidate === automatic && error.code === 'TOKEN_EXPIRED') {
+          options.account?.refused?.(candidate.token);
+        }
+        rejected = candidate.token;
+        log('market: service account refused');
+      }
+    }
+    if (!assets) {
+      automatic = null;
+      if (!token && !options.account) {
+        status.state = 'no_token';
+        return;
+      }
+      if (!token || !usable(token.token)) throw new MarketError('TOKEN_UNAVAILABLE');
+      assets = await quotes(token.token, signal);
+    }
     await load();
-    const info = await call('cln_market_info', { language: 'zh_CN' }, signal);
-    const games = Object.values((info?.games ?? {}) as Record<string, Record<string, unknown>>);
-    const named = games.find((g) => /war\s*thunder/i.test(String(g.name ?? '')));
-    if (named && int(named.appid)) game = { appid: int(named.appid)!, name: String(named.name) };
-    const assets = await listing('zh_CN', signal);
-    if (!assets.size) throw new MarketError('EMPTY_MARKET');
     const run = compareRun(last!, assets);
     // Items first (ids for the new ones), then the changed quotes and the run.
     for (const rows of batches([...assets.values()], 500))
@@ -397,6 +452,7 @@ export function createMarket(options: {
 
   function schedule(delay: number) {
     clearTimeout(timer);
+    if (stopped) return;
     status.nextRun = Math.floor((Date.now() + delay) / 1000);
     timer = setTimeout(round, delay);
     timer.unref?.();
@@ -407,9 +463,9 @@ export function createMarket(options: {
     try {
       await collect();
       // The quotes are in; a failure here only leaves older names.
-      if (token) await itemNames.update([...ids.keys()]).catch((error: Error) => log(`market: names not updated (${error.message})`));
+      if (active()) await itemNames.update([...ids.keys()]).catch(() => log('market: names not updated'));
     } catch (error) {
-      const code = error instanceof MarketError ? error.code : (error as Error).message;
+      const code = error instanceof MarketError ? error.code : 'COLLECTION_FAILED';
       Object.assign(status, { state: error instanceof MarketError && error.auth ? 'expired' : 'error', lastError: code.slice(0, 120) });
       log(`market: ${code}`);
     } finally {
@@ -482,34 +538,46 @@ export function createMarket(options: {
 
   /** Keeps a new token (0600 file) and starts a run when the quotes were stopped. */
   function keep(parsed: string, source: 'admin' | 'helper') {
-    token = { token: parsed, updatedAt: new Date().toISOString(), source };
+    const saved = { token: parsed, updatedAt: new Date().toISOString(), source };
     mkdirSync(dirname(tokenFile), { recursive: true });
-    writeFileSync(`${tokenFile}.tmp`, JSON.stringify(token), { mode: 0o600 });
+    writeFileSync(`${tokenFile}.tmp`, JSON.stringify(saved), { mode: 0o600 });
     renameSync(`${tokenFile}.tmp`, tokenFile);
+    token = saved;
+    if (automatic) return;
     status.state = 'idle';
     if (!running) schedule(0);
   }
   /** What the helper and the admin may know about the saved token: never the token itself. */
-  const tokenState = () => ({
-    configured: !!token,
-    updatedAt: token?.updatedAt ?? null,
-    source: token?.source ?? (token ? 'admin' : null),
-    expiresAt: token ? tokenExpiry(token.token) : null,
-  });
+  const tokenState = () => {
+    const current = active();
+    return {
+      configured: !!current,
+      updatedAt: current?.updatedAt ?? null,
+      source: current?.source ?? (current ? 'admin' : null),
+      expiresAt: current ? tokenExpiry(current.token) : null,
+      serverEnabled: !!options.account,
+      backupConfigured: !!token,
+    };
+  };
   let lastHelperTry = 0;
 
   /** Public status: whether the quotes are current, never anything about the token. */
   const publicStatus = () => ({
-    updating: !!token && status.state !== 'expired' && status.state !== 'no_token',
+    updating: !!active() && status.state !== 'expired' && status.state !== 'no_token',
     lastRun: status.lastRun,
-    nextRun: token ? status.nextRun : null,
+    nextRun: active() || options.account ? status.nextRun : null,
     items: status.items,
   });
 
   return {
     start() {
+      stopped = false;
       schedule(5000);
-      return () => clearTimeout(timer);
+      return () => {
+        stopped = true;
+        clearTimeout(timer);
+        status.nextRun = null;
+      };
     },
     /** GET /api/market/overview[?days=], /api/market/items[?top=], /api/market/item?id=&bucket=, /api/market/names?lang= */
     async handler(request: Request): Promise<Response> {
@@ -558,7 +626,7 @@ export function createMarket(options: {
           return reply(
             {
               item: { id, name: item.name, hash: item.hash_name, appid: Number(item.appid), color: item.color, icon: item.icon, firstSeen: Number(item.first_seen),
-                feeBps: token ? await feeFor(id, Number(item.appid), item.hash_name) : null },
+                feeBps: active() ? await feeFor(id, Number(item.appid), item.hash_name) : null },
               ticks: list.length,
               candles: candles(list, bucket, Math.max(Math.floor(Date.now() / 1000), status.lastRun ?? 0)),
             },
@@ -588,14 +656,14 @@ export function createMarket(options: {
         return reply({ error: '提交格式不正确。' }, 400);
       }
       if (data?.action === 'collect') {
-        if (!token) return reply({ error: '请先保存 Token。' }, 409);
+        if (!token && !options.account) return reply({ error: '请先保存 Token。' }, 409);
         if (!running) schedule(0);
         return shown();
       }
       if (data?.action === 'clear') {
         token = null;
         rmSync(tokenFile, { force: true });
-        status.state = 'no_token';
+        if (!automatic) status.state = options.account ? 'idle' : 'no_token';
         return shown();
       }
       const parsed = typeof data?.token === 'string' ? parseToken(data.token) : null;

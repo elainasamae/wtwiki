@@ -1,3 +1,4 @@
+import { VehicleDirectoryLinks } from '../shared/VehicleDirectoryLinks';
 import { accepts, ratings, translate } from '../shared/player-tools';
 import { battleRatingLabel } from './battleRatings';
 import '../shared/player-tools.css';
@@ -916,6 +917,7 @@ export default function App() {
             <p className="quick-research-note">{uiText("最多 ")}{MAX_ROUTE_TARGETS}{uiText(" 个目标，会一起规划，共用前置与等级解锁载具。已扣除标为已拥有的载具，其余从零进度按研发点估算；银狮仅包含载具购买费用。采用贪心规划，不保证全局最低费用。")}</p>
           </section>
         )}
+        <VehicleDirectoryLinks country={countryCode} type={type} />
       </main>
       {detail && activeTree && (
         <VehicleDetails

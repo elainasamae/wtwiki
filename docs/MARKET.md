@@ -4,12 +4,20 @@
 
 ## 抓取
 
-- 后端每 15 分钟用管理员保存的市场 Token 调用 `https://market-proxy.gaijin.net/web`：`cln_market_info` 找到战争雷霆（按名称识别，找不到时用 appid 1067），再用 `cln_market_search` 分页读取所有在售商品（每页间隔 300 毫秒）。只调用只读的查询接口。
+- 后端每 15 分钟调用 `https://market-proxy.gaijin.net/web`，用 `cln_market_info` 找到战争雷霆（按名称识别，找不到时用 appid 1067），再用 `cln_market_search` 分页读取在售商品（每页间隔 300 毫秒）。只调用只读的查询接口。
 - 每件商品记录最低卖价、最高求购价和两边的挂单数（价格以 GJN×1e8 的整数保存）。
 - 市场指数：每轮对上一轮也有卖价的商品取价格比（限制在 0.5–2），等权几何平均后连乘，起点 1000。
-- Token 失效（接口返回需要登录）时状态变为 `expired`，停止抓取，直到管理员重新粘贴。
+- 没有可用授权时暂停写入，保留上次行情。下一轮仍检查服务账号是否可用。
 
-## Token
+## 服务器自动续期
+
+在 wt-site 设置 `MARKET_SERVICE_ACCOUNT=1` 后，行情与玩家资料共用同一个专用服务账号及登录重试间隔。账号配置见 [玩家资料](PLAYER-PROFILES.md)。服务账号只在内存中保留当前授权。正常情况下无需安装浏览器扩展或定期粘贴 Token。仅配置静态 JWT 无法在到期后重新登录。
+
+长期授权在到期前 48 小时内尝试更新。短期授权最多提前有效期的四分之一更新。市场明确拒绝已验证的过期授权后，下一轮重新向服务账号请求。遇到额外登录验证时仍需账号持有人处理。
+
+管理员和助手保存的 Token 独立作为备用。服务账号暂不可用或市场拒绝授权时，若备用 Token 仍有效，就从第一页重新查询，整轮成功后才写入。服务账号恢复后自动优先使用它。管理员页面显示当前授权来源，删除备用 Token 不会停用服务账号。关闭开关并重启服务可恢复仅使用原有 Token 的模式。
+
+## 备用 Token
 
 - 管理员在 `/account/` 的“市场行情 Token”面板粘贴：在已登录的 trade.gaijin.net 页面控制台执行 `JSON.parse(localStorage.getItem("MarketApp,auth,tokenPair")).token`，复制输出。
 - Token 保存在服务器文件 `MARKET_TOKEN_FILE`（默认 `/var/lib/wt-site/market-token.json`，权限 0600），接口和页面都不回显。

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -359,6 +359,78 @@ test('requests that find no current list share one reading of the ticks, a day a
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('scheduled market reads work without the browser, rotate in memory and recover via an independent backup', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'market-automatic-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'token.json');
+  const db = fakeDatabase();
+  const first = jwt(Math.floor(Date.now() / 1000) + 7 * 86400);
+  const fresh = jwt(Math.floor(Date.now() / 1000) + 14 * 86400);
+  const backup = jwt(Math.floor(Date.now() / 1000) + 86400);
+  let current: string | null = first;
+  let refusePage = false;
+  const logs: string[] = [], seen: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    assert.equal(url, 'https://market-proxy.gaijin.net/web');
+    assert.equal(init?.redirect, 'error');
+    const body = new URLSearchParams(String(init?.body));
+    const using = body.get('token')!;
+    if (body.get('action') === 'cln_market_info') {
+      seen.push(using);
+      return Response.json({ result: { games: {} } });
+    }
+    assert.equal(body.get('action'), 'cln_market_search');
+    if (refusePage && using === fresh) {
+      if (body.get('skip') !== '0') return Response.json({ success: false, error: 'TOKEN_NOT_VALID' });
+      return Response.json({ assets: Array.from({ length: 100 }, (_, i) => ({ appid: 1067, hash_name: 'partial-' + i })) });
+    }
+    return Response.json({ assets: [{ appid: 1067, hash_name: 'complete', price: coeff }] });
+  };
+  const make = () => createMarket({
+    pool: db.pool, tokenFile: file, fetcher, account: { token: async () => current },
+    log: line => logs.push(line), pageDelayMs: 0, intervalMs: 900000,
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let market = make();
+  let stop = market.start();
+  t.after(() => stop());
+  const tick = async (ms: number) => {
+    t.mock.timers.tick(ms);
+    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(0);
+    await new Promise(resolve => setImmediate(resolve));
+    const raw = await (await market.sync(new Request('https://site.test/api/market/sync'))).text();
+    assert.ok(![first, fresh, backup].some(x => raw.includes(x) || logs.join('').includes(x)));
+    return JSON.parse(raw);
+  };
+  assert.equal((await tick(5000)).source, 'server');
+  assert.equal(db.runs.length, 1);
+  assert.equal(existsSync(file), false);
+  current = fresh;
+  assert.equal((await tick(900000)).expiresAt, tokenExpiry(fresh));
+  assert.deepEqual(seen, [first, fresh]);
+  stop();
+  const saved = JSON.stringify({ token: backup, updatedAt: new Date().toISOString(), source: 'admin' });
+  writeFileSync(file, saved);
+  refusePage = true;
+  market = make();
+  stop = market.start();
+  assert.equal((await tick(5000)).source, 'admin');
+  assert.deepEqual(seen.slice(-2), [fresh, backup]);
+  assert.deepEqual(db.items.map(i => i.hash_name), ['complete']);
+  seen.length = 0;
+  assert.equal((await tick(900000)).state, 'ok');
+  assert.deepEqual(seen, [backup], 'a refused token is not retried');
+  current = null;
+  assert.equal((await tick(900000)).source, 'admin');
+  current = first;
+  assert.equal((await tick(900000)).source, 'server');
+  assert.equal(readFileSync(file, 'utf8'), saved);
+  const status = (await (await market.handler(new Request('https://site.test/api/market/overview'))).json()).status;
+  assert.equal(status.updating, true);
+  assert.ok(!('source' in status || 'serverEnabled' in status || 'expiresAt' in status));
 });
 
 test('an expired token pauses the quotes and says so to the admin only', async () => {

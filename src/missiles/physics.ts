@@ -574,7 +574,6 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
       Math.round(t / dt) % 5 === 0 ||
       hit ||
       p[1] < 0 ||
-      travel > (r.maxDistance ?? Infinity) ||
       t + dt > stop
     )
       samples.push({
@@ -627,10 +626,7 @@ export function simulate(missile: Missile, c: Conditions, dt = 0.02): Flight {
       if (!lockLost) reason = '触地';
       break;
     }
-    if (travel > (r.maxDistance ?? Infinity)) {
-      if (!lockLost) reason = '达到最大射程';
-      break;
-    }
+    // maxDistance does not end a flight in the game: its own launch tables (guidance.tableN) reach beyond it.
     if (t < release) continue;
     const acc = aero.force.map(
       (x, i) => (x + thrustVector[i]) / Math.max(mot.mass, 1) - (i === 1 ? 9.80665 : 0),

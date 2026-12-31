@@ -9,6 +9,7 @@ import { isFixedAdmin } from './fixed-admin';
 import ReplaySessionPanel from './ReplaySessionPanel';
 import MarketTokenPanel from './MarketTokenPanel';
 import PlayerProfileTokenPanel from './PlayerProfileTokenPanel';
+import ExteriorSyncPanel from './ExteriorSyncPanel';
 import GameBindingPanel from './GameBindingPanel';
 
 const newPasswordPattern = '(?=.*[0-9])(?=.*[\\p{Lu}\\p{Ll}\\p{P}\\p{S}]).{7,128}';
@@ -564,6 +565,7 @@ export default function AccountPage() {
                 <ReplaySessionPanel />
                 <MarketTokenPanel />
                 <PlayerProfileTokenPanel />
+                <ExteriorSyncPanel />
               </>
             )}
             {user.role === 'admin' && (

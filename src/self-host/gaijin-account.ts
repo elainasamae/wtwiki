@@ -34,13 +34,14 @@ export function readJwt(text: string | undefined): Jwt | null {
 const code = (value: unknown) => (typeof value === 'string' && /^[A-Z0-9_]{1,60}$/.test(value) ? value : 'UNKNOWN');
 
 export function createGaijinAccount(
-  options: { env?: GaijinAccountEnv; fetcher?: Fetcher; now?: () => number; log?: (line: string) => void } = {},
+  options: { env?: GaijinAccountEnv; fetcher?: Fetcher; now?: () => number; log?: (line: string) => void; renewBeforeMs?: number } = {},
 ) {
   const { env = process.env as GaijinAccountEnv, fetcher = fetch, now = Date.now, log = console.warn } = options;
   const email = env.WT_GAIJIN_EMAIL?.trim() ?? '', password = env.WT_GAIJIN_PASSWORD ?? '';
   const canLogin = !!email && !!password;
   const hasJwt = !!env.WT_GAIJIN_JWT?.trim();
   let current = readJwt(env.WT_GAIJIN_JWT);
+  let margin = MARGIN;
   let pending: Promise<void> | null = null;
   let failures = 0, failedAt = -Infinity, pausedUntil = 0, mintedAt = -Infinity;
   const tell = (event: string, fields: Record<string, unknown> = {}) => log(JSON.stringify({ event: `gaijin_account_${event}`, ...fields }));
@@ -78,6 +79,9 @@ export function createGaijinAccount(
     if (next && next.until > now()) {
       current = next;
       mintedAt = now();
+      // Market operators can renew before the old extension would prompt. Never make a
+      // short-lived grant immediately due again, even if its whole lifetime is under a day.
+      margin = Math.min(options.renewBeforeMs ?? MARGIN, (next.until - mintedAt) / 4);
       tell('login', { validForHours: Math.round((next.until - now()) / HOUR) });
       return;
     }
@@ -94,7 +98,7 @@ export function createGaijinAccount(
     },
     /** The JWT for the next request, or null while there is none to be had. */
     async token(): Promise<string | null> {
-      if (current && now() < current.until - MARGIN) return current.jwt;
+      if (current && now() < current.until - margin) return current.jwt;
       if (canLogin && (pending || now() >= pausedUntil)) await (pending ??= login().finally(() => (pending = null)));
       return current && now() < current.until ? current.jwt : null;
     },

@@ -3,7 +3,7 @@ import type { Part } from './skin';
 import type { Layer, Surface } from './brush';
 import type { Lettering } from './lettering';
 import type { SurfaceState } from './armor';
-import { fitWidth, type Pair } from './pairing';
+import { fitWidth, tallness, type Pair } from './pairing';
 import { coverageTexture } from './coverage';
 import { cutOff, dotsOf, even, roomsFor, type Dot, type Ground } from './fit';
 import { isSheer } from './sheer';
@@ -28,6 +28,8 @@ export type Decal = {
   image: T.CanvasTexture;
   angle: number;
   width: number;
+  /** Its height as a multiple of the one that the picture's proportions give; 1 if left out. */
+  stretch?: number;
   /** How much of it covers what lies below, 0 … 1; all if left out. */
   opacity?: number;
   placement?: Placement;
@@ -359,7 +361,7 @@ export function decalProjector(
     let ready = prints.get(d);
     if (ready) return ready;
     const width = fitWidth(d),
-      height = (width * d.image.image.height) / d.image.image.width;
+      height = width * tallness(d);
     // A texel is often much longer than wide on the vehicle, and transparent corners have no colour to mix in.
     d.image.anisotropy = renderer.capabilities.getMaxAnisotropy();
     d.image.premultiplyAlpha = true;
@@ -699,7 +701,7 @@ export function decalProjector(
       if (!d.placement) return [];
       const { placement } = d,
         width = fitWidth(d),
-        height = (width * d.image.image.height) / d.image.image.width,
+        height = width * tallness(d),
         right = placement.right
           .clone()
           .applyAxisAngle(placement.normal, -T.MathUtils.degToRad(d.angle)),
@@ -787,7 +789,7 @@ export function decalProjector(
       return roomsFor(
         { cols, rows, width, height, good },
         dotted(d).quick,
-        [wide, (wide * d.image.image.height) / d.image.image.width],
+        [wide, wide * tallness(d)],
         { from: [near.x - middle.x, near.y - middle.y], reach: size.x / 2 },
       ).map(({ x, y, scale }) => {
         const row = Math.min(rows - 1, Math.floor((y / height + 0.5) * rows)),

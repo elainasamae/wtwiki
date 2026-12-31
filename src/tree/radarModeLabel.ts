@@ -1,8 +1,10 @@
 import { chineseSite } from '../shared/site-language';
+import { detailWords } from './detailWords';
 /** Display-only cleanup: game mode capabilities remain untouched in the source data. */
 export function radarModeLabel(name: string): string {
   const label = name.replace(/\s+search\s*$/i, '').trim();
-  return /^search$/i.test(label) ? '搜索' : label;
+  if (/^search$/i.test(label)) return '搜索';
+  return detailWords.radar(label);
 }
 
 /** Hide acquisition/lock and helmet-mounted modes without changing game data. */

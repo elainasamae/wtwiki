@@ -8,7 +8,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadExteriorModel } from '../shot/exteriorModel';
 import { camouflage, fleet as vehicles, setupPicker } from './fleet';
 import pinned from './vehicles.json';
-import armorModels from './armor.json';
+import armorBuilt from './armor.json';
+import { arrivals } from './arrivals';
 import {
   pickSurface,
   REFIT_LOCK,
@@ -47,7 +48,7 @@ import { SQUARE, surfaceBrush, type Dab, type Ink, type Layer } from './brush';
 import { EDGEWAYS } from './sight';
 import { extent, isSide, middles, otherSide, turned } from './sides';
 import { letteringTexture, type Lettering } from './lettering';
-import { fitWidth, pairedPanel, type Pair } from './pairing';
+import { fitWidth, pairedPanel, tallness, type Pair } from './pairing';
 import { kinOf } from './kin';
 import { inspectPart, linkedInk } from './preflight';
 import { pixelsOf, SHADE, shaded } from './shade';
@@ -370,7 +371,7 @@ get('guide').onclick = () => get<HTMLDialogElement>('help').showModal();
     [paintText('转动车辆'), paintText('选“转动”工具后单指拖动')],
     [paintText('缩放'), paintText('双指张合，用哪个工具都可以')],
     [paintText('平移'), paintText('双指一起拖动')],
-    [paintText('贴花大小、角度'), paintText('选中后调面板里的“宽度”“旋转”')],
+    [paintText('贴花大小、角度'), paintText('选中后调面板里的“宽度”“高度”“旋转”')],
   ]) {
     const term = document.createElement('dt'),
       meaning = document.createElement('dd');
@@ -636,8 +637,9 @@ async function start() {
     return undefined;
   });
   const special = Object.hasOwn(pinned, id);
+  const armorModels: Record<string, { source: string; file: string; refits: Refit[] }> = { ...arrivals.armor, ...armorBuilt };
   const armor = Object.hasOwn(armorModels, id)
-    ? (armorModels as Record<string, { source: string; file: string; refits: Refit[] }>)[id]
+    ? armorModels[id]
     : undefined;
   if (armor && armor.source !== vehicle.file) throw wrong(paintText('防护改装模型版本不匹配'));
   const editSize = Math.min(renderer.capabilities.maxTextureSize, small ? 2048 : 4096);
@@ -666,6 +668,9 @@ async function start() {
       meshes.push(obj);
     } else if (obj.material.color) plain.set(obj.material, obj.material.color.clone());
   });
+  // Capture the clean model shader before dress() adds the user's draft.
+  const finishes = new Map([...materials].filter(mat => !skins && mat.userData.exteriorPaintMask)
+    .map(mat => [mat.name, { compile: mat.onBeforeCompile, key: mat.customProgramCacheKey() }] as const));
   for (const mat of materials) openPart(bindings[mat.name]);
   for (const sheet of textures.values()) allot(renderer, sheet);
   if (layers.size !== new Set(Object.values(bindings)).size)
@@ -1032,6 +1037,7 @@ async function start() {
       await previewSkin(
         files, model, bindings, name => camouflage(vehicle, name), Number(studio.select.value), id, vehicle.file,
         mounts ? { camera, target: controls.target, id, fittings: mounts.fittings } : undefined,
+        finishes,
       );
       status.textContent=say('预览未更改当前草稿。','Your draft is unchanged.');
     }catch(error){
@@ -2327,6 +2333,8 @@ async function start() {
     drag: number | undefined;
   const list = get('layers'),
     scale = get<HTMLInputElement>('scale'),
+    tall = get<HTMLInputElement>('tall'),
+    keepRatio = get<HTMLInputElement>('keepRatio'),
     rotation = get<HTMLInputElement>('rotation'),
     clarity = get<HTMLInputElement>('clarity'),
     file = get<HTMLInputElement>('file');
@@ -2425,8 +2433,10 @@ async function start() {
     showText(item?.lettering);
     if (item) {
       scale.value = String(Math.round(item.width * 100));
+      tall.value = String(Math.round(item.width * tallness(item) * 100));
       rotation.value = String(item.angle);
       showFigure('widthText', Math.round(fitWidth(item) * 100) + ' cm');
+      showFigure('heightText', Math.round(fitWidth(item) * tallness(item) * 100) + ' cm');
       showFigure('angleText', rotation.value + '°');
       clarity.value = String(Math.round((item.opacity ?? 1) * 100));
       get('clarityText').textContent = clarity.value + '%';
@@ -2603,6 +2613,7 @@ async function start() {
   }
   for (const [name, slider] of [
     ['widthText', scale],
+    ['heightText', tall],
     ['angleText', rotation],
   ] as const) {
     const field = get<HTMLInputElement>(name);
@@ -2621,10 +2632,23 @@ async function start() {
       syncDecals(false);
     };
   }
-  for (const input of [scale, rotation]) {
+  /** What a new width or height gives: in proportion, or that side alone. */
+  function resized(item: Decal, input: HTMLInputElement): Partial<Decal> {
+    const side = +input.value / 100,
+      shape = tallness(item);
+    if (keepRatio.checked)
+      return { width: input === scale ? side : T.MathUtils.clamp(side / shape, 0.02, 5) };
+    const width = input === scale ? side : item.width,
+      height = input === scale ? item.width * shape : side;
+    return { width, stretch: height / width / tallness({ image: item.image }) };
+  }
+  for (const input of [scale, tall, rotation]) {
     input.oninput = () => {
-      if (input === scale) sized.add(selected);
-      edit({ width: +scale.value / 100, angle: +rotation.value }, true);
+      const item = current();
+      if (!item) return;
+      if (input === rotation) return edit({ angle: +rotation.value }, true);
+      sized.add(selected);
+      edit(resized(item, input), true);
     };
     input.onchange = () => {
       letGo();
@@ -2646,7 +2670,7 @@ async function start() {
   clarity.oninput = () => edit({ opacity: +clarity.value / 100 }, true);
   clarity.onchange = letGo;
   get('resetImage').onclick = () => {
-    edit({ angle: 0, width: 0.8, opacity: 1 });
+    edit({ angle: 0, width: 0.8, stretch: undefined, opacity: 1 });
     commit();
   };
   get('removeImage').onclick = () => {
@@ -2764,7 +2788,7 @@ async function start() {
     if (!reads(placement, 0)) return;
     // Not behind a gun, a launcher or the like.
     const up = new T.Vector3().crossVectors(normal, placement.right),
-      height = (width * start.image.image.height) / start.image.image.width;
+      height = width * tallness(start);
     for (let u = -2; u <= 2; u++)
       for (let v = -1; v <= 1; v++) {
         const spot = at
@@ -3117,10 +3141,7 @@ async function start() {
       : paintText('另一侧不镜像 · 两侧看过去方向一样');
   };
   /** The size of a decal on the vehicle, in metres. */
-  const field = ({ width, image }: Decal) => [
-    width,
-    (width * image.image.height) / image.image.width,
-  ];
+  const field = (d: Decal) => [d.width, d.width * tallness(d)];
   /** Barrels are only a few pixels wide from beside: a click right next to one means it. */
   function snap(point: T.Vector2) {
     if (touch(point)) return point;

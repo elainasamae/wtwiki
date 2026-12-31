@@ -4,14 +4,22 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // The site's list of exteriors. Data/shot/exterior/index.json is the shorter list of the paint workshop's tools.
 import catalogue from './exterior-models.json';
 import { loadExteriorModel } from './exteriorModel';
-import { mountedAppearance } from './mountedAppearance';
+import { mountedAppearance, mountedVehicles } from './mountedAppearance';
 
-const models: Readonly<Record<string, string>> = catalogue;
+const models: Record<string, string> = { ...catalogue };
+let ready = false, latest: Promise<void> | undefined;
+/** The server adds new vehicles and renews changed ones by itself, so its lists win over those of this build. */
+const latestLists = () => latest ??= Promise.all(([['/shot/exterior/index.json', models], ['/shot/exterior/loaded/index.json', mountedVehicles]] as const)
+  .map(([url, target]) => fetch(url, { signal: AbortSignal.timeout(8000) }).then(async response => {
+    if (response.ok) Object.assign(target, await response.json());
+  }).catch(() => { /* the lists of this build */ }))).then(() => { ready = true; });
+if (typeof location !== 'undefined' && !/kind=(?:aviation|helicopter)/.test(location.search)) void latestLists();
 
 export function garageAppearance(scene: THREE.Scene, renderer: THREE.WebGLRenderer, fallback: THREE.Group, host: HTMLElement,
   camera: THREE.PerspectiveCamera, orbit: OrbitControls, onChange?: () => void) {
   let selection = '';
   let enabled = false;
+  let waiting: [string, boolean] | undefined;
   let request: AbortController | undefined;
   let loaded: Awaited<ReturnType<typeof loadExteriorModel>> | undefined;
   let mounts: ReturnType<typeof mountedAppearance> | undefined;
@@ -117,6 +125,11 @@ export function garageAppearance(scene: THREE.Scene, renderer: THREE.WebGLRender
     /** The weapons mounted on it. */
     get mounted() { return mounts?.model; },
     update(id: string, exterior: boolean) {
+      if (!ready) {
+        waiting = [id, exterior];
+        void latestLists().then(() => { const next = waiting; waiting = undefined; if (next) this.update(...next); });
+        return;
+      }
       enabled = exterior;
       if (id !== selection) {
         unload();
@@ -140,6 +153,6 @@ export function garageAppearance(scene: THREE.Scene, renderer: THREE.WebGLRender
         frame();
       }
     },
-    dispose() { unload(); lighting?.dispose(); },
+    dispose() { waiting = undefined; unload(); lighting?.dispose(); },
   };
 }

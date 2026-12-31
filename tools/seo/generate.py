@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote, unquote, urlencode
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 SOURCE = Path('/var/www/war-thunder-tech-tree/current')
 LIVE = Path('/var/www/wtwiki-seo')
@@ -65,6 +65,10 @@ class Entry:
         return f'<a class="unit" href="{self.path}">{html.escape(self.name + self.suffix)}</a>'
 
     @property
+    def nation_path(self):
+        return f"/{self.category}/#nation-{quote(self.code)}"
+
+    @property
     def tree(self):
         return '/tree/?' + urlencode(dict(country=self.code, type=self.kind, vehicle=self.unit))
 
@@ -82,7 +86,7 @@ def collect(source):
         category = CATEGORIES[kind][0]
         for vehicle in data['vehicles']:
             name = vehicle.get('vehicle')
-            if not name:
+            if not name or name.strip().casefold() == 'optimering':
                 continue
             slug = re.sub(r'[\\/:*?"<>|#%]+', '', name.strip().replace(' ', '_'))
             if (category, slug.lower()) in used:
@@ -136,6 +140,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 .links{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0}.links a{padding:4px 0;max-width:100%}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:20px 0}
 .actions a:first-child{padding:9px 14px;background:#1957bd;border-radius:9px;color:white}
+section{scroll-margin-top:20px}caption{text-align:left;font-weight:600;padding:12px 0 4px}.note{color:#53667c;font-size:.9rem}.nation-nav{margin:16px 0}
 @media(max-width:550px){main{padding:16px 10px 36px}header{gap:8px}header h1{flex:1 1 155px}img{max-width:100px}th,td{padding:7px 4px}.actions a:first-child{width:100%;text-align:center}}
 """
 
@@ -152,53 +157,195 @@ def page(title, description, canonical, body):
 <body><main>{body}</main></body></html>"""
 
 
-def detail(e, peers):
-    v = e.vehicle
+def display_value(value):
+    if value is None or isinstance(value, bool):
+        return ''
+    if isinstance(value, (str, int, float)):
+        value = str(value).strip()
+        return '' if value.lower() in ('', '-', '—', 'null', 'n/a', 'unknown') else value
+    if isinstance(value, dict):
+        low, high = display_value(value.get('minimum')), display_value(value.get('maximum'))
+        return f'{low}–{high}' if low and high and low != high else low or high
+    return ''
+
+
+def mode_value(value, mode='rb'):
+    if not isinstance(value, dict):
+        return display_value(value)
+    result = display_value(value.get(mode)) or display_value(value)
+    unit = display_value(value.get('unit'))
+    return f'{result} {unit}' if result and unit else result
+
+
+def labelled_rows(fields):
+    return ''.join(f'<tr><th scope="row">{html.escape(label)}</th><td>{html.escape(value)}</td></tr>'
+                   for label, raw in fields if (value := display_value(raw)))
+
+
+def specification_rows(e, spec):
+    # Only publish values in the existing in-game catalogue. Never infer missing fields.
+    mobility, protection, armament = [], [], []
+    if e.kind == 'ground':
+        for label, field in [('前进速度（历史）', 'forward_speed'), ('倒车速度（历史）', 'reverse_speed'),
+                             ('功重比（历史）', 'power_to_weight'), ('发动机功率（历史）', 'engine_power'),
+                             ('重量（历史）', 'weight')]:
+            mobility.append((label, mode_value(spec.get(field))))
+        armor = spec.get('protection') or {}
+        for label, field in [('车体装甲（游戏内）', 'hull'), ('炮塔装甲（游戏内）', 'turret'), ('乘员数量', 'crew')]:
+            protection.append((label, armor.get(field)))
+        gun = spec.get('main_gun') or {}
+        armament += [('主武器（游戏内）', gun.get('name_zh') or gun.get('name')), ('备弹量（游戏内）', gun.get('ammunition'))]
+        reload = spec.get('reload') or {}
+        for label, key in [('基础装填时间（游戏内）', 'basic'), ('王牌装填时间（游戏内）', 'aces')]:
+            value = display_value(reload.get(key))
+            if value:
+                armament.append((label, f'{value} {reload.get("unit", "s")}'))
+    elif e.kind in ('aviation', 'helicopter'):
+        for label, field in [('最高速度（历史）', 'maximum_speed'), ('爬升率（历史）', 'climb_rate'),
+                             ('转弯时间（历史）', 'turn_time'), ('基础重量（历史）', 'base_weight'),
+                             ('实用升限', 'max_altitude'), ('发动机', 'engine'), ('翼展', 'wingspan'),
+                             ('旋翼直径', 'rotor_diameter')]:
+            mobility.append((label, mode_value(spec.get(field))))
+        protection.append(('乘员数量', spec.get('crew')))
+    else:
+        for label, field in [('前进速度（历史）', 'forward_speed'), ('倒车速度（历史）', 'reverse_speed'), ('排水量', 'displacement')]:
+            mobility.append((label, mode_value(spec.get(field))))
+        protection += [('乘员数量', spec.get('crew')), ('舱段数量', spec.get('sections'))]
+        parts = {'Hull': '船体', 'Superstructure': '上层建筑', 'Citadel': '核心区', 'Main fire tower': '主炮塔'}
+        for part in spec.get('armour') or []:
+            if isinstance(part, dict) and part.get('part') and part.get('value'):
+                protection.append((f'{parts.get(part["part"], part["part"])}装甲（游戏内）', part['value']))
+    for gun in spec.get('armament') or []:
+        if not isinstance(gun, dict):
+            continue
+        name = display_value(gun.get('name_zh') or gun.get('name'))
+        if not name:
+            continue
+        count = display_value(gun.get('count') or gun.get('mounts'))
+        ammo = display_value(gun.get('ammunition'))
+        armament.append(('固定武装（游戏内）', f'{name}' + (f' × {count}' if count else '') + (f'，备弹 {ammo}' if ammo else '')))
+    return [('机动性能', mobility), ('防护与乘员', protection), ('火力配置', armament)]
+
+
+def related_entries(e, peers):
+    def number(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return 999.0
+    rank, br = number(e.vehicle.get('rank_number')), number(e.vehicle.get('battle_rating_rb'))
+    return sorted((x for x in peers if x.unit != e.unit), key=lambda x: (
+        abs(number(x.vehicle.get('rank_number')) - rank),
+        abs(number(x.vehicle.get('battle_rating_rb')) - br),
+        x.classification != e.classification, x.name, x.slug))[:12]
+
+
+def detail(e, peers, spec=None):
+    v, spec = e.vehicle, spec or {}
     cat, category, _ = CATEGORIES[e.kind]
-    name = html.escape(e.name)
-    country = e.country
+    name, country = html.escape(e.name), e.country
     plain = MARKS.sub('', e.name).strip()
     title = f'{plain}{e.suffix or f"（{country}{e.classification}）"} 战雷数据 | WTWIKI'
-    desc = (f"{plain} 是战争雷霆（War Thunder）{country}{category}中的{e.classification}，等级 {v.get('rank', '')}，"
-            f"历史模式 BR {v.get('battle_rating_rb', '')}，街机 BR {v.get('battle_rating_ab', '')}。查看研发与购买数据。")
+    overview = [f"{plain} 是战争雷霆（War Thunder）{country}{category}中的{e.classification}"]
+    for label, field in [('等级', 'rank'), ('历史模式 BR', 'battle_rating_rb'), ('街机 BR', 'battle_rating_ab')]:
+        if value := display_value(v.get(field)):
+            overview.append(f'{label} {value}')
+    desc = '，'.join(overview) + '。查看游戏载具参数及研发数据。'
     rows = [('载具名称', e.name), ('国家/阵营', country), ('类型', e.classification), ('等级', v.get('rank')),
             ('街机 BR', v.get('battle_rating_ab')), ('历史 BR', v.get('battle_rating_rb')),
             ('全真 BR', v.get('battle_rating_sb')), ('研发 RP', v.get('research_display')),
             ('购买银狮', v.get('purchase_display'))]
-    table = ''.join(f'<tr><th scope="row">{label}</th><td class="unit">{html.escape("免费" if value == "Free" else str(value))}</td></tr>'
-                    for label, value in rows if value not in ('', None))
-    image = ''
-    if v.get('image_url'):
-        image = f'<img src="{html.escape(v["image_url"])}" alt="{html.escape(plain)}">'
-    related = ''.join([x.link for x in peers[:13] if x.slug != e.slug][:12])
-    stats = '<a href="/winrates/">综合胜率统计</a>'
-    if e.kind == 'aviation':
-        stats = '<a href="/winrates/?view=air">空战系别胜率</a>'
-    elif e.kind == 'ground':
-        stats = '<a href="/winrates/">陆战系别胜率</a>'
-    body = f"""<nav><a href="/">WTWIKI 首页</a> / <a href="/{cat}/">{category}索引</a> / <span class="unit">{name}</span></nav>
+    table = labelled_rows([(label, '免费' if value == 'Free' else value) for label, value in rows])
+    sections = []
+    for heading, fields in specification_rows(e, spec):
+        rendered = labelled_rows(fields)
+        if rendered:
+            sections.append(f'<section><h2>{heading}</h2><table>{rendered}</table></section>')
+    game_details = ''.join(sections) or '<p class="note">该载具的详细游戏参数暂未收录，BR 与研发数据仍可查阅。</p>'
+    summary = []
+    prereq = display_value(v.get('requirement_name'))
+    if prereq:
+        summary.append(f'科技树前置载具为 {prereq}。')
+    section = v.get('tree_section')
+    if section == 'researchable':
+        summary.append('属于常规研发科技树，可结合前置等级与研发费用规划解锁路线。')
+    elif v.get('premium_kind') == 'premium':
+        summary.append('属于高级载具，获取方式与常规研发载具不同。')
+    speed = mode_value(spec.get('maximum_speed') if e.kind in ('aviation', 'helicopter') else spec.get('forward_speed'))
+    if speed:
+        summary.append(f'游戏历史模式的速度数据为 {speed}；实际表现随改装和战斗模式而变化。')
+    extra = '<p>' + html.escape(''.join(summary)) + '</p>' if summary else ''
+    image = f'<img src="{html.escape(v["image_url"])}" alt="{html.escape(plain)}">' if v.get('image_url') else ''
+    related = ''.join(x.link for x in related_entries(e, peers))
+    stats = '<a href="/winrates/?view=air">空战系别胜率</a>' if e.kind == 'aviation' else '<a href="/winrates/">综合胜率统计</a>'
+    source_note = '参数来自 WTWIKI 已收录的战争雷霆游戏数据，不代表现实载具性能；缺失字段不作推测。'
+    body = f"""<nav><a href="/">WTWIKI 首页</a> / <a href="/{cat}/">{category}索引</a> / <a href="{e.nation_path}">{html.escape(country)}</a> / <span class="unit">{name}</span></nav>
 <article class="card"><header><h1 class="unit">{name}{html.escape(e.suffix)} <span>战雷数据</span></h1>{image}</header>
-<p>{html.escape(desc)}</p><table>{table}</table>
+<p>{html.escape(desc)}</p>{extra}<h2>基础参数与研发</h2><table>{table}</table>{game_details}
+<p class="note">{source_note}</p>
 <div class="actions"><a href="{html.escape(e.tree)}">科技树与研发计算器</a>{stats}<a href="/market/">市场行情</a></div>
-<h2>同阵营{category}</h2><div class="links">{related}</div></article>"""
+<h2>同阵营、相近等级载具</h2><div class="links">{related}</div></article>"""
     return page(title, desc, ORIGIN + e.path, body)
 
 
 def index(entries):
     cat, category, measure = CATEGORIES[entries[0].kind]
     count = f'{len(entries)} {measure}'
-    subject = '舰艇' if measure == '艘' else category
     title = f'战争雷霆{category}索引'
-    description = f'战争雷霆（War Thunder）{category}完整索引，共 {count}，含 BR 与研发数据。'
-    links = ''.join(e.link for e in entries)
+    description = f'战争雷霆（War Thunder）{category}完整索引，共 {count}，含 BR、研发与游戏载具参数。'
+    countries = defaultdict(list)
+    for e in entries:
+        countries[e.code].append(e)
+    navigation = ''.join(f'<a href="#nation-{quote(code)}">{html.escape(group[0].country)}</a>' for code, group in countries.items())
+    sections = []
+    for code, group in countries.items():
+        links = ''.join(e.link for e in sorted(group, key=lambda e: (e.vehicle.get('rank_number') or 0, e.name)))
+        sections.append(f'<section id="nation-{quote(code)}"><h2>{html.escape(group[0].country)} · {len(group)} {measure}</h2><div class="links">{links}</div></section>')
     body = f"""<nav><a href="/">WTWIKI 首页</a> / {category}索引</nav>
-<div class="card"><h1>{title}</h1><p>WTWIKI 收录 {count}{subject}，点击查看等级、BR、研发与购买数据。</p>
-<div class="links">{links}</div></div>"""
+<div class="card"><h1>{title}</h1><p>WTWIKI 收录 {count}游戏载具，按国家/阵营浏览，点击查看等级、BR、研发、购买和实质游戏参数。</p>
+<nav class="links nation-nav" aria-label="国家与阵营">{navigation}</nav>{''.join(sections)}</div>"""
     return page(title + ' | WTWIKI', description, f'{ORIGIN}/{cat}/', body)
 
 
-def generate(source, output):
+def read_specifications(source, explicit=None):
+    candidates = [explicit] if explicit else [source / '.wtwiki-vehicle-data' / 'data' / 'vehicle-specifications.json',
+                                          source / '.wtwiki-vehicle-data' / 'vehicle-specifications.json',
+                                          source / 'vehicle-specifications.json']
+    for candidate in candidates:
+        if candidate and candidate.is_file():
+            data = json.loads(candidate.read_text(encoding='utf8'))
+            vehicles = data.get('vehicles')
+            if isinstance(vehicles, dict) and vehicles:
+                return vehicles
+    raise FileNotFoundError('The matching vehicle-specifications.json is required; pass --specifications for split storage.')
+
+
+def clean_tools_sitemap(source):
+    root = ET.parse(source / 'sitemap.xml').getroot()
+    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    seen, urls = set(), []
+    for node in root.findall('.//{*}url'):
+        loc = node.find('{*}loc')
+        if loc is None or not loc.text:
+            continue
+        u = urlsplit(loc.text.strip())
+        if u.hostname not in ('wtwiki.pw', 'wtwikiapp.com') or u.query or u.fragment:
+            continue
+        path = u.path.rstrip('/') + '/'
+        # Unprefixed pages are legitimate self-canonical Simplified Chinese editions;
+        # only remove duplicate/non-canonical forms, not the Chinese edition itself.
+        canonical = ORIGIN + path
+        if canonical in seen:
+            continue
+        seen.add(canonical)
+        urls.append(canonical)
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + f'<urlset xmlns="{namespace}">\n' + ''.join(
+        f'<url><loc>{html.escape(url)}</loc></url>\n' for url in urls) + '</urlset>\n'
+
+
+def generate(source, output, specifications=None):
     items = collect(source)
+    specs = read_specifications(source, specifications)
     grouped, peers = defaultdict(list), defaultdict(list)
     for e in items:
         grouped[e.category].append(e)
@@ -211,9 +358,10 @@ def generate(source, output):
         (output / cat / 'index.html').write_text(index(group), encoding='utf8')
     for e in items:
         path = output / e.category / (e.slug + '.html')
-        path.write_text(detail(e, peers[e.category, e.code]), encoding='utf8')
+        path.write_text(detail(e, peers[e.category, e.code], specs.get(e.unit)), encoding='utf8')
         urls.append(ORIGIN + e.path)
     urls.extend(f'{ORIGIN}/{cat}/' for cat in grouped)
+    urls = list(dict.fromkeys(urls))
     for cat, alias, target in ALIASES:
         target_file = output / cat / (target + '.html')
         alias_file = output / cat / (alias + '.html')
@@ -224,7 +372,7 @@ def generate(source, output):
     ns = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     vehicles = header + f'<urlset xmlns="{ns}">\n' + ''.join(
         f'<url><loc>{html.escape(url)}</loc></url>\n' for url in urls) + '</urlset>\n'
-    tools = (source / 'sitemap.xml').read_text(encoding='utf8').replace('https://wtwiki.pw/', ORIGIN + '/')
+    tools = clean_tools_sitemap(source)
     site = header + f'<sitemapindex xmlns="{ns}">\n' + ''.join(
         f'<sitemap><loc>{ORIGIN}/sitemap-{name}.xml</loc></sitemap>\n'
         for name in ('tools', 'vehicles')) + '</sitemapindex>\n'
@@ -239,6 +387,8 @@ def validate(source, output):
             raise FileNotFoundError(file)
     for name in ('sitemap.xml', 'sitemap-tools.xml', 'sitemap-vehicles.xml'):
         entries = ET.parse(output / name).findall('.//{*}loc')
+        if len({e.text for e in entries}) != len(entries):
+            raise ValueError(f'Duplicate URLs in {name}')
         if not entries or any(not e.text.startswith(ORIGIN + '/') for e in entries):
             raise ValueError(f'Invalid sitemap: {name}')
         for entry in entries:
@@ -261,11 +411,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', type=Path, default=SOURCE)
     parser.add_argument('--stage', type=Path, help='Generate a new directory without publishing')
+    parser.add_argument('--specifications', type=Path, help='Matching game vehicle specifications JSON when stored separately')
     args = parser.parse_args()
     if args.stage:
         source = args.source.resolve(strict=True)
         args.stage.mkdir()
-        generate(source, args.stage)
+        generate(source, args.stage, args.specifications)
         validate(source, args.stage)
         return
     # Keep the existing scheduled regeneration interface. Build on the same filesystem.
@@ -275,7 +426,7 @@ def main():
         source = args.source.resolve(strict=True)
         output = Path(tempfile.mkdtemp(prefix='.wtwiki-seo-', dir=LIVE.parent))
         output.chmod(0o755)
-        generate(source, output)
+        generate(source, output, args.specifications)
         validate(source, output)
         subprocess.run(['restorecon', '-R', output], check=True)
         if LIVE.is_dir():

@@ -1,15 +1,11 @@
-import { translate } from '../shared/player-tools';
-import '../shared/player-tools.css';
 import { chineseSite, localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
 import { Cost, GoldenEagles, PurchasePrice, SilverSale } from './storePrices';
-import CompareModal from './CompareModal';
 import EconomyCard from './Economy';
 import { modSale } from './sales';
 import { bestText, bestValue } from './bestState';
 import { canResearch } from './planner';
 import { hasAircraftFlightPerformance } from './specificationSource';
 import {
-  ArrowLeftRight,
   Box,
   Check,
   CircleCheckBig,
@@ -27,11 +23,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { modDescriptions } from './modDescriptions';
 import { loadoutName, matchesLoadout } from './loadoutNames';
 import { formatLoadoutWeight } from './loadoutWeight';
-import { characteristicValue, chineseModification, chineseWeapon, modificationName } from './displayNames';
-import { formatLoadoutParameter, visibleLoadoutParameters } from './loadoutParameterDisplay';
+import { chineseModification, chineseWeapon, modificationName } from './displayNames';
+import { visibleLoadoutParameters } from './loadoutParameterDisplay';
 import { equipmentCards } from './equipmentCards';
+import { modificationLabel } from './detailLocalization';
+import { detailWords } from './detailWords';
 import { modificationAmmunitionRows, modificationStoreRows } from './modificationAmmunition';
-import { releaseMachBySlot, releaseSpeedLabel, releaseSpeedDetails } from './releaseLimits';
+import { releaseSpeedLabel, releaseSpeedDetails } from './releaseLimits';
 import { useTouchDetails } from '../shared/touchDetails';
 import ModConnections from './ModConnections';
 import { planModifications, type TierRequirements } from './modPlanner';
@@ -194,7 +192,7 @@ function AircraftSpecifications({
       <Rows
         rows={rows([
           ['乘员', data.crew == null ? null : `${text(data.crew)} 人`],
-          ['发动机', value('engine')],
+          ['发动机', detailWords.engine(value('engine'))],
           ['机身长度', value('length')],
           ['翼展', value('wingspan')],
           ['旋翼直径', value('rotor_diameter')],
@@ -236,7 +234,7 @@ function AircraftSpecifications({
           <h3>{uiText("机载武器")}</h3>
           <Rows
             rows={armament.map((gun) => {
-              const name = text(chinese && gun.name_zh ? gun.name_zh : gun.name);
+              const name = detailWords.turret(text(chinese && gun.name_zh ? gun.name_zh : gun.name));
               // Defensive turrets: "炮塔 — 2 × …" is what one turret carries.
               const turret = name.match(/^(?:炮塔|Turret) — (.+)$/);
               return [
@@ -354,7 +352,7 @@ function NavalSpecifications({
               items(setup.items)
                 .map((item) => {
                   const traits = items(item.characteristics)
-                    .map((c) => `${labels[text(c.label)] || text(c.label)} ${characteristicValue(text(c.label), text(c.value), siteLanguage)}`)
+                    .map((c) => `${labels[text(c.label)] || text(c.label)} ${detailWords.characteristic(text(c.label), text(c.value))}`)
                     .join('，');
                   return `${text(item.count)} × ${name(item)}${traits ? `（${traits}）` : ''}`;
                 })
@@ -451,7 +449,7 @@ function Specifications({ data, mode }: { data: JsonObject; mode: Mode }) {
           <h3>{uiText("主武器")}</h3>
           <Rows
             rows={[
-              ['名称', text(gun.name)],
+              ['名称', text(chineseSite && gun.name_zh ? gun.name_zh : gun.name)],
               ['稳定器与装填', featureList(gun.features)],
               [
                 '载弹量',
@@ -470,6 +468,7 @@ const apsModels: Record<string, string> = {
   trophy_hv: 'Trophy HV（战利品）',
   iron_fist: 'Iron Fist（铁拳）',
   iron_fist_ld: 'Iron Fist LD（铁拳轻型）',
+  arena: 'Arena（竞技场）',
   arena_e: 'Arena-E（竞技场）',
   arena_m: 'Arena-M（竞技场-M）',
   drozd: 'Drozd（鸫）',
@@ -550,7 +549,7 @@ function ActiveProtection({ aps }: { aps: JsonObject }) {
       <h3>{uiText("主动防护系统")}</h3>
       <Rows
         rows={[
-          ['型号', apsModels[text(aps.model)] ?? text(aps.model)],
+          ['型号', detailWords.protection(text(aps.model), apsModels[text(aps.model)] ?? text(aps.model))],
           [
             `水平防御角度（${turret ? '炮塔' : '车体'}正前方为 0°，负值向左）`,
             horizontalArc(aps.horizontal),
@@ -681,7 +680,8 @@ function Equipment({ data }: { data: JsonObject }) {
                 // A warning receiver's bands, ranges and angles, from its game file.
                 <CardRows
                   key={text(spec.name) || 'specs'}
-                  title={uiText(text(spec.name) && !text(entry.label).includes(text(spec.name)) ? text(spec.name) : undefined)}
+                  title={uiText(text(spec.name) && !text(entry.label).includes(text(spec.name))
+                    ? detailWords.sensor(text(spec.name)) : undefined)}
                   rows={(Array.isArray(spec.rows) ? spec.rows : []).flatMap((row) => (Array.isArray(row) ? [[text(row[0]), text(row[1])] as [string, ReactNode]] : []))}
                 />
               ))}
@@ -806,12 +806,12 @@ function RoundCard({
   chinese: boolean;
 }) {
   const beltRounds = items(round.rounds);
-  const name = text(chinese && round.name_zh ? round.name_zh : round.name);
+  const name = detailWords.round(text(chinese && round.name_zh ? round.name_zh : round.name));
   return (
     <details className="round-card" open={open}>
       <summary>
         <b>{uiText(round.belt && (name === 'Default' || name === '默认') ? '默认弹链' : name)}</b>
-        <span className="tag">{uiText(text(round.type))}</span>
+        <span className="tag">{uiText(detailWords.type(text(round.type)))}</span>
         <span>{uiText(round.belt ? `弹链 · ${beltRounds.length} 发一组` : text(round.muzzle_velocity))}</span>
       </summary>
       <div className="round-body">
@@ -823,8 +823,8 @@ function RoundCard({
               );
               return (
                 <li key={index}>
-                  <span className="tag">{uiText(text(entry.type))}</span>
-                  <b>{uiText(text(chinese && entry.name_zh ? entry.name_zh : entry.name))}</b>
+                  <span className="tag">{uiText(detailWords.type(text(entry.type)))}</span>
+                  <b>{uiText(detailWords.round(text(chinese && entry.name_zh ? entry.name_zh : entry.name)))}</b>
                   <span>
                     {uiText([
                       text(entry.projectile_mass),
@@ -845,7 +845,7 @@ function RoundCard({
               ['初速', text(round.muzzle_velocity)],
               ...items(round.characteristics).map((entry): [string, string] => [
                 labels[text(entry.label)] || text(entry.label),
-                characteristicValue(text(entry.label), text(entry.value), siteLanguage),
+                detailWords.characteristic(text(entry.label), text(entry.value)),
               ]),
               ...(round.fragmentation_penetration_mm != null
                 ? [['破片穿深', `${text(round.fragmentation_penetration_mm)} mm`] as [string, string]]
@@ -901,13 +901,13 @@ function NavalAmmunition({ data, chinese }: { data: JsonObject; chinese: boolean
                     {uiText(chinese ? (beltNames[text(belt.name)] ?? text(belt.name)) : text(belt.name))}
                   </b>
                   <span className="tag">{uiText("弹链")}</span>
-                  <span>{uiText(text(belt.filling))}</span>
+                  <span>{uiText(detailWords.type(text(belt.filling)))}</span>
                 </summary>
                 <div className="round-body">
                   <Rows
                     rows={items(belt.rounds).map((r): [string, string] => [
                       text(r.code),
-                      text(chinese && r.name_zh ? r.name_zh : r.name),
+                      detailWords.round(text(chinese && r.name_zh ? r.name_zh : r.name)),
                     ])}
                   />
                   {rows.length > 0 && (
@@ -1002,11 +1002,12 @@ function Loadouts({ data, chinese }: { data: JsonObject; chinese: boolean }) {
   const slots = Array.from({ length: numeric(data.slot_count) }, (_, index) => index + 1);
   const filtered = weapons.filter(
     (entry) =>
-      matchesLoadout(entry, search) &&
+      matchesLoadout(entry, search, search ? uiText(loadoutName(entry, chinese)) : '') &&
       (slot === 'all' ||
         (Array.isArray(entry.available_slots) && entry.available_slots.includes(Number(slot)))),
   );
   if (!weapons.length) return <PresetLoadouts data={data} chinese={chinese} />;
+  const releaseSpeed = active ? releaseSpeedDetails(active.weapon, active.slot) : '—';
   return (
     <>
       <div className="loadout-limits">
@@ -1128,7 +1129,7 @@ function Loadouts({ data, chinese }: { data: JsonObject; chinese: boolean }) {
                 : []),
               [fixedPreset ? '弹药总重' : '挂载重量', formatLoadoutWeight(text(active.weapon.weight))],
               [fixedPreset ? '发射位置' : '可用挂点', text(active.weapon.available_slots)],
-              ['投放极速', releaseSpeedDetails(active.weapon, active.slot)],
+              ...(releaseSpeed !== '—' ? [['投放极速', releaseSpeed] as [string, string]] : []),
               ...(fixedPreset && active.slot != null
                 ? [
                     [
@@ -1139,11 +1140,11 @@ function Loadouts({ data, chinese }: { data: JsonObject; chinese: boolean }) {
                 : []),
               ...visibleLoadoutParameters(items(active.weapon.parameters)).map((entry): [string, string] => [
                 labels[text(entry.label)] || text(entry.label),
-                formatLoadoutParameter(text(entry.label), text(entry.value)),
+                detailWords.parameter(text(entry.label), text(entry.value)),
               ]),
             ]}
           />
-          {Object.keys(releaseMachBySlot(active.weapon)).length > 0 && (
+          {releaseSpeed !== '—' && (
             <p className="detail-note">{uiText("投放速度限制按马赫数显示；换算为公里/小时会随飞行高度和温度变化。")}</p>
           )}
           {active.weapon.man_in_the_loop === true && (
@@ -1318,7 +1319,8 @@ function ModPopover({
     typeof mod.description === 'string' ? mod.description : modDescriptions[text(mod.name)];
   const tier = ['', 'I', 'II', 'III', 'IV', 'V'][numeric(mod.tier)] || text(mod.tier);
   const ammunitionRows = modificationAmmunitionRows(mod.ammunition);
-  const storeRows = modificationStoreRows(mod.stores);
+  const storeRows = modificationStoreRows(mod.stores).map(([label, value]): [string, string] =>
+    [label, detailWords.store(value)]);
   const sale = modSale(vehicle, numeric(mod.purchase_sl));
   return (
     <DetailPopover
@@ -1451,12 +1453,11 @@ function Modifications({
   const translated = (mod: JsonObject) => {
     const name = modificationName(mod);
     // Other languages have the game's names by id or English name; without one the English name stays.
-    if (siteLanguage !== 'zh') return dictionary?.ids?.[text(mod.mod_id)] || dictionary?.mods[name] || name;
+    if (siteLanguage !== 'zh') return detailWords.modification(name, mod, dictionary?.ids?.[text(mod.mod_id)] || dictionary?.mods[name]);
     // Modifications taken from the game files carry the game's own Chinese name.
     if (typeof mod.name_zh === 'string' && /\p{Script=Han}/u.test(mod.name_zh)) return mod.name_zh;
     const fromDictionary = dictionary?.mods[name] || dictionary?.mods[text(mod.mod_id)];
-    if (fromDictionary) return fromDictionary;
-    return chineseModification(name);
+    return modificationLabel(fromDictionary || chineseModification(name), mod);
   };
   const byId = new Map(mods.map((mod) => [text(mod.mod_id), mod]));
   const requiredMods = (mod: JsonObject) =>
@@ -1681,7 +1682,6 @@ export default function VehicleDetails({
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [copied, setCopied] = useState('');
-  const [comparing, setComparing] = useState(false);
   const [hasModel, setHasModel] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -1811,7 +1811,6 @@ export default function VehicleDetails({
     ],
   ];
   return (
-    <>
     <dialog
       ref={dialog}
       className="vehicle-dialog"
@@ -1960,10 +1959,6 @@ export default function VehicleDetails({
         </div>
         <footer className="dialog-footer">
           <div className="detail-links">
-            <button className="vf-compare" type="button" onClick={() => setComparing(true)}>
-              <ArrowLeftRight size={14} />
-              {translate('对比载具', 'Compare')}
-            </button>
             <button type="button" onClick={copyId}>
               <Copy size={14} />
               {uiText(copied || '复制 ID')}
@@ -1998,16 +1993,5 @@ export default function VehicleDetails({
         </footer>
       </div>
     </dialog>
-    {comparing && (
-      <CompareModal
-        vehicle={vehicle}
-        firstLabel={name}
-        country={country}
-        type={type}
-        initialMode={mode}
-        onClose={() => setComparing(false)}
-      />
-    )}
-    </>
   );
 }

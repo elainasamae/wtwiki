@@ -22,6 +22,7 @@ export const labels: Record<string, string> = {
   'Explosive Mass': '装药量',
   'TNT equivalent': 'TNT 当量',
   'Projectile Mass': '弹体质量',
+  Ammunition: '弹药数量',
   Guidance: '制导方式',
   Aspect: '攻击角度',
   'Launch range': '发射距离',

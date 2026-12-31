@@ -1,3 +1,4 @@
+import { VehicleDirectoryLinks } from '../shared/VehicleDirectoryLinks';
 import { mountFinder } from '../shared/vehicle-finder';
 import '../shared/player-tools.css';
 import { addSiteMessages, localizedSiteHref, siteLanguage, uiText } from '../shared/site-language';
@@ -98,6 +99,7 @@ function HomePage() {
             </a>
           ))}
         </nav>
+        <VehicleDirectoryLinks home />
       </main>
     </div>
   );

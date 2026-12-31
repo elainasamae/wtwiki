@@ -10,6 +10,30 @@ interface Catalogue { visuals: MountedVisual[]; presets: Preset[]; mounts?: Moun
 export interface AircraftLoadout { aircraft: string; preset: string; visuals: MountedVisual[]; nodes: string[]; hiddenNodes: string[] }
 const CUSTOM = '@custom';
 
+interface StoreNames { default: string; names: Record<string, string> }
+let storeNames: Promise<StoreNames | undefined> | undefined;
+/** The catalogues are stored with Chinese names; the other languages have the game's own names in a table. */
+async function localized(data: Catalogue): Promise<Catalogue> {
+  const lang = document.documentElement.lang === 'pt-BR' ? 'pt' : document.documentElement.lang;
+  if (lang === 'zh-CN' || lang === 'zh') return data;
+  storeNames ??= fetch('/shot/aircraft/loadout-names/' + lang + '.json').then(response => {
+    if (!response.ok) throw Error('Names unavailable');
+    return response.json() as Promise<StoreNames>;
+  }).catch(() => { storeNames = undefined; return undefined; });
+  const table = await storeNames;
+  if (!table) return data;
+  const one = (text: string) => {
+    const [, count = '', name] = /^(\d+ × )?(.*)$/.exec(text)!;
+    return count + (table.names[name] ?? name);
+  };
+  const translate = (name: string) => {
+    const stock = name.startsWith('默认：');
+    return (stock ? table.default : '') + name.slice(stock ? 3 : 0).split(' + ').map(one).join(' + ');
+  };
+  for (const item of [...data.presets, ...(data.mounts ?? []).flatMap(mount => mount.options)]) item.name = translate(item.name);
+  return data;
+}
+
 function compose(aircraft: string, preset: string, data: Catalogue, groups: Appearance[]): AircraftLoadout {
   return {
     aircraft, preset,
@@ -81,7 +105,7 @@ export function AircraftLoadoutPicker({ aircraft, onChange }: {
     async function load() {
       const response = await fetch('/shot/aircraft/loadouts/' + encodeURIComponent(aircraft) + '.json', { signal: controller.signal });
       if (!response.ok) throw Error('Mount catalogue unavailable');
-      const data: Catalogue = await response.json();
+      const data = await localized(await response.json());
       controller.signal.throwIfAborted();
       const stock = data.presets.find(p => p.id === aircraft + '_default');
       setSelected(stock?.id ?? '');

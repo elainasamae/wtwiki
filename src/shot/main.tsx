@@ -106,15 +106,20 @@ function ShotPage({ switcher }: { switcher: ReactNode }) {
   // A result belongs to the model it was fired at; drop it for the render after the model changes.
   const result = rawResult && model && model.modules.every((m) => rawResult.modules[m.id]) ? rawResult : null;
 
+  // Not at every step of the range slider: Safari allows 100 changes of the address in 30 seconds and then throws,
+  // which would take the whole page down.
   useEffect(() => {
-    const url = new URL(location.href);
-    const set = (key: string, value?: string) => { if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); };
-    // Keep the requested round in the URL while the catalogue is loading or being retried.
-    if (attacker && target) {
-      set('a', attackerId); set('s', shell?.name); set('t', targetId);
-    }
-    set('r', String(range));
-    history.replaceState(history.state, '', url);
+    const timer = setTimeout(() => {
+      const url = new URL(location.href);
+      const set = (key: string, value?: string) => { if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); };
+      // Keep the requested round in the URL while the catalogue is loading or being retried.
+      if (attacker && target) {
+        set('a', attackerId); set('s', shell?.name); set('t', targetId);
+      }
+      set('r', String(range));
+      history.replaceState(history.state, '', url);
+    }, 250);
+    return () => clearTimeout(timer);
   }, [attacker, attackerId, shell, target, targetId, range]);
   // A new matchup invalidates the previous result.
   useEffect(() => { setResult(null); setStats(null); lastShot.current = null; }, [attackerId, shell, targetId, range, model]);

@@ -196,3 +196,72 @@ test('unreadable stored state does not fall back to stale environment authorizat
     f.close();
   }
 });
+
+test('server maintenance recovers a paused session, checks real pages and stops on sign-out', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'], now: Date.now() });
+  const minute = 60000;
+  let status = 403;
+  let calls = 0;
+  const logs: string[] = [];
+  const f = fixture(async url => {
+    calls++;
+    if (status !== 200) return new Response(null, { status });
+    return String(url).endsWith('/api/replay') ? new Response(raw) :
+      new Response('ok', { headers: { 'Set-Cookie': 'identity_sid=renewed; Path=/; Secure; HttpOnly' } });
+  });
+  const tick = async (ms: number, event?: string) => {
+    t.mock.timers.tick(ms);
+    if (event) {
+      await t.waitFor(() => assert.ok(logs.includes('replay maintenance: ' + event)),
+        { interval: 5, timeout: 2000 });
+    }
+  };
+  t.after(f.close);
+  await f.manager.check();
+  assert.equal(f.manager.status().code, 'UPSTREAM_FORBIDDEN');
+  const stop = f.manager.startMaintenance(line => logs.push(line));
+  t.after(stop);
+  await tick(55 * minute);
+  assert.equal(calls, 1, 'refusal cooldown survives a restart');
+  status = 502;
+  await tick(5 * minute, 'retry');
+  assert.equal(f.manager.status().code, 'UPSTREAM_UNAVAILABLE');
+  status = 200;
+  await tick(10 * minute);
+  assert.equal(calls, 2);
+  await tick(5 * minute, 'ok');
+  assert.equal(f.manager.status().code, 'OK');
+  assert.equal(new ReplaySession(f.file).cookie(), 'identity_sid=renewed');
+  assert.equal(calls, 4);
+  status = 302;
+  await tick(60 * minute, 'login_required');
+  assert.equal(f.manager.status().code, 'AUTH_EXPIRED');
+  await tick(2 * 60 * minute);
+  assert.equal(calls, 5);
+  assert.ok(logs.includes('replay maintenance: login_required'));
+  assert.ok(!logs.join('').includes('identity_sid'));
+  stop();
+  status = 200;
+  await f.manager.replace(initial);
+  const before = calls;
+  await tick(3 * 60 * minute);
+  assert.equal(calls, before);
+});
+
+test('manual checks bypass cached success and invalid pages recover at startup without a browser', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval', 'setTimeout'], now: Date.now() });
+  let invalid = false;
+  const f = fixture(async url => new Response(String(url).endsWith('/api/replay')
+    ? invalid ? '{"items":[],"limit":0}' : raw : 'ok'));
+  t.after(f.close);
+  assert.equal((await f.manager.check()).ok, true);
+  invalid = true;
+  assert.equal((await f.manager.check()).ok, false);
+  assert.equal(f.manager.status().code, 'UPSTREAM_INVALID');
+  invalid = false;
+  const stop = f.manager.startMaintenance(() => {});
+  t.after(stop);
+  t.mock.timers.tick(15000);
+  await t.waitFor(() => assert.equal(f.manager.status().code, 'OK'), { interval: 5, timeout: 2000 });
+  assert.equal(f.manager.status().code, 'OK');
+});

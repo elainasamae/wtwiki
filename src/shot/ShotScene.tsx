@@ -387,7 +387,7 @@ export const ShotScene = forwardRef<ShotSceneHandle, Props>(function ShotScene(p
       clearEffects();
       const { model } = latest.current;
       timeline = buildTimeline(result, model);
-      playStart = performance.now() - (reduceMotion ? (timeline.end + 1) * 1000 : 0);
+      playStart = performance.now() - (reduceMotion ? ((timeline.end + 1) / PACE) * 1000 : 0);
       // The round flies on as the penetrator (or ricochet) after its last stretch in the air, and is gone at its end.
       const shells = timeline.tracks.filter((track) => track.kind === 'shell');
       const after = timeline.tracks.find((track) => track.kind === 'penetrator') ?? timeline.tracks.find((track) => track.kind === 'ricochet');
@@ -592,8 +592,12 @@ export const ShotScene = forwardRef<ShotSceneHandle, Props>(function ShotScene(p
         material.emissive.set(reached && state === 'destroyed' ? 0x5a0d0f : 0x000000);
       }
     }
+    /** Until this moment every frame is drawn; a view at rest is drawn twice a second, for parts that load late. */
+    let awake = 0;
+    const wake = () => { awake = performance.now() + 1000; };
     function replay() {
-      if (timeline) playStart = performance.now() - (reduceMotion ? (timeline.end + 1) * 1000 : 0);
+      wake();
+      if (timeline) playStart = performance.now() - (reduceMotion ? ((timeline.end + 1) / PACE) * 1000 : 0);
     }
     /** The exterior once it has loaded: solid, or a faint shell round the inner parts in x-ray. */
     function showExterior() {
@@ -611,6 +615,7 @@ export const ShotScene = forwardRef<ShotSceneHandle, Props>(function ShotScene(p
       for (const mesh of moduleMeshes.values()) mesh.visible = true;
     }
     function update() {
+      wake();
       appearance.update(latest.current.vehicleId, true);
       const { result, xray } = latest.current;
       const see = xray;
@@ -762,6 +767,7 @@ export const ShotScene = forwardRef<ShotSceneHandle, Props>(function ShotScene(p
     };
     /** The view moved or the matchup changed: hide the colours now, analyse again once the camera has come to rest. */
     const scheduleAnalysis = () => {
+      wake();
       analysisRun++;
       analysisUniforms.analysisOn.value = 0;
       delete element.dataset.analysis;
@@ -826,11 +832,16 @@ export const ShotScene = forwardRef<ShotSceneHandle, Props>(function ShotScene(p
     resize();
     rebuild();
     view('oblique');
-    let frame = 0;
+    let frame = 0, nextIdle = 0, drawnAnalysis: string | undefined;
     const loop = () => {
       frame = requestAnimationFrame(loop);
       orbit.update();
-      animate(performance.now());
+      const now = performance.now(), analysis = element.dataset.analysis;
+      const playing = !!timeline && (live.fires.length > 0 || ((now - playStart) / 1000) * PACE < timeline.end + 2);
+      if (now >= awake && now < nextIdle && !playing && analysis !== 'running' && analysis === drawnAnalysis) return;
+      drawnAnalysis = analysis;
+      nextIdle = now + 500;
+      animate(now);
       renderer.render(scene, camera);
     };
     loop();

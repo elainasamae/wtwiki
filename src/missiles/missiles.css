@@ -701,43 +701,6 @@ footer {
   font-weight: 700;
 }
 
-/* #23 Keep MissileCompare 10-column table unclipped at 1366px and never wrap numeric+unit values (e.g. 100 km) */
-:root[data-theme] .missile-app .missile-compare td.mc-num {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 1101px) {
-  :root[data-theme] .missile-app .missile-compare table {
-    width: 100%;
-    font-size: 12px;
-    white-space: normal;
-  }
-  :root[data-theme] .missile-app .missile-compare :is(th, td) {
-    padding: 9px 5px;
-    line-height: 1.35;
-  }
-  :root[data-theme] .missile-app .missile-compare thead th {
-    font-size: 11.5px;
-    white-space: normal;
-    word-break: keep-all;
-    vertical-align: bottom;
-  }
-  :root[data-theme] .missile-app .missile-compare tbody th {
-    min-width: 82px;
-    white-space: normal;
-  }
-  :root[data-theme] .missile-app .missile-compare td.mc-num {
-    white-space: nowrap;
-  }
-  :root[data-theme] .missile-app .missile-compare td.mc-burn {
-    white-space: normal;
-    min-width: 68px;
-  }
-  :root[data-theme] .missile-app .missile-compare td.mc-resist {
-    white-space: normal;
-    min-width: 86px;
-  }
-}
 @media (min-width: 1101px) and (max-width: 1440px) {
   :root[data-theme] .missile-app > main {
     padding-inline: 24px;

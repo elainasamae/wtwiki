@@ -166,6 +166,7 @@ test('A whole painting comes back with every field', async () => {
       ...first,
       angle: -33,
       width: 1.23,
+      stretch: 1.75,
       placement: { ...place(0.1), group: 5 },
       pair: { opposite: place(-0.1), width: Infinity, height: Infinity, label: '' },
       protected: true,

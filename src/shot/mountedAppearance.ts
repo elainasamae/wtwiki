@@ -3,11 +3,14 @@ import catalogue from '../../Data/shot/exterior/loaded/index.json';
 import previews from '../../Data/shot/exterior/loaded/previews.json';
 import { loadExteriorModel } from './exteriorModel';
 
-const vehicles: Readonly<Record<string, Record<string, number[][]>>> = catalogue;
+/** Which missiles a vehicle carries and where; the server's list is laid over it (garageAppearance.ts). */
+export const mountedVehicles: Record<string, Record<string, number[][]>> = { ...catalogue };
 const shapes: Readonly<Record<string, { min: number[], span: number[], vertices: string, faces: string }>> = previews;
 type Display = { model: THREE.Object3D, dispose(): void };
 
 function preview(file: string): Display {
+  // Missiles newer than this build have no rough shape.
+  if (!shapes[file]) return { model: new THREE.Group(), dispose() {} };
   const { min, span, vertices, faces } = shapes[file];
   const bytes = atob(vertices), indices = atob(faces);
   const positions = [], colors = [], triangles = [];
@@ -41,7 +44,7 @@ export function mountedAppearance(id: string, signal: AbortSignal, light: (model
   const model = new THREE.Group();
   const owners = new Map<string, Display>();
   let count = 0, detailed = 0;
-  for (const [file, sockets] of Object.entries(vehicles[id] ?? {})) {
+  for (const [file, sockets] of Object.entries(mountedVehicles[id] ?? {})) {
     const group = new THREE.Group();
     const initial = preview(file);
     owners.set(file, initial);

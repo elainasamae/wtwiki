@@ -494,6 +494,7 @@ export function pack(
       image,
       angle,
       width,
+      stretch: d.stretch,
       placement: place(d.placement),
       // Infinity does not exist in JSON: a pair without limits has none here.
       pair: pair && {
@@ -723,6 +724,7 @@ export function unpack({ head, strokes, pictures, fonts, covers, stamp }: Packed
       image: integer(d.image, 0, pictures.length - 1),
       angle: number(d.angle, -360, 360),
       width: number(d.width, 0.001, 10),
+      stretch: maybe(d.stretch, (n) => number(n, 0.0001, 10000)),
       placement: maybe(d.placement, place),
       pair: maybe(d.pair, (x) => {
         const p = fields(x);

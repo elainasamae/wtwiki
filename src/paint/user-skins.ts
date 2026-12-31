@@ -10,7 +10,7 @@ const TEXTURE_EXTS = ['.dds', '.tga', '.png', '.jpg', '.jpeg'] as const;
 const stripExt = (name: string) => name.replace(/^\*+|\*+$/g, '').replace(/\.(tga|dds|png|jpe?g)$/i, '');
 const normal = (path: string) => stripExt(leaf(path)).replace(/(_c|_d|_a)$/i, '');
 const isAuxMap = (path: string) =>
-  /(?:^|_)(n|normal|norm|ao|damaged|damage|dmg|mg|nm)(?:_[acd])?$/i.test(stripExt(leaf(path)));
+  /(?:^|_)(n|normal|norm|ao|damaged|damage|dmg|nm)(?:_[acd])?$/i.test(stripExt(leaf(path)));
 const bad = () => new Error(say('涂装文件过大、格式不受支持或已损坏。', 'Skin is too large, unsupported or damaged.'));
 function resolveTarget(files: Source, to: string): string | undefined {
   const direct = leaf(to).replace(/^\*+|\*+$/g, '');
@@ -25,7 +25,8 @@ function resolveTarget(files: Source, to: string): string | undefined {
 
 export function skinInfo(vehicle: string) {
   return { vehicle, extra: new Map<string, string>(), normals: new Map<string, string>(),
-    missingNormals: new Map<string, string>() };
+    missingNormals: new Map<string, string>(), overlays: new Set<string>(), conflicts: new Set<string>(),
+    scale: 1, rotation: 0 };
 }
 
 export async function bindingsForSkin(
@@ -34,7 +35,7 @@ export async function bindingsForSkin(
   const rules = new Map<string, string>();
   const slots = [...new Set(parts)];
   const scores = new Map<string, number>();
-  const add = (from: string, to: string, explicit = false) => {
+  const add = (from: string, to: string, explicit = false, overlay = false) => {
     const stem = stripExt(leaf(from));
     if (info && /_n$/.test(stem) && !/(?:_dmg|_damaged|_damage)_n$/.test(stem)) {
       const key = stem.slice(0, -2);
@@ -51,25 +52,35 @@ export async function bindingsForSkin(
     const alias = normal(from);
     const aliases = exact ? [] : slots.filter(p => normal(p) === alias);
     const part = exact ?? (aliases.length === 1 ? aliases[0] : undefined);
+    // Classify an explicit BLK assignment by its source slot. The author's
+    // destination may be called e.g. central_n_ao.dds even for a color slot.
+    const target = resolveTarget(files, to);
+    const prior = part ? rules.get(part) : info?.extra.get(stem);
+    if (explicit && target && prior && prior !== target && isAuxMap(target) &&
+        info && [...info.normals.values()].includes(target)) {
+      info.conflicts.add(stem + ' → ' + target);
+      return;
+    }
     if (!part) {
       if (info && (explicit || (storeTexture(stem) && !files.has(info.vehicle + '.blk')))) {
-        const target = resolveTarget(files, to);
-        if (target && !isAuxMap(target)) info.extra.set(stem, target);
-        else missing.set(stem, leaf(to));
+        if (target) {
+          info.extra.set(stem, target);
+          missing.delete(stem);
+        } else missing.set(stem, leaf(to));
       }
       return;
     }
     const score = (explicit ? 2 : 0) + (exact ? 1 : 0);
     if ((scores.get(part) ?? -1) > score) return;
-    const target = resolveTarget(files, to);
-    // Some ground skins explicitly point machine gun colors at a file called mg.dds.
-    if (!target || (isAuxMap(target) && !(explicit && stripExt(target) === 'mg'))) {
+    if (!target) {
       if (explicit) missing.set(part, leaf(to));
       return;
     }
     scores.set(part, score);
     missing.delete(part);
     rules.set(part, target);
+    if (overlay) info?.overlays.add(part);
+    else info?.overlays.delete(part);
   };
   for (const path of files.keys()) if (!path.endsWith('.blk')) add(path, path);
   const own = info && info.vehicle.toLowerCase() + '.blk';
@@ -78,10 +89,17 @@ export async function bindingsForSkin(
     const source = (await configText(file))
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/[^\r\n]*/g, '');
+    if (info) {
+      const scale = Number(source.match(/\bscale\s*:\s*r\s*=\s*([+-]?[\d.]+)/i)?.[1]);
+      const rotation = Number(source.match(/\brotation\s*:\s*r\s*=\s*([+-]?[\d.]+)/i)?.[1]);
+      if (scale >= 0.1 && scale <= 10) info.scale = scale;
+      if (Number.isFinite(rotation)) info.rotation = rotation % 360;
+    }
     for (const block of source.matchAll(/(?:replace_tex|set_tex)\s*\{([^{}]*)\}/gi)) {
       const from = block[1].match(/\bfrom\s*:\s*t\s*=\s*["']([^"']+)["']/i)?.[1];
       const to = block[1].match(/\bto\s*:\s*t\s*=\s*["']([^"']+)["']/i)?.[1];
-      if (from && to) add(from, to, true);
+      if (from && to) add(from, to, true, /^set_tex/i.test(block[0]) &&
+        /\bparam\s*:\s*t\s*=\s*["']camo_skin_tex["']/i.test(block[1]));
     }
   }
   return rules;
@@ -151,6 +169,20 @@ function mappedTexture(texture: T.Texture, base: T.Texture | null, camouflageUV:
   return mapped;
 }
 
+type Finish = { compile: T.MeshStandardMaterial['onBeforeCompile']; key: string };
+type GroundLayers = {
+  finish: Finish;
+  tile?: T.Texture;
+  overlay?: T.Texture;
+  transform: T.Matrix3;
+};
+
+/** A 100% pattern repeats twice on UV1. The exterior shader already does
+ * that and applies the GLB transform, so adjust around the tile center. */
+export function patternTransform(scale: number, degrees: number, target = new T.Matrix3()) {
+  return target.setUvTransform(0, 0, 1 / scale, 1 / scale, T.MathUtils.degToRad(degrees), 0.5, 0.5);
+}
+
 /** A bitmap may cover multiple materials, each with its own UV transform and physical properties. */
 export function previewMaterial(
   mat: T.MeshStandardMaterial,
@@ -159,9 +191,10 @@ export function previewMaterial(
   camouflageUV: boolean,
   anisotropy: number,
   packed?: T.Texture,
+  ground?: GroundLayers,
 ) {
   // clone() keeps the glTF surface properties but drops the editor's draft shader hooks.
-  const next = preserveSurface ? mat.clone() : new T.MeshStandardMaterial({
+  const next = preserveSurface || ground ? mat.clone() : new T.MeshStandardMaterial({
     map: mat.map,
     normalMap: mat.normalMap,
     normalScale: mat.normalScale?.clone(),
@@ -182,9 +215,31 @@ export function previewMaterial(
     next.normalMap = normal;
     next.normalMapType = T.TangentSpaceNormalMap;
     next.metalnessMap = next.roughnessMap = null;
-    next.onBeforeCompile = shader => { shader.fragmentShader = packedShader(shader.fragmentShader); };
-    next.customProgramCacheKey = () => 'wt-local-surface-v1';
     next.addEventListener('dispose', () => normal.dispose());
+  }
+  if (ground || packed) {
+    next.customProgramCacheKey = () => ['wt-skin-v2', ground?.finish.key, !!ground?.overlay, !!packed].join(':');
+    next.onBeforeCompile = (shader, renderer) => {
+      if (ground) {
+        // Keep the vehicle's paint mask, native shading, UV1 and the fallback
+        // projection for fittings. Never call the editor's draft shader.
+        ground.finish.compile.call(next, shader, renderer);
+        if (ground.tile) shader.uniforms.exteriorTile.value = ground.tile;
+        shader.uniforms.skinTransform = { value: ground.transform };
+        shader.fragmentShader = 'uniform mat3 skinTransform;\n' +
+          shader.fragmentShader.replace(/texture2D\(exteriorTile, ([^)]+)\)/g,
+            'texture2D(exteriorTile, (skinTransform * vec3($1, 1.)).xy)');
+        if (ground.overlay) {
+          shader.uniforms.skinOverlay = { value: ground.overlay };
+          shader.fragmentShader = 'uniform sampler2D skinOverlay;\n' +
+            shader.fragmentShader.replace('#include <color_fragment>', `
+              #include <color_fragment>
+              vec4 detail = texture2D(skinOverlay, vMapUv);
+              diffuseColor.rgb = mix(diffuseColor.rgb, detail.rgb, detail.a);`);
+        }
+      }
+      if (packed) shader.fragmentShader = packedShader(shader.fragmentShader);
+    };
   }
   return next;
 }
@@ -199,6 +254,7 @@ export async function previewSkin(
   vehicle: string,
   modelFile: string,
   aircraftView?: AircraftView,
+  finishes: ReadonlyMap<string, Finish> = new Map(),
 ) {
   const source = await userFiles(files, vehicle), parts = [...new Set(Object.values(slots))];
   const auxiliary = previewSlots(modelFile);
@@ -316,6 +372,9 @@ export async function previewSkin(
     for (const name of surfaces) await load(name, normals, true);
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const used = new Map<string, string>();
+    const transform = patternTransform(info.scale, info.rotation);
+    const layered = new Map<string, string>();
+    let adjustable = false;
     copy.traverse((obj) => {
       if (!(obj instanceof T.Mesh)) return;
       const mat = obj.material as T.MeshStandardMaterial;
@@ -323,12 +382,28 @@ export async function previewSkin(
       const part: string = obj.userData.previewPart ?? slots[mat.name] ?? accessory;
       if (!part) return;
       if (accessory && !accessories.has(part)) return;
-      const key = rules.get(part) ?? (accessory ? undefined : rules.get(camo(mat.name) || ''));
+      const local = rules.get(part);
+      const pattern = accessory ? undefined : rules.get(camo(mat.name) || '');
+      const finish = finishes.get(mat.name);
+      // replace_tex replaces the part itself. set_tex(camo_skin_tex) paints
+      // over the camouflage, including on areas with zero overlay alpha.
+      const overlay = !!local && info.overlays.has(part);
+      const ground = finish && (overlay || !local) ? {
+        finish, transform, tile: pattern ? maps.get(pattern) : undefined,
+        overlay: overlay ? maps.get(local) : undefined,
+      } : undefined;
+      const key = local ?? pattern;
       if (key) used.set(part, key);
+      if (ground && (pattern || overlay)) {
+        adjustable = true;
+        if (overlay) layered.set(part, pattern ?? say('原装迷彩', 'Original camouflage'));
+        if (ground.tile) ground.tile.anisotropy = maxAniso;
+        if (ground.overlay) ground.overlay.anisotropy = maxAniso;
+      }
       const next = previewMaterial(
-        mat, key ? maps.get(key) : undefined, !!aircraftView || !!accessory,
+        mat, key && !ground ? maps.get(key) : undefined, !!aircraftView || !!accessory,
         !aircraftView && !accessory && !rules.has(part) && !!obj.geometry.attributes.uv1, maxAniso,
-        normals.get(packed.get(part) ?? ''),
+        normals.get(packed.get(part) ?? ''), ground,
       );
       materials.add(next);
       obj.material = next;
@@ -362,6 +437,7 @@ export async function previewSkin(
       row.textContent = prefix +
         part + ' → ' + (used.get(part) ?? say('原装贴图', 'Original texture'));
       details.append(row);
+      if (layered.has(part)) note(say('底层迷彩 · ', 'Base camouflage · ') + layered.get(part));
       const n = packed.get(part);
       if (n && normals.has(n)) note(say('法线与材质 · ', 'Normal and material · ') + n);
     }
@@ -387,6 +463,8 @@ export async function previewSkin(
     const status: string[] = [];
     if (normals.size) status.push(say(`已应用 ${normals.size} 张法线与材质贴图`, `${normals.size} normal/material maps applied`));
     if (reduced.size) status.push(say('预览尺寸 ', 'Preview resized ') + [...reduced].join(', ') + ' px');
+    if (info.conflicts.size) warnings.push(say('彩色和材质配置冲突，保留先前的彩色贴图 · ',
+      'Conflicting color and material assignments, kept the earlier color map · ') + [...info.conflicts].join(', '));
     if (missing.size) warnings.push(say('缺少可用的彩色贴图 ', 'Missing usable color texture ') + [...missing.values()].join(', '));
     tip.textContent = [...warnings, ...status, say(
       '拖动旋转，滚轮缩放。不覆盖草稿。', 'Drag to rotate, scroll to zoom. Draft unchanged.',
@@ -400,7 +478,36 @@ export async function previewSkin(
       toggle.onchange = () => { mounts.show(toggle.checked); draw(); };
     }
 
-    view.append(head, renderer.domElement, details, tip);
+    view.append(head, renderer.domElement);
+    if (adjustable) {
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:6px 16px;flex-wrap:wrap;margin:8px 0';
+      const knob = (label: string, value: number, min: number, max: number, unit: string) => {
+        const wrap = document.createElement('label'), input = document.createElement('input');
+        const out = document.createElement('span');
+        wrap.style.cssText = 'display:flex;align-items:center;gap:6px;flex:1 1 250px;min-width:0';
+        input.style.cssText = 'flex:1;min-width:45px;width:100px';
+        out.style.cssText = 'min-width:4em;text-align:right;font-variant-numeric:tabular-nums';
+        input.type = 'range';
+        input.min = String(min);
+        input.max = String(max);
+        input.value = String(Math.round(value));
+        input.setAttribute('aria-label', label);
+        out.textContent = input.value + unit;
+        input.oninput = () => {
+          out.textContent = input.value + unit;
+          patternTransform(scale.valueAsNumber / 100, rotation.valueAsNumber, transform);
+          draw();
+        };
+        wrap.append(label, input, out);
+        bar.append(wrap);
+        return input;
+      };
+      const scale = knob(say('迷彩尺寸', 'Camo scale'), info.scale * 100, Math.min(25, info.scale * 100), Math.max(200, info.scale * 100), '%');
+      const rotation = knob(say('迷彩旋转', 'Camo rotation'), ((info.rotation + 540) % 360) - 180, -180, 180, '°');
+      view.append(bar);
+    }
+    view.append(details, tip);
     document.body.append(view);
     view.showModal();
     close.onclick = () => view.close();

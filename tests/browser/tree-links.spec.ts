@@ -25,6 +25,8 @@ test('a tree link to an unknown vehicle says so, one without its tree finds the 
   for (const query of ['vehicle=germ_leopard_2a6', 'country=usa&type=ground&vehicle=germ_leopard_2a6']) {
     await page.goto(`/tree/?${query}`);
     await expect(page.getByRole('dialog').getByRole('heading', { name: '豹 2A6' })).toBeVisible();
+    await expect(page.locator('.vehicle-dialog .detail-links').getByRole('button').first()).toHaveText('复制 ID');
+    await expect(page.locator('.vf-compare, .compare-dialog')).toHaveCount(0);
     await expect(page).toHaveURL(url => url.searchParams.get('country') === 'germany' &&
       url.searchParams.get('type') === 'ground' && url.searchParams.get('vehicle') === 'germ_leopard_2a6');
     expect(await page.evaluate(() => localStorage.getItem('wt-settings'))).toBe(saved);

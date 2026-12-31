@@ -1,6 +1,7 @@
 import { uiText } from '../shared/site-language';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { ALL_NATIONS, NationPicker, VehiclePicker } from './VehiclePicker';
+import { bracketed, shotText } from './pageText';
 import { useVehicleNames, VehicleNamesProvider } from '../shared/vehicle-display-names';
 import { aircraftScene, type AircraftView } from './aircraftScene';
 import { AircraftLoadoutPicker, type AircraftLoadout } from './AircraftLoadoutPicker';
@@ -10,6 +11,7 @@ const kinds = { ground: '地面车辆', aviation: '飞机', helicopter: '直升�
 type Kind = keyof typeof kinds;
 type AirKind = Exclude<Kind, 'ground'>;
 interface Aircraft { id: string; name: string; nation: string; rank: string; kind: AirKind; file: string }
+const RANKS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const defaults = { aviation: 'f_16c_block_50', helicopter: 'ah_64d' };
 const views: Record<AircraftView, string> = { oblique: '斜侧', front: '正面', side: '侧面', rear: '后方', top: '俯视' };
 
@@ -93,6 +95,7 @@ function AircraftGarage({ kind, id, nation, select }: {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [loadout, setLoadout] = useState<AircraftLoadout>();
+  const [chosenRank, setChosenRank] = useState(() => new URLSearchParams(location.search).get('airRank') ?? '');
   useEffect(() => {
     let active = true;
     setFailed(false);
@@ -111,6 +114,28 @@ function AircraftGarage({ kind, id, nation, select }: {
   const filter = nation === ALL_NATIONS || aircraft.some(item => item.nation === nation) ? nation : current?.nation ?? '';
   const choices = filter === ALL_NATIONS ? aircraft : aircraft.filter(item => item.nation === filter);
   const selected = current && choices.includes(current) ? current : choices[0];
+  const rank = selected?.rank === chosenRank ? chosenRank : '';
+  const inRank = (item: Aircraft) => !rank || item.rank === rank;
+  const ranks = new Map<string, number>();
+  for (const item of choices) ranks.set(item.rank, (ranks.get(item.rank) ?? 0) + 1);
+  function selectRank(next: string) {
+    setChosenRank(next);
+    const url = new URL(location.href);
+    if (next) url.searchParams.set('airRank', next);
+    else url.searchParams.delete('airRank');
+    history.replaceState(history.state, '', url);
+    if (next && selected.rank !== next) {
+      const first = choices.find(item => item.rank === next);
+      if (first) select(first.id, filter);
+    }
+  }
+  useEffect(() => {
+    const back = () => setChosenRank(new URLSearchParams(location.search).get('airRank') ?? '');
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+  // An aircraft chosen some other way (a link, another nation or kind) lifts a rank filter it does not fit.
+  useEffect(() => { if (selected && chosenRank && selected.rank !== chosenRank) selectRank(''); }, [selected]);
   useEffect(() => {
     if (selected && (selected.id !== id || nation !== filter)) select(selected.id, filter);
   }, [selected, id, nation, filter, select]);
@@ -118,12 +143,19 @@ function AircraftGarage({ kind, id, nation, select }: {
   if (!selected) return <p className="shot-empty" role="status">{uiText("正在加载机型…")}</p>;
   return <div className="air-layout">
     <section className="shot-panel" aria-label={uiText("机型选择")}>
-      <NationPicker label={uiText("国家")} items={aircraft} value={filter} onChange={next => {
-        const item = next === ALL_NATIONS || selected.nation === next ? selected : aircraft.find(a => a.nation === next);
+      <NationPicker label={uiText("国家")} items={aircraft.filter(inRank)} value={filter} onChange={next => {
+        const item = next === ALL_NATIONS || selected.nation === next ? selected
+          : aircraft.find(a => a.nation === next && inRank(a)) ?? aircraft.find(a => a.nation === next);
         if (item) select(item.id, next);
       }} />
-      <VehiclePicker key={kind + filter} aircraft groupByNation={filter === ALL_NATIONS} label={uiText('选择' + kinds[kind])}
-        items={choices} value={selected.id} onChange={next => select(next, filter)} />
+      <label className="shot-field"><span>{uiText("等级")}</span>
+        <select aria-label={uiText("等级")} value={rank} onChange={event => selectRank(event.target.value)}>
+          <option value="">{shotText('rankAll')}{bracketed(choices.length)}</option>
+          {RANKS.filter(key => ranks.has(key)).map(key => <option key={key} value={key}>{key}{bracketed(ranks.get(key) ?? 0)}</option>)}
+        </select>
+      </label>
+      <VehiclePicker key={kind + filter + '|' + rank} aircraft groupByNation={filter === ALL_NATIONS} label={uiText('选择' + kinds[kind])}
+        items={choices.filter(inRank)} value={selected.id} onChange={next => select(next, filter)} />
       <AircraftLoadoutPicker key={selected.id} aircraft={selected.id} onChange={setLoadout} />
       <dl className="air-facts">{filter === ALL_NATIONS && <div><dt>{uiText("国家")}</dt><dd>{uiText(selected.nation)}</dd></div>}<div><dt>{uiText("等级")}</dt><dd>{uiText(selected.rank)}</dd></div></dl>
     </section>

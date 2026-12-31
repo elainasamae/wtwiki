@@ -30,5 +30,5 @@ test('integer formatting is scoped to total weight table and popup, not weapon p
   assert.match(source, /<td>\{uiText\(formatLoadoutWeight\(text\(entry\.weight\)\)\)\}<\/td>/);
   assert.match(source, /formatLoadoutWeight\(text\(active.weapon.weight\)\)/);
   assert.equal((source.match(/formatLoadoutWeight\(/g) ?? []).length, 2);
-  assert.match(source, /labels\[text\(entry\.label\)\] \|\| text\(entry\.label\),\s*formatLoadoutParameter\(text\(entry\.label\), text\(entry\.value\)\)/);
+  assert.match(source, /labels\[text\(entry\.label\)\] \|\| text\(entry\.label\),\s*detailWords\.parameter\(text\(entry\.label\), text\(entry\.value\)\)/);
 });

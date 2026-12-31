@@ -51,9 +51,12 @@ export function pairedPanel(
     opposite = side(-1, x2, y2);
   if (placement && opposite) return { placement, pair: { opposite, width, height, label } };
 }
+/** The height of a decal divided by its width. */
+export const tallness = ({ image, stretch = 1 }: Pick<Decal, 'image' | 'stretch'>) =>
+  (image.image.height / image.image.width) * stretch;
 export function fitWidth(d: Decal) {
   if (!d.pair) return d.width;
-  const h = d.image.image.height / d.image.image.width;
+  const h = tallness(d);
   const a = T.MathUtils.degToRad(d.angle),
     s = Math.abs(Math.sin(a)),
     c = Math.abs(Math.cos(a));

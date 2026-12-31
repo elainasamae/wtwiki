@@ -71,25 +71,6 @@
 :root[data-theme] .missile-app .conditions .conditions-grid label>span small {flex:none;white-space:nowrap}
 :root[data-theme]:lang(de) .missile-app .conditions .conditions-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,211px),1fr));align-items:end}
 :root[data-theme] .playback select, :root[data-theme] .playback select:not([multiple]) {width:76px!important;min-width:76px!important;padding:5px 24px 5px 9px!important;flex:none}
-:root[data-theme]:is(:lang(de),:lang(ru)) .missile-compare {container:missile-comparison / inline-size}
-@container missile-comparison (max-width:1100px){
-  :root[data-theme] .missile-app .missile-compare table.wt-cards {display:block;min-width:0;width:100%;white-space:normal}
-  :root[data-theme] .missile-compare .wt-cards thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-  :root[data-theme] .missile-compare .wt-cards tbody {display:block;width:100%}
-  :root[data-theme] .missile-app .missile-compare .wt-cards tbody tr {
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:10px;padding:12px 0;border-top:1px solid var(--line)
-  }
-  :root[data-theme] .missile-app .missile-compare table.wt-cards tbody tr > :is(td,th){
-    display:block;width:auto!important;min-width:0;max-width:none;border:0;padding:0;text-align:left;
-    white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:auto;font-size:13px
-  }
-  :root[data-theme] .missile-compare .wt-cards tbody tr>:first-child {grid-column:1/-1}
-  :root[data-theme] .missile-compare .wt-cards tbody tr>:last-child {grid-column:1/-1}
-  :root[data-theme] .missile-app .missile-compare .wt-cards [data-label]::before {
-     display:block;content:attr(data-label);color:var(--text-secondary);font-size:12px;font-weight:500;line-height:1.35;margin-bottom:3px;
-     white-space:normal;hyphens:auto;word-break:normal;overflow-wrap:normal
-  }
-}
 :root[data-theme] .datamine-tabs a[aria-current=page],:root[data-theme] .datamine-detail-tabs button:is([aria-selected=true],[aria-pressed=true]),
 :root[data-theme] .player-filters .player-kinds button[aria-pressed=true] {color:var(--accent)!important;background:var(--surface-floating)!important;box-shadow:0 1px 4px #15213d14}
 :root[data-theme] .player-filters .player-kinds {display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:12px;background:var(--tile)}

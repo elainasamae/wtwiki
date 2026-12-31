@@ -178,6 +178,8 @@
               <div class="paint-slide"><label for="thickness">描边宽度</label><input type="range" id="thickness" min="0" max="15" value="4" /><output id="strokeText"></output></div>
             </div>
             <div class="paint-slide"><label for="scale">宽度</label><input id="scale" type="range" min="2" max="500" step="1" value="80" /><input type="text" inputmode="numeric" id="widthText" class="paint-figure" aria-label="宽度，厘米" title="可以直接输入数字" autocomplete="off" /></div>
+            <div class="paint-slide"><label for="tall">高度</label><input id="tall" type="range" min="2" max="500" step="1" value="80" /><input type="text" inputmode="numeric" id="heightText" class="paint-figure" aria-label="高度，厘米" title="可以直接输入数字" autocomplete="off" /></div>
+            <label class="paint-switch" title="关闭后宽度和高度可以分别调整"><span>锁定比例</span><input id="keepRatio" type="checkbox" role="switch" checked /></label>
             <div class="paint-slide"><label for="rotation">旋转</label><input id="rotation" type="range" min="-180" max="180" step="1" value="0" /><input type="text" inputmode="numeric" id="angleText" class="paint-figure" aria-label="旋转，度" title="可以直接输入数字" autocomplete="off" /></div>
             <div class="paint-slide"><label for="clarity">不透明度</label><input id="clarity" type="range" min="5" max="100" step="1" value="100" /><output id="clarityText"></output></div>
             <label class="paint-switch" id="coverRow" title="图案里的盖板、挂钩等小零件也会盖住，但车上别处的同款零件也会带上颜色"><span>盖住重复小零件</span><input id="cover-small" type="checkbox" role="switch" checked /></label>
@@ -290,7 +292,7 @@
     </dialog>
 
     <dialog id="empty" class="paint-dialog paint-ask" aria-labelledby="emptyTitle">
-      <h2 id="emptyTitle">清空全部笔迹和贴花？</h2>
+      <h2 id="emptyTitle">清空全部笔迹、贴花和整车迷彩？</h2>
       <div class="paint-pair">
         <button type="button" value="stay">取消</button><button type="button" class="paint-primary" value="go">清空</button>
       </div>

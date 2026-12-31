@@ -223,6 +223,7 @@ test('fixed helicopter loadouts show local weapon icons and numbered launch posi
     .click();
   await expect(page.locator('.weapon-detail-popover')).toContainText('当前发射位置');
   await expect(page.locator('.weapon-detail-popover')).toContainText('该位置弹药数');
+  await expect(page.locator('.weapon-detail-popover')).not.toContainText('投放极速');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });

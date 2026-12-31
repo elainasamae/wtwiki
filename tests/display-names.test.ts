@@ -42,4 +42,7 @@ test('explosives and weapons without a Chinese name get one on the Chinese pages
   assert.equal(chineseWeapon('4 × GB6A cluster missile'), '4 × GB6A 集束弹头导弹');
   assert.equal(chineseWeapon('2 × HVAR rockets + 1 × AGM-154C1 JSOW guided bomb'), '2 × HVAR 火箭弹 + 1 × AGM-154C1 JSOW 制导炸弹');
   assert.equal(chineseWeapon('PL-10 空空导弹'), 'PL-10 空空导弹');
+  assert.equal(chineseWeapon('2 × HVAR + 2 × HVAR'), '2 × HVAR 火箭弹 + 2 × HVAR 火箭弹');
+  assert.equal(chineseWeapon('1 × HVAR + 1 × HVAR 火箭弹'), '1 × HVAR 火箭弹 + 1 × HVAR 火箭弹');
+  assert.equal(chineseWeapon('HVAR 火箭弹'), 'HVAR 火箭弹');
 });

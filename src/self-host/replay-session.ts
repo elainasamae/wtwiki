@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from 'n
 import { dirname } from 'node:path';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReplayHandler } from '../replays/server';
+import type { ReplayWeb } from './replay-web';
 import type { BattleHistoryStore } from '../replays/battle-history';
 import type { UnitRatings } from '../replays/battle-pr';
 import { isReplayFileUrl } from '../replays/performance';
@@ -75,6 +76,7 @@ export class ReplaySession {
     private history?: BattleHistoryStore,
     // Every unit's battle ratings, for the battle PR.
     private ratings?: () => UnitRatings | null,
+    private web?: ReplayWeb,
   ) {
     try {
       const saved = JSON.parse(readFileSync(file, 'utf8'));
@@ -114,7 +116,8 @@ export class ReplaySession {
   }
   status() {
     return {
-      configured: !!this.cookie(),
+      configured: this.web?.state === 'ready' || !!this.cookie(),
+      web: this.web?.state,
       updatedAt: this.state.updatedAt,
       checkedAt: this.state.checkedAt,
       code: this.state.code,
@@ -175,6 +178,16 @@ export class ReplaySession {
   readonly fetch: typeof fetch = (async (input, options) => {
     const generation = this.generation;
     const state = this.state;
+    if (this.web) {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (!isReplayFileUrl(url)) {
+        const result = await this.web.read(url, options);
+        if (result) return result;
+        // Never send anonymous requests or retry revoked credentials when the browser is offline.
+        if (!this.cookie() || ['AUTH_EXPIRED', 'AUTH_INVALID'].includes(state.code))
+          return new Response(null, { status: 401 });
+      }
+    }
     return this.wrapped(state.jar, () => {
       if (generation !== this.generation) return;
       state.updatedAt = iso();
@@ -185,16 +198,21 @@ export class ReplaySession {
       }
     })(input, options);
   }) as typeof fetch;
-  async query(request: Request) {
+  async query(request: Request, verify = false) {
     const generation = this.generation;
     // The daily replay download budget (replay-budget.mjs, preloaded on the server since 2026-11-06)
     // answers a query that ran out of budget with 429.
     const replayBudget = (globalThis as Record<symbol, { wrapQuery(work: () => Promise<Response>): Promise<Response> } | undefined>)[
       Symbol.for('wt-site.replay-download-budget.v1')
     ];
-    const queryWork = () => this.handler(request, { WARTHUNDER_LOGIN_COOKIE: this.cookie() });
+    // A cached list is not proof that the website still accepts the session.
+    const handler = verify ? createReplayHandler(this.fetch) : this.handler;
+    const queryWork = () => handler(request, this.web
+      ? { REPLAY_WEB_SESSION: true }
+      : { WARTHUNDER_LOGIN_COOKIE: this.cookie() });
     const response = await (replayBudget ? replayBudget.wrapQuery(queryWork) : queryWork());
-    if (generation === this.generation && ![400, 405, 429].includes(response.status)) {
+    if (generation === this.generation && new URL(request.url).searchParams.get('history') !== '1' &&
+        ![400, 405, 429].includes(response.status)) {
       // Stream status follows the authenticated handshake; consuming a clone
       // here would buffer the whole batch and defeat progressive delivery.
       const data = response.headers.get('Content-Type')?.startsWith('application/x-ndjson')
@@ -215,6 +233,7 @@ export class ReplaySession {
       new Request('https://local.invalid/api/replays?nickname=popPower&limit=5&mode=all', {
         headers: { 'CF-Connecting-IP': 'session-maintenance' },
       }),
+      true,
     );
   }
   async replace(cookie: string, synced = false) {
@@ -415,8 +434,9 @@ export class ReplaySession {
           code: this.state.code,
           checkedAt: this.state.checkedAt,
           updatedAt: this.state.updatedAt,
-          // Expired or refused: a new login in the helper's browser is needed.
-          loginNeeded: ['AUTH_EXPIRED', 'AUTH_INVALID', 'UPSTREAM_FORBIDDEN'].includes(this.state.code),
+          // A temporary upstream refusal is not proof of an expired login.
+          loginNeeded: this.web?.state !== 'ready' &&
+            (!this.cookie() || ['AUTH_EXPIRED', 'AUTH_INVALID'].includes(this.state.code)),
         }),
       );
     if (!request.headers.get('Content-Type')?.startsWith('application/json'))
@@ -503,7 +523,7 @@ export class ReplaySession {
         config,
         query: (request) => this.query(request),
         paused: () =>
-          !this.cookie()
+          !this.cookie() && this.web?.state !== 'ready'
             ? 'AUTH_NOT_CONFIGURED'
             : ['AUTH_EXPIRED', 'AUTH_INVALID', 'UPSTREAM_FORBIDDEN', 'UPSTREAM_INVALID'].includes(
                   this.state.code,
@@ -519,27 +539,52 @@ export class ReplaySession {
       firstCheckMs,
     );
   }
-  startMaintenance() {
-    // Save replacements officially issued during normal authorized requests. This cannot extend
-    // a revoked session or bypass re-login. Pause after authentication/refusal/invalid responses.
-    const timer = setInterval(
-      () => {
-        if (
-          this.busy ||
-          !this.cookie() ||
-          ['AUTH_EXPIRED', 'UPSTREAM_FORBIDDEN', 'UPSTREAM_INVALID'].includes(this.state.code)
-        )
-          return;
-        this.busy = true;
-        void this.check()
-          .catch(() => {})
-          .finally(() => {
-            this.busy = false;
-          });
-      },
-      6 * 60 * 60 * 1000,
-    );
+  startMaintenance(log: (line: string) => void = console.log) {
+    // Only follow the site's own session updates. Never retry an explicit sign-out.
+    const minute = 60_000;
+    let checking = false, failures = 0, next = 0;
+    let previous = '';
+    const tick = async () => {
+      if (checking || this.busy || (!this.web && !this.cookie())) return;
+      const { code, checkedAt } = this.state;
+      if (!this.web && ['AUTH_EXPIRED', 'AUTH_INVALID'].includes(code)) return;
+      const now = Date.now();
+      const last = Date.parse(checkedAt ?? '');
+      const healthy = code === 'OK';
+      if (healthy) failures = 0;
+      // A recent real request already received any new cookies. Transient failures are
+      // retried even if history, ratings and win-rate samplers all paused on that error.
+      if (healthy && last <= now && now - last < 60 * minute && !this.storageError && this.web?.state !== 'starting') return;
+      if (now < next) return;
+      if (code === 'UPSTREAM_FORBIDDEN' && last <= now && now - last < 60 * minute) return;
+      checking = true;
+      const generation = this.generation;
+      let ok = false;
+      try {
+        const result = await this.check();
+        ok = result.ok && !this.storageError;
+        await result.body?.cancel();
+      } catch {
+        // Do not log upstream data or discard credentials on a transport/storage error.
+      } finally {
+        checking = false;
+        if (generation === this.generation) {
+          const state = ok ? 'ok' : this.storageError ? 'storage_error' :
+            ['AUTH_EXPIRED', 'AUTH_INVALID'].includes(this.state.code) ? 'login_required' : 'retry';
+          if (state !== previous) log('replay maintenance: ' + state);
+          previous = state;
+          failures = ok ? 0 : Math.min(4, failures + 1);
+          next = ok ? 0 : Date.now() + 15 * minute * 2 ** (failures - 1);
+        }
+      }
+    };
+    const first = setTimeout(() => void tick(), 15_000);
+    const timer = setInterval(() => void tick(), 5 * minute);
+    first.unref();
     timer.unref();
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }
 }

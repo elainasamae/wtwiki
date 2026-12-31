@@ -3,6 +3,7 @@ import { english as namesEn } from '../../Data/vehicle-names-zh.json';
 import standard from './catalogue.json';
 import special from './vehicles.json';
 import planes from './aircraft.json';
+import { arrivals } from './arrivals';
 import { replayCountries } from '../replays/countries';
 import { identifyVariants } from './variants';
 import { searchMatcher } from '../shared/search-key';
@@ -37,17 +38,19 @@ export function camouflage({ camo }: Vehicle, material: string) {
   const name = typeof camo === 'string' ? camo : camo?.[material];
   return name?.includes('_inside_') ? undefined : name;
 }
-for (const [key, config] of Object.entries({ ...special, ...standard }))
+for (const [key, config] of Object.entries({ ...arrivals.ground, ...special, ...standard }))
   fleet[key] = { folder: 'WTWIKI_' + key, kind: 'ground', nation: key.split('_')[0], ...config };
 {
   // build-paint-aircraft.mjs writes them as short rows: there are more than a thousand.
-  const { images, aircraft } = planes as unknown as {
+  const built = planes as unknown as {
     images: Record<string, [string, number, number, string?]>;
     aircraft: Record<
       string,
       [string, string, number, 0 | 1, string, Record<string, string>, Record<string, string>?]
     >;
   };
+  const images = { ...arrivals.images, ...built.images },
+    aircraft = { ...arrivals.aircraft, ...built.aircraft };
   for (const [key, row] of Object.entries(aircraft)) {
     const [name, nation, rank, rotor, file, bindings, worn] = row,
       skins: Record<string, Skin> = {};
@@ -61,7 +64,7 @@ for (const [key, config] of Object.entries({ ...special, ...standard }))
 }
 const originalNames = new Map<string, string>();
 if (englishWorkshop) {
-  const english: Record<string, string> = namesEn;
+  const english: Record<string, string> = { ...arrivals.english, ...namesEn };
   for (const [key, vehicle] of Object.entries(fleet)) {
     originalNames.set(key, vehicle.name);
     vehicle.name = english[key] || paintText(vehicle.name);

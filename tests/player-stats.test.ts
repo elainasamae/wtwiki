@@ -201,6 +201,28 @@ test('corrupt or expired JWT-only config reports not_configured without request 
   assert.doesNotMatch(expiring.state.logs.join('\n'), /player_lookup_failed|NO_JWT/);
 });
 
+test('market and profile reads share one early renewal without looping on short grants', async () => {
+  let now = Date.parse(at), calls = 0;
+  const account = createGaijinAccount({
+    env: LOGIN, now: () => now, log: () => {}, renewBeforeMs: 2 * DAY,
+    fetcher: async () => {
+      calls++;
+      return Response.json({ status: 'OK', jwt: jwt(now + (calls === 1 ? 30 : 1) * DAY, 'service' + calls) });
+    },
+  });
+  const first = await account.token();
+  assert.ok(first);
+  now += 28 * DAY - MINUTE;
+  assert.equal(await account.token(), first);
+  now += MINUTE;
+  const [market, profile] = await Promise.all([account.token(), account.token()]);
+  assert.ok(market && market !== first);
+  assert.equal(market, profile);
+  now += 15 * MINUTE;
+  assert.equal(await account.token(), market);
+  assert.equal(calls, 2);
+});
+
 test('a refused login is no missing player and is not tried again at once', async () => {
   const { gaijin, get, state } = service({ answer: ({ service: name }) => (name === 'login' ? Response.json({ status: 'ERROR', error: 'IP_ADDRESS_FORBIDDEN' }) : undefined) });
   for (const nick of ['popPower', 'poppower', 'popPower2']) assert.deepEqual([(await get(nick)).code, (await get(nick)).body.status], [503, 'unavailable']);

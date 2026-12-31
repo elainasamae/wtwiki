@@ -97,7 +97,12 @@ const explosives: Readonly<Record<string, string>> = {
 };
 /** The explosive among a round's characteristics: the Chinese pages show Chinese names; codes and names like Torpex are the same in the others. */
 export function characteristicValue(label: string, value: string, language: string): string {
+  if (language.startsWith('zh')) {
+    if (label === 'Ammunition') return value.replace(/^([\d,]+) rounds?$/, '$1 发');
+    if (label === 'Guidance') return parameterValue(value);
+  }
   if (label !== 'Explosive Type' && label !== '炸药类型') return value;
+  if (language.startsWith('zh') && (value === 'Oshiyaku' || value === 'Nipolit')) return value + ' 炸药';
   if (language.startsWith('zh')) return explosives[value] ?? value.replace(' and ', ' 和 ');
   const name = value.replace(/^explosiveType\/o/, 'O');
   return language === 'en' ? name : name.replace(' and ', ' + ');
@@ -108,8 +113,11 @@ const kinds: readonly [string, string][] = [['air-to-air missiles?', '空空导�
   ['targeting pods?', '瞄准吊舱'], ['gun pods?', '机炮吊舱'], ['machine guns?', '机枪'], ['cannons?', '机炮'], ['shells?', '炮弹']];
 /** A weapon the data has only in English, for the Chinese pages: "4 × GB6A cluster missile" → "4 × GB6A 集束弹头导弹". */
 export function chineseWeapon(name: string): string {
-  if (/\p{Script=Han}/u.test(name)) return name;
   if (name.includes(' + ')) return name.split(' + ').map(chineseWeapon).join(' + ');
+  if (/^(?:\d+ × )?HVAR$/i.test(name)) return `${name} 火箭弹`;
+  if (/^(?:\d+ × )?LD-8 (?:anti-radiation missiles?|反辐射导弹)$/i.test(name))
+    return name.replace(/LD-8 .+$/i, '雷电-8 反辐射导弹');
+  if (/\p{Script=Han}/u.test(name)) return name;
   const kind = kinds.find(([words]) => new RegExp(` ${words}$`, 'i').test(name));
   const text = kind ? name.replace(new RegExp(` ${kind[0]}$`, 'i'), ` ${kind[1]}`) : name;
   return text.replace(/(^|× )([\d.,/]+) mm /, '$1$2 毫米 ').replace(/(^|× )([\d.,]+) kg /, '$1$2 千克 ');

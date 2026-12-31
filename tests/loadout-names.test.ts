@@ -7,6 +7,19 @@ import { generateLoadoutNames } from '../tools/update-loadout-names.mjs';
 import { loadoutName, matchesLoadout } from '../src/tree/loadoutNames';
 
 const dataDir = process.env.LOADOUT_TEST_DATA_DIR || 'Data';
+test('LD-8 remains searchable in Chinese and English with old and regenerated dictionaries', () => {
+  const name = 'LD-8 anti-radiation missiles';
+  const weapons = ['', '2 × '].map(prefix => ({ name: prefix + name, name_zh: prefix + name }));
+  const csv = `key;<English>;<Chinese>\nld8;${name};${name}`;
+  const { names } = generateLoadoutNames({ vehicles: { j_35: { weapons } } }, csv);
+  for (const weapon of weapons) {
+    const expected = weapon.name.replace(name, '雷电-8 反辐射导弹');
+    assert.equal(names[weapon.name], expected);
+    assert.equal(loadoutName(weapon, true), expected);
+    assert.equal(loadoutName(weapon, false), weapon.name);
+    for (const query of ['ld8', '雷电-8', '反辐射']) assert.ok(matchesLoadout(weapon, query));
+  }
+});
 const labels = JSON.parse(fs.readFileSync(path.join(dataDir, 'loadout-names-zh.json'), 'utf8')).names;
 const vehicles = JSON.parse(fs.readFileSync(path.join(dataDir, 'aircraft-loadouts.json'), 'utf8')).vehicles;
 // Reviewed against 2.63.0.32: the Chinese game column is still English for these weapons.

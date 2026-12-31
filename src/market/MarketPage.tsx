@@ -391,7 +391,7 @@ function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
       ...colors.timeScale,
       timeVisible: true,
       secondsVisible: false,
-      fixLeftEdge: true,
+      fixLeftEdge: false,
       tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => {
         if (typeof time !== 'number') return String(time);
         const d = new Date(time * 1000);
@@ -414,10 +414,10 @@ function chartOptions(el: HTMLElement, priceFormat: (p: number) => string) {
     },
   };
 }
-/** Shows the points from `first` to `last`, with room behind the last one for half a time label (the edge would cut it). */
+/** Shows the points from `first` to `last`, with room before the first and behind the last one for half a time label (the edge would cut it). */
 function showBars(chart: IChartApi, el: HTMLElement, first: number, last: number) {
   const plot = Math.max(120, el.clientWidth - 62), count = Math.max(1, last - first + 1);
-  chart.timeScale().setVisibleLogicalRange({ from: first - 0.5, to: last + 0.5 + (count * 18) / (plot - 18) });
+  chart.timeScale().setVisibleLogicalRange({ from: first - 0.5 - (count * 16) / (plot - 34), to: last + 0.5 + (count * 18) / (plot - 34) });
 }
 /** Keeps a chart as wide as its box and preserves the latest right-edge points across resizes; returns the clean-up. */
 function follow(chart: IChartApi, el: HTMLElement, onResize?: () => void) {
@@ -481,10 +481,10 @@ function IndexChart({ runs, colors }: { runs: Run[]; colors: string }) {
       pointMarkersVisible: runs.length === 1,
     });
     series.setData(runs.map((r) => ({ time: at(r.ts), value: r.idx })));
-    // The last weeks, whatever the width; older ones by dragging or zooming out.
+    // The last weeks from the start of a day, so that no time label stands on the left edge; older ones by dragging or zooming out.
     chart.timeScale().applyOptions({ minBarSpacing: 0.05 });
     const end = at(runs[runs.length - 1].ts) as number;
-    const firstIndex = Math.max(0, runs.findIndex((r) => (at(r.ts) as number) >= end - INDEX_DAYS * 86400));
+    const firstIndex = Math.max(0, runs.findIndex((r) => (at(r.ts) as number) >= Math.floor(end / 86400 - INDEX_DAYS) * 86400));
     const fit = () => showBars(chart, el, firstIndex, runs.length - 1);
     fit();
     drawn.current = { chart, series };

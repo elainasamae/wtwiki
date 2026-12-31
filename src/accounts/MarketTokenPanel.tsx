@@ -7,8 +7,9 @@ import { formatLocalDateTime } from '../shared/local-time';
 type Status = {
   configured: boolean;
   updatedAt: string | null;
-  /** Who saved the token last: the admin here, or the sync helper (browser extension). */
-  source: 'admin' | 'helper' | null;
+  source: 'server' | 'admin' | 'helper' | null;
+  serverEnabled?: boolean;
+  backupConfigured?: boolean;
   expiresAt: number | null;
   state: string;
   lastRun: number | null;
@@ -76,14 +77,16 @@ export default function MarketTokenPanel() {
   return (
     <section id="market-token" className="uid-admin-panel replay-session-panel" aria-labelledby="market-token-title">
       <h2 id="market-token-title">{uiText("市场行情 Token")}</h2>
-      <p>{uiText("市场行情页用这个 Gaijin 市场登录 Token 定时查询战雷商品价格，只调用只读的查询接口；Token 只保存在服务器，网页和接口都不会回显。")}</p>
-      <p>{uiText("装好下方“回放授权”里的同步助手（1.1.0 起）并在同一浏览器登录市场后，Token 会自动同步，并在到期前自动更新，不用再手动粘贴；需要重新登录时助手会提醒。")}</p>
+      <p>{uiText("服务器每 15 分钟只读查询一次市场行情。网页和接口不会显示授权内容。")}</p>
+      <p>{uiText(status?.serverEnabled
+        ? "已启用服务器自动续期，无需保持浏览器运行。下方保存或删除操作只影响备用 Token。"
+        : "可以使用同步助手或手动保存市场授权。")}</p>
       {status && (
         <div className="replay-session-status" role="status">
           <strong>{uiText(states[status.state] || '市场暂时不可用')}</strong>
           <span>{uiText("Token 过期：")}{uiText(formatLocalDateTime(seconds(status.expiresAt), status.configured ? '未知' : '尚未设置'))}</span>
-          <span>{uiText("最近保存：")}{uiText(formatLocalDateTime(status.updatedAt, '尚未保存'))}
-            {uiText(status.updatedAt ? (status.source === 'helper' ? ' · 由同步助手自动更新' : ' · 手动粘贴') : '')}
+          <span>{uiText("当前授权更新于 ")}{uiText(formatLocalDateTime(status.updatedAt, '尚未保存'))}
+            {uiText(status.updatedAt ? (status.source === 'server' ? ' · 服务器自动续期' : status.source === 'helper' ? ' · 由同步助手自动更新' : ' · 手动粘贴') : '')}
           </span>
           <span>{uiText("最近抓取：")}{uiText(formatLocalDateTime(seconds(status.lastRun), '尚未抓取'))}
             {uiText(status.lastRun ? ` · ${status.items} 件商品` : '')}
@@ -94,14 +97,14 @@ export default function MarketTokenPanel() {
       <div className="account-actions">
         <a className="uid-apply-jump" href="https://trade.gaijin.net/market/sell" target="_blank" rel="noopener noreferrer">{uiText("打开 Gaijin 市场")}</a>
         <a className="uid-apply-jump" href="/market/">{uiText("查看行情页")}</a>
-        <button className="uid-apply-jump" disabled={busy || !status?.configured} onClick={() => void act({ action: 'collect' }, '已开始抓取，稍后刷新查看结果。')}>{uiText("立即抓取")}</button>
-        <button className="uid-apply-jump" disabled={busy || !status?.configured} onClick={() => void act({ action: 'clear' }, '已删除服务器上的市场 Token。')}>{uiText("删除 Token")}</button>
+        <button className="uid-apply-jump" disabled={busy || !(status?.configured || status?.serverEnabled)} onClick={() => void act({ action: 'collect' }, '已开始抓取，稍后刷新查看结果。')}>{uiText("立即抓取")}</button>
+        <button className="uid-apply-jump" disabled={busy || !(status?.backupConfigured ?? status?.configured)} onClick={() => void act({ action: 'clear' }, '已删除保存的市场 Token。')}>{uiText(status?.serverEnabled ? "删除备用 Token" : "删除 Token")}</button>
       </div>
       <form
         className="account-form"
         onSubmit={(e) => {
           e.preventDefault();
-          void act({ token }, 'Token 已保存，正在开始抓取。');
+          void act({ token }, status?.serverEnabled ? '备用 Token 已保存。' : 'Token 已保存，正在开始抓取。');
         }}
       >
         <label htmlFor="market-token-input">{uiText("新的市场 Token")}<textarea
@@ -116,9 +119,9 @@ export default function MarketTokenPanel() {
             disabled={busy}
           />
         </label>
-        <small>{uiText("在浏览器登录 trade.gaijin.net 市场，按 F12 打开控制台，执行 ")}<code>{uiText(snippet)}</code>{uiText("，把输出的内容（eyJ… 开头）粘贴在此处。不要发到聊天中。Token 过期后重复一次即可。")}</small>
+        <small>{uiText("在浏览器登录 trade.gaijin.net 市场，按 F12 打开控制台，执行 ")}<code>{uiText(snippet)}</code>{uiText("，把输出的内容（eyJ… 开头）粘贴在此处。不要发到聊天中。")}</small>
         <button className="uid-primary" disabled={busy || !token.trim()}>
-          {uiText(busy ? '正在保存…' : '保存 Token 并开始抓取')}
+          {uiText(busy ? '正在保存…' : status?.serverEnabled ? '保存备用 Token' : '保存 Token 并开始抓取')}
         </button>
       </form>
       {uiText(error && (

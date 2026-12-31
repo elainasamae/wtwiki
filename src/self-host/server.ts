@@ -3,6 +3,7 @@ import { createSiteOrigins } from './site-origins';
 import worker from '../replays/worker';
 import { mysqlBlacklistDatabase } from './mysql-blacklist';
 import { ReplaySession } from './replay-session';
+import { createReplayWeb } from './replay-web';
 import { mysqlBattleHistory } from './mysql-battle-history';
 import { historySyncConfig } from './history-sync';
 import { createTreeImageHandler } from './tree-image';
@@ -18,6 +19,7 @@ import { createMarketIcons } from './market-icons';
 import { createPlayerProfiles } from './player-profiles';
 import { createOfficialPlayerProfiles } from './official-player-profiles';
 import { createPlayerStats } from './player-stats';
+import { createGaijinAccount } from './gaijin-account';
 import { createRemoteReplayReader } from './replay-worker-client';
 import { useRemoteReplayReader } from '../replays/performance';
 // Existing MySQL credentials stay in the root-only environment file.
@@ -37,6 +39,7 @@ const replaySession = new ReplaySession(
   mysqlBattleHistory(pool),
   // vehicleInfo is set up below, before the first request.
   () => vehicleInfo.ratings(),
+  process.env.WT_REPLAY_WEB_SOCKET ? createReplayWeb(process.env.WT_REPLAY_WEB_SOCKET) : undefined,
 );
 const stopMaintenance = replaySession.startMaintenance();
 const stopHistorySync = replaySession.startHistorySync(historySyncConfig(process.env));
@@ -122,9 +125,12 @@ const airWinrates = createNationWinrates({
   mode: 'air',
   intervalMs: Number(process.env.NATION_WINRATES_INTERVAL_MS) || undefined,
 });
-// War Thunder items on the Gaijin Market, sampled with the admin's market token.
+// One shared sign-in and backoff. Other installations opt in to market reads separately.
+const automaticMarket = process.env.MARKET_SERVICE_ACCOUNT === '1';
+const serviceAccount = createGaijinAccount({ renewBeforeMs: automaticMarket ? 48 * 3600000 : undefined });
 const market = createMarket({
   pool,
+  account: automaticMarket ? serviceAccount : undefined,
   tokenFile: process.env.MARKET_TOKEN_FILE || '/var/lib/wt-site/market-token.json',
 });
 const stopMarket = market.start();
@@ -140,7 +146,7 @@ const playerStatsFetcher: typeof fetch = (input, init) => {
   }
   return fetch(input, init);
 };
-const playerStats = createPlayerStats({ fetcher: playerStatsFetcher });
+const playerStats = createPlayerStats({ fetcher: playerStatsFetcher, account: serviceAccount });
 async function avatarsWithTimeout(request: Request) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

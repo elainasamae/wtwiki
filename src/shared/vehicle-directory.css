@@ -1,0 +1,7 @@
+/* Small visible directory section, shared by the home and tech tree. */
+.vehicle-directory-links{margin:24px 0;padding:16px;border:1px solid var(--line, #8794a455);border-radius:12px;background:var(--tile, transparent);color:inherit;font-size:14px;line-height:1.6}
+.vehicle-directory-links h2{font-size:16px;margin:0 0 8px;font-weight:650}
+.vehicle-directory-links h2:not(:first-child){margin-top:14px}
+.vehicle-directory-links p{margin:0 0 12px;color:var(--text-secondary, inherit)}
+.vehicle-directory-links nav{display:flex;flex-wrap:wrap;gap:8px 14px}
+.vehicle-directory-links nav a{color:inherit;text-decoration:underline;text-underline-offset:3px}

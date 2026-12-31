@@ -16,8 +16,8 @@ const states: Record<string, string> = {
   UNCHECKED: '等待验证',
   AUTH_NOT_CONFIGURED: '尚未配置',
   AUTH_EXPIRED: '需要重新登录官网',
-  UPSTREAM_FORBIDDEN: '官网拒绝访问，需要检查登录验证或服务器访问',
-  UPSTREAM_INVALID: '官网数据无效，需要检查登录状态',
+  UPSTREAM_FORBIDDEN: '官网暂时拒绝访问，服务器将稍后重试',
+  UPSTREAM_INVALID: '官网数据异常，服务器将自动重试',
 };
 async function session(body?: unknown) {
   const response = await fetch('/api/replays/admin/session', {
@@ -103,7 +103,7 @@ export default function ReplaySessionPanel() {
       aria-labelledby="replay-session-title"
     >
       <h2 id="replay-session-title">{uiText("回放查询授权")}</h2>
-      <p>{uiText("使用专用 Gaijin 小号登录官网。服务器保存官网更新的登录态，重新部署后继续保留；官网要求重新登录时仍需更新授权。")}</p>
+      <p>{uiText("服务器会自动检查回放授权，保存官网下发的续期，并在临时故障后重试。官网要求重新登录时，请完成验证并更新授权。")}</p>
       {status && (
         <div className="replay-session-status" role="status">
           <strong>
@@ -136,8 +136,8 @@ export default function ReplaySessionPanel() {
         >{uiText("验证当前授权")}</button>
       </div>
       <div className="replay-sync-help">
-        <h3>{uiText("自动获取授权")}</h3>
-        <p>{uiText("安装同步助手后，在同一浏览器登录专用小号、Gaijin 市场和本站 admin，点击助手的“连接网站并自动同步”。之后回放授权和市场 Token 都自动同步，并在快到期前自动更新，无需复制 Cookie 或 Token。")}</p>
+        <h3>{uiText("浏览器同步助手（可选）")}</h3>
+        <p>{uiText("首次授权或官网要求重新登录时，可使用同步助手。下方的最近同步时间只记录助手提交的授权，服务器检查时间见上方最近验证。")}</p>
         <p>{uiText("助手仅读取战雷官网 Cookie 和市场页面里的市场 Token，发送到当前服务器；不读取、不保存密码。浏览器需保持运行；需要重新登录（验证码、双重验证）时，助手图标会显示红色“!”并弹出通知，点击即可打开登录页，登录后自动同步。")}</p>
         <div className="account-actions">
           <a className="uid-primary" href="/downloads/replay-sync.zip" download>{uiText("下载同步助手（Edge / Chrome）")}</a>

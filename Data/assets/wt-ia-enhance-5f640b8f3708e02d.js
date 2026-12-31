@@ -403,5 +403,13 @@
     injectOtherEnhancements();
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => obs.disconnect(), 12000);
+  setTimeout(() => {
+    obs.disconnect();
+    // The models page builds the sidebar anew between ground vehicles and aircraft, at any time.
+    const header = document.querySelector("#site-header-root");
+    if (!header) return;
+    const redo = () => { applySidebarGroups(); attachNavPrefetch(); };
+    new MutationObserver(redo).observe(header, { childList: true, subtree: true });
+    redo();
+  }, 12000);
 })();

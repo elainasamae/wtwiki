@@ -108,6 +108,9 @@ test('ten missiles can be compared, each with a colour of its own that it keeps'
   await page.goto('/missiles/');
   const chosen = page.locator('.selected-missile'), lines = page.locator('.flight-line'), options = page.locator('.missile-option:not(:disabled)');
   await expect(chosen).toHaveCount(2);
+  await expect(page.locator('.missile-compare')).toHaveCount(0);
+  await expect(page.locator('.plot-panel + .telemetry h2')).toHaveText('飞行数据');
+  await expect(page.locator('.telemetry tbody tr')).toHaveCount(2);
   for (let count = 3; count <= 10; count++) {
     await options.first().click();
     await expect(chosen).toHaveCount(count);

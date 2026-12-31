@@ -7,8 +7,8 @@ import { customLoadoutBattleZone } from './customLoadoutBattleZone';
 import { customLoadoutBase } from './customLoadoutBase';
 import { customLoadoutDetail } from './customLoadoutDetails';
 import { labels } from './detailNames';
-import { chineseWeapon } from './displayNames';
-import { formatLoadoutParameter, visibleLoadoutParameters } from './loadoutParameterDisplay';
+import { detailWords } from './detailWords';
+import { visibleLoadoutParameters } from './loadoutParameterDisplay';
 import { releaseMachBySlot, releaseSpeedDetails } from './releaseLimits';
 import { loadoutName } from './loadoutNames';
 import { useTouchDetails } from '../shared/touchDetails';
@@ -17,7 +17,7 @@ import type { CustomLoadoutData, CustomLoadoutOption, CustomLoadoutReference, Cu
 import './customLoadout.css';
 
 const kg = (value: number | null | undefined) => value == null ? '—' : `${value.toLocaleString('zh-CN', { maximumFractionDigits: 1 })} kg`;
-const optionName = (option: CustomLoadoutOption | undefined, chinese: boolean) => option ? (chinese ? chineseWeapon(option.name_zh || option.name) : option.name) : '不挂载';
+const optionName = (option: CustomLoadoutOption | undefined, chinese: boolean) => option ? (chinese ? detailWords.chineseStore(option.name_zh || option.name) : option.name) : '不挂载';
 const damageNumber = (value: number) => value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 const baseStatusText = { sufficient: '预计可摧毁', insufficient: '伤害不足', unknown: '待确认' } as const;
 type Proposal = ReturnType<typeof previewCustomLoadoutSelection>;
@@ -57,8 +57,8 @@ function LoadoutDetails({ active, detail, chinese, fixed, onClose }: {
     ['挂载重量', option.weight_complete ? kg(option.mass_kg) : '待确认'],
     ...(option.battle_zone_complete && typeof option.battle_zone_damage === 'number'
       ? [['战区伤害', `${option.battle_zone_estimated ? '≈' : ''}${damageNumber(option.battle_zone_damage)}`] as [string, string]] : []),
-    ...(detail ? [['投放极速', releaseMachBySlot(detail)[active.slot.tier + 1] != null
-      ? releaseSpeedDetails(detail, active.slot.tier + 1) : '—'] as [string, string]] : []),
+    ...(detail && releaseMachBySlot(detail)[active.slot.tier + 1] != null
+      ? [['投放极速', releaseSpeedDetails(detail, active.slot.tier + 1)] as [string, string]] : []),
   ];
   return <dialog ref={dialog} className="custom-loadout-details" aria-label={uiText("挂载详情")}
     onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}
@@ -68,7 +68,7 @@ function LoadoutDetails({ active, detail, chinese, fixed, onClose }: {
     <div className="custom-loadout-detail-body">
       <dl className="detail-rows">{rows.map(([label, value], index) => <div key={`${label}-${index}`}><dt>{uiText(label)}</dt><dd>{uiText(value)}</dd></div>)}</dl>
       {parameters.length > 0 && <><h4>{uiText(projectile?.scope === 'per_projectile' ? '武器参数（单枚）' : '武器参数')}</h4>
-        <dl className="detail-rows">{parameters.map((entry, index) => <div key={index}><dt>{uiText(labels[detailText(entry.label)] || detailText(entry.label))}</dt><dd>{uiText(formatLoadoutParameter(detailText(entry.label), detailText(entry.value)))}</dd></div>)}</dl></>}
+        <dl className="detail-rows">{parameters.map((entry, index) => <div key={index}><dt>{uiText(labels[detailText(entry.label)] || detailText(entry.label))}</dt><dd>{uiText(detailWords.parameter(detailText(entry.label), detailText(entry.value)))}</dd></div>)}</dl></>}
       {(detail?.man_in_the_loop === true || projectile?.man_in_the_loop === true) && <p className="detail-note">{uiText("人在回路：投放后可切换到弹体视角，通过数据链手动选择或修正目标。")}</p>}
       {detail?.seeker_ranges != null && <p className="detail-note">{uiText("锁定距离为导引头上限，实际距离受目标特征、天气和遮挡影响。")}</p>}
       {!parameters.length && <p className="detail-note">{uiText("暂无其他武器参数")}</p>}
@@ -172,7 +172,7 @@ function LoadoutEditor({ data, chinese, reference }: { data: CustomLoadoutData; 
   const base = useMemo(() => customLoadoutBase(data.battle_zone_targets, battleZone.damage, battleZone.complete), [data.battle_zone_targets, battleZone.damage, battleZone.complete]);
   const selected = selectedAt(data, selection, tier);
   const options = data.slots.filter((slot) => slot.tier === tier).flatMap((slot) => slot.options.map((option) => ({ slot, option })))
-    .filter(({ option }) => `${option.name} ${option.name_zh || ''} ${option.stores.map((store) => `${store.name} ${store.name_zh || ''}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
+    .filter(({ option }) => !search.trim() || `${uiText(optionName(option, chinese))} ${option.name} ${optionName(option, true)} ${option.stores.map((store) => `${store.name} ${store.name_zh || ''}`).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function editSelection(next: CustomLoadoutSelection) {
     setSelection(next);

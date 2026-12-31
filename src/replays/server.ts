@@ -27,7 +27,7 @@ import { detailsComplete, type BattleHistoryStore } from './battle-history';
 import { withCardFields, withKnownPlayer } from './card';
 import { battlePr, type UnitRatings } from './battle-pr';
 
-export type ReplayEnv = { WARTHUNDER_LOGIN_COOKIE?: string };
+export type ReplayEnv = { WARTHUNDER_LOGIN_COOKIE?: string; REPLAY_WEB_SESSION?: boolean };
 class ReplayFailure extends Error {
   constructor(
     public code: string,
@@ -172,12 +172,12 @@ export function createReplayHandler(
       return reply({ code: 'INVALID_QUERY', error: (error as Error).message }, 400);
     }
     const cookie = env.WARTHUNDER_LOGIN_COOKIE?.trim();
-    if (!cookie)
+    if (!cookie && env.REPLAY_WEB_SESSION !== true)
       return reply(
         { code: 'AUTH_NOT_CONFIGURED', error: '回放查询尚未开通，维护者需要配置官网登录态。' },
         503,
       );
-    if (cookie.length > 32000 || /[\r\n]/.test(cookie))
+    if (cookie && (cookie.length > 32000 || /[\r\n]/.test(cookie)))
       return reply({ code: 'AUTH_INVALID', error: '官网登录态配置无效，请维护者重新配置。' }, 503);
     const current = now();
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
@@ -210,7 +210,7 @@ export function createReplayHandler(
       const kept = await historyStore.history(query.nickname);
       return reply({ ...kept, battles: kept.battles.map((battle) => withPr(battle, battle)) });
     }
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cookie));
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cookie || 'replay-web'));
     const identity = Array.from(new Uint8Array(digest))
       .map((v) => v.toString(16).padStart(2, '0'))
       .join('');
@@ -245,7 +245,7 @@ export function createReplayHandler(
     );
     try {
       const upstreamHeaders = {
-        Cookie: cookie,
+        ...(cookie ? { Cookie: cookie } : {}),
         Accept: 'application/json',
         'User-Agent': 'WarThunderTechTree/1.0',
         Referer: 'https://warthunder.com/en/tournament/replay/',

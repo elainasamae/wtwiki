@@ -33,6 +33,7 @@ export function createLoadoutTranslator(csv) {
     'Exocet AM39 Block 2 anti-ship missile': '飞鱼 AM39 Block 2 反舰导弹',
     'RB 15F anti-ship missile': 'RB 15F 反舰导弹',
     'Kh-58UShKE anti-radiation missile': 'Kh-58UShKE 反辐射导弹',
+    'LD-8 anti-radiation missiles': '雷电-8 反辐射导弹',
     'Kh-35UE anti-ship missile': 'Kh-35UE 反舰导弹',
     // The game now calls these "Type 130-1 rockets" in English (its Chinese name is still 130-2 型火箭弹);
     // the wiki's loadout tables keep the old name.

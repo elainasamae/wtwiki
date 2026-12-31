@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { loadExteriorModel } from '../shot/exteriorModel';
 import previewParts from './preview-parts.json';
+import { arrivals } from './arrivals';
 
 /** The short hash identifies the GLB revision whose material names were indexed. */
 export function previewSlots(file: string): Record<string, string> {
   const hash = file.match(/-([0-9a-f]{12})\.glb$/)?.[1];
-  const row = hash && (previewParts as Record<string, string>)[hash];
+  const row = hash && ((previewParts as Record<string, string>)[hash] ?? arrivals.parts[hash]);
   return row ? Object.fromEntries(row.split(' ').map(s => s.split('='))) : {};
 }
 

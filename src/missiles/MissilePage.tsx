@@ -17,7 +17,6 @@ import {
   lockAt,
   type Flight,
 } from './physics';
-import { MissileCompare } from './MissileCompare';
 import { MissileTelemetryCard, TELEMETRY_ID } from './MissileTelemetryCard';
 import { hitWithin, sampleAtTime } from './telemetry';
 import { useMissileNames } from './useMissileNames';
@@ -539,8 +538,8 @@ export default function MissilePage() {
                   <button
                     key={m.id}
                     className={`missile-option ${selected.includes(m.id) ? 'selected' : ''}`}
-                    disabled={selected.includes(m.id) || selected.length >= MISSILE_LIMIT}
-                    onClick={() => addMissile(m.id)}
+                    disabled={!selected.includes(m.id) && selected.length >= MISSILE_LIMIT}
+                    onClick={() => (selected.includes(m.id) ? removeMissile(m.id) : addMissile(m.id))}
                     aria-pressed={selected.includes(m.id)}
                   >
                     <span className="checkmark">{uiText(selected.includes(m.id) ? '✓' : '+')}</span>
@@ -707,8 +706,6 @@ export default function MissilePage() {
                   </div>
                 )}
               </div>
-              <MissileCompare missiles={flights.map((f) => f.missile)} slots={slots} pointing={pointing}
-                nameOf={(missile) => wholeName(uiText(missileName(missile)))} />
               {flights.length > 0 && (
                 <div className="glass telemetry">
                   <div className="panel-heading">
